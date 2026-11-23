@@ -20,19 +20,22 @@ NEVLib.PowerStation = PowerStation
 
 PowerStation.ITEM = "NEVLib.PortablePowerStation"
 -- Balance (DESIGN 5.3 / 6.4, user 2026-10-10: "it does what the vanilla
--- petrol can does: charging time = filling time, weight = full weight,
--- energy = fuel"): the vanilla PetrolCan holds 10 L (11.6 full: B42 fluids
--- weigh 1 per litre), ISTakeFuel fills it at 50 action units per litre and
--- ISAddGasolineToVehicle pours it at 25 per litre. Its energy is those 10 L
--- at the range extender's exchange rate; a car receives it 1 : 1 (DESIGN 6.4
--- revision 14: one generator rate for every car, so going through a station
--- costs the same fuel per kWh as charging the car on the generator).
+-- petrol can does: charging time = filling time, weight = full weight"): the
+-- vanilla PetrolCan holds 10 L (11.6 full: B42 fluids weigh 1 per litre),
+-- ISTakeFuel fills it at 50 action units per litre and ISAddGasolineToVehicle
+-- pours it at 25 per litre. #393 (D10 / D11, user 11-14): its energy follows
+-- what a can does for a car, not its litres - a 10 L can refills a 50 L tank by
+-- 1/5, so a station refills the middle BEV battery (100 kWh) by 1/5: 20 kWh.
+-- Weight and times stay the can's; the power follows (chargeKW). A generator
+-- charging it pays by the kWh like a car (Charging.fuelPerKWh: 20 kWh = 0.65 L);
+-- a car receives it 1 : 1. Written as a literal (the user's number);
+-- tools/balance_model.py --check fails when it leaves BEV mid / 5.
 -- Timed action units per game minute: vanilla pump refuelling takes 50 units
 -- per litre (ISRefuelFromGasPump) and measured 0.277 game minutes per litre
 -- (M0 V11, DESIGN 6.2), so about 180 units per game minute.
 PowerStation.TICKS_PER_MINUTE = 50 / 0.277
-PowerStation.FUEL_L = 10
-PowerStation.CAPACITY_KWH = PowerStation.FUEL_L * Registry.FUEL_KWH_PER_L                    -- 30.6
+PowerStation.FUEL_L = 10              -- the petrol can it stands for: its times (not its energy)
+PowerStation.CAPACITY_KWH = 20
 PowerStation.CHARGE_MINUTES = PowerStation.FUEL_L * 50 / PowerStation.TICKS_PER_MINUTE     -- 2.77: empty -> full
 PowerStation.DISCHARGE_MINUTES = PowerStation.FUEL_L * 25 / PowerStation.TICKS_PER_MINUTE  -- 1.39: full -> into a car
 PowerStation.SPAWN_MAX = 0.5          -- found with 0 - 50 % charge
@@ -141,7 +144,7 @@ function PowerStation.cannotCharge(item, sq)
     if not PowerStation.squarePowered(sq) then return Charging.unpaidPowerReason(sq) or "stationNoPower" end
     local gen = PowerStation.generatorFor(sq)
     if gen then
-        local left = Charging.hoursLeft(gen, Registry.STATION_CHARGER_LOAD)
+        local left = Charging.kwhLeft(gen)
         if left and left <= 0 then return "stationNoPower" end
     end
     return nil
@@ -153,8 +156,8 @@ function PowerStation.minutesToFull(item)
     return math.max(0, missing / PowerStation.CAPACITY_KWH * PowerStation.CHARGE_MINUTES)
 end
 
--- Put up to `kwh` in, limited by room and a generator's fuel (it pays a
--- vanilla battery charger's load for the time it takes, DESIGN 6.4 revision 14). Whole storage steps only (addWhole): adding slivers
+-- Put up to `kwh` in, limited by room and a generator's fuel (it pays by the
+-- kWh, #393, DESIGN 6.4). Whole storage steps only (addWhole): adding slivers
 -- to the rounded stored value drifted (first game test 7-4). Returns the kWh
 -- actually charged.
 function PowerStation.chargeStep(item, sq, kwh)
@@ -164,12 +167,12 @@ function PowerStation.chargeStep(item, sq, kwh)
     local add = math.min(kwh, room)
     local gen = PowerStation.generatorFor(sq)
     if gen then
-        local hours = Charging.hoursLeft(gen, Registry.STATION_CHARGER_LOAD)
-        if hours then add = math.min(add, hours * PowerStation.chargeKW()) end
+        local most = Charging.kwhLeft(gen)
+        if most then add = math.min(add, most) end
     end
     if add <= 0 then return 0 end
     add = PowerStation.addWhole(item, add)
-    if gen and add > 0 then Charging.burnFuel(gen, add / PowerStation.chargeKW(), Registry.STATION_CHARGER_LOAD) end
+    if gen and add > 0 then Charging.burnFuelKWh(gen, add) end
     return add
 end
 
@@ -180,14 +183,14 @@ end
 -- Why it cannot charge `vehicle` (nil = it can).
 function PowerStation.cannotGive(item, vehicle)
     if not PowerStation.isStation(item) or not Registry.isNEV(vehicle) then return "notSupported" end
-    -- #396 (v2l-design 3.14 option A, user 11-09): not into a car with vehicle-to-load unlocked - the station
-    -- charges on a generator for almost no fuel, so it would bypass the car's pay-by-energy. First: it does
-    -- not change with the charge levels, so no other reason hides it. It also covers #180's "not into a car
-    -- powering the area" (v2l-design 3.7): only an unlocked car can power it.
-    if Charging.paysPerKWh(vehicle) then return "stationV2L" end
     if PowerStation.kwh(item) <= PowerStation.FULL_EPS then return "stationEmpty" end
     local soc, part = Battery.getSoc(vehicle)
     if not part then return "noBattery" end
+    -- #180: not into a car powering the area (v2l-design.md 3.7; this path does not pass Charging.cannotStart).
+    -- #393 lifted #396's "not into any unlocked car" (stationV2L): the station now pays the same price per kWh as
+    -- the car, so it bypasses nothing (v2l-design 3.14 revision 24)
+    local v2l = NEVLib.State.get(vehicle).v2l
+    if v2l and v2l.on then return "v2lOn" end
     if soc >= 0.999 then return "full" end
     return nil
 end
@@ -287,7 +290,67 @@ function PowerStation.generatorLoad(generator)
             n = n + 1
         end
     end
-    return n, n * Charging.fuelPerHour(Registry.STATION_CHARGER_LOAD)
+    return n, n * PowerStation.chargeKW() * Charging.fuelPerKWh()
+end
+
+---------------------------------------------------------------------------
+-- #402 one station, one car (user 11-19: "储能电源也改成一电一充", like a charger; dc-fast-charger-design.md
+-- 16.7). The car a station is giving to keeps a mark in its state: the station's item id (the same InventoryItem
+-- whether carried or placed, so a station picked up and put down again is still the same one) and the world hour it
+-- runs out by. The car's modData reaches every client (vehicle:transmitModData), so the menu greys out a busy
+-- station the way a busy charger is (Charging.sourceBusy reads st.charge). A mark left behind (a quit, a crash
+-- mid-transfer) runs out on its own: BUSY_MARGIN_H after the transfer's planned end.
+---------------------------------------------------------------------------
+PowerStation.BUSY_MARGIN_H = 0.25
+
+local function worldHours()
+    local gt = getGameTime and getGameTime()
+    return gt and gt:getWorldAgeHours() or nil
+end
+
+function PowerStation.itemId(item)
+    return item ~= nil and item.getID ~= nil and item:getID() or nil
+end
+
+-- The car records the station giving to it (where the energy moves: single player, the multiplayer server).
+function PowerStation.markGiving(vehicle, item, minutes)
+    local id = PowerStation.itemId(item)
+    if not id or not vehicle then return end
+    local now = worldHours()
+    NEVLib.State.get(vehicle).stationGive = { id = id, untilH = now and (now + (minutes or 0) / 60 + PowerStation.BUSY_MARGIN_H) }
+    if isServer and isServer() then vehicle:transmitModData() end
+end
+
+function PowerStation.clearGiving(vehicle, item)
+    if not vehicle then return end
+    local st = NEVLib.State.get(vehicle)
+    local g = st.stationGive
+    if g and (item == nil or g.id == PowerStation.itemId(item)) then
+        st.stationGive = nil
+        if isServer and isServer() then vehicle:transmitModData() end
+    end
+end
+
+-- True when another NEV around `sq` (the placed station's square, or where its carrier stands) is being given to
+-- by this very station. First come first served, like a charger: only a start asks, a running transfer goes on.
+-- That car's port is within STATION_PORT_RANGE of the station and its centre within START_RANGE of its port.
+function PowerStation.busyFor(item, vehicle, sq)
+    local id = PowerStation.itemId(item)
+    if not id or not sq then return false end
+    local now = worldHours()
+    local cell = getCell()
+    local r = Charging.STATION_PORT_RANGE + Charging.START_RANGE
+    for dy = -r, r do
+        for dx = -r, r do
+            local s = cell:getGridSquare(sq:getX() + dx, sq:getY() + dy, sq:getZ())
+            local v = s and s:getVehicleContainer()
+            if v and v ~= vehicle and Registry.isNEV(v) then
+                local g = NEVLib.State.get(v).stationGive
+                if g and g.id == id and (not now or not g.untilH or now <= g.untilH) then return true end
+            end
+        end
+    end
+    return false
 end
 
 function PowerStation.log(fields)

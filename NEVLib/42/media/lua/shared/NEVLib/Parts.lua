@@ -66,11 +66,18 @@ end
 -- the test above forbids it while camping / charging: leave both states so
 -- nothing keeps running on a missing battery. The settles inside are no-ops
 -- here (the part's lastUpdated is already now, Util.settlePart).
+-- What it ended is sent to the clients here (coordinator 11-20, #402): the battery update returns right after this (no
+-- battery item) and never reaches its own send, so their menus, the charger's look and the camping seats kept the old
+-- state. Sent only when the synced state did change (the battery update's own signature) - nothing for a car that had
+-- nothing on.
 function Parts.batteryGone(vehicle)
     local st = State.get(vehicle)
+    local sign = Parts.syncSignature
+    local sig0 = sign(st)
     if st.charge then Charging.stop(vehicle, "noBattery") end
     if st.camping then Camping.set(vehicle, false, "noBattery") end
     if st.v2l and st.v2l.on then V2L.stop(vehicle, "noBattery") end
+    if isServer and isServer() and sign(st) ~= sig0 then vehicle:transmitModData() end
 end
 
 Parts.createBattery = Battery.create
@@ -159,19 +166,12 @@ function Parts.updateBattery(vehicle, part, elapsedMinutes)
     local heaterKW = (running and heaterActive) and cfg.heaterKW * acc or 0
     local campingKW = camping and Camping.loadKW(cfg, heaterActive, hd and hd.temperature) or 0
     local screenKW = NEVLib.Screen.drawKW(vehicle) * acc
-    -- a home charger on generator power runs while the generator's fuel lasts
-    -- and pays its load for the time it charged (DESIGN 6.3 revision 14); a
-    -- fast charge is vanilla's pump, which vanilla bills itself. #396 (v2l-design 3.14): a car with
-    -- vehicle-to-load unlocked pays by the kWh instead, slow and fast alike, as far as the fuel pays for
+    -- charging on generator power (a home charger or a DC fast charger it powers, #316) runs as far as the generator's fuel pays
+    -- for, by the kWh at the library's one price (#393, DESIGN 6.3); grid power is free
     local generator, chargeKWhMax = nil, nil
-    local perKWh = chargeKW > 0 and st.charge ~= nil and Charging.paysPerKWh(vehicle)
-    if perKWh then
+    if chargeKW > 0 and st.charge ~= nil then
         generator = Charging.generatorFor(Charging.sourceSquare(st.charge))
         chargeKWhMax = generator and Charging.kwhLeft(generator)
-    elseif chargeKW > 0 and st.charge and st.charge.kind == "slow" then
-        generator = Charging.generatorFor(Charging.sourceSquare(st.charge))
-        local hours = generator and Charging.hoursLeft(generator, Registry.CHARGER_LOAD)
-        if hours then chargeKWhMax = hours * chargeKW end
     end
     local out = Powertrain.simulate({
         soc = soc0, capKWh = cap, minutes = elapsedMinutes,
@@ -246,11 +246,7 @@ function Parts.updateBattery(vehicle, part, elapsedMinutes)
     end
     st.lastSpeed = speed
 
-    if generator and perKWh then
-        Charging.burnFuelKWh(generator, out.chargedKWh)
-    elseif generator then
-        Charging.burnFuel(generator, out.chargedKWh / chargeKW, Registry.CHARGER_LOAD)
-    end
+    if generator then Charging.burnFuelKWh(generator, out.chargedKWh) end
     if v2lOn then
         -- the range extender keeps the mode on at the cutoff while it supplies (v2l-design 3.1)
         local supplying = out.rexOn and rex ~= nil and rex.healthy and fuel - out.fuelUsedL > 0
@@ -309,6 +305,16 @@ function Parts.track(vehicle)
     if not vehicle or (isClient and isClient()) or loaded[vehicle] then return end
     if not Parts.isRealVehicle(vehicle) or not Registry.isNEV(vehicle) then return end
     loaded[vehicle] = true
+    -- #393: the tank's capacity is fitted here, at load (round 2: in place, DESIGN revision 56). The tank's own part
+    -- update is no place for it: vanilla runs part updates only while needPartsUpdate is set (someone at the wheel,
+    -- the engine on, the mechanics window open), so a parked car kept its 49 / 65 L tank - to fill, siphon and see -
+    -- until it was driven (#393 L3 2026-11-14: four L6 of NEV_M33_A read their vanilla tanks after the load,
+    -- lastUpdated never moved)
+    local tank = vehicle:getPartById("GasTank")
+    if tank then Parts.fitGasTank(vehicle, tank, "scale") end
+    -- #346: an old save's fridge holds 10, raised to Fridge.CAPACITY here for the same reason (a parked car)
+    local fridge = vehicle:getPartById(Fridge.PART_ID)
+    if fridge then Parts.migrateFridge(vehicle, fridge) end
     if Parts.needsLiveUpdates(vehicle) then vehicle:setNeedPartsUpdate(true) end
 end
 
@@ -425,9 +431,96 @@ end
 -- fuel whenever the engine "runs" (= powered on for us) and refuses to run
 -- without fuel (Vehicles.CheckEngine.GasTank), so the tank gets no vanilla
 -- update and no checkEngine (M1-PLAN 2.3).
+--
+-- The tank is a vanilla tank (#393 round 2, DESIGN revision 56: the user 11-17, "no car-specific parts", 10-14). Its
+-- capacity is the item's own maxCapacity (whole litres, saved with the item; vanilla's createPartInventoryItem
+-- rewrites it per part too), so the car's gasTankL (Register.lua: Small / Normal / Big = 4 / 5 / 6 for the L6) is
+-- written on the fitted item at every point a tank can arrive: spawn (createGasTank), install (installGasTank =
+-- install.complete), load (Parts.track, a parked car runs no part update) and, for paths that skip install.complete
+-- (VehiclePart.repair, another mod's setInventoryItem), the tank's part update. Uninstall (uninstallGasTank) puts
+-- the item's script value back. Missing one point = a 55-75 L tank on the car (about 12 x the range).
+-- Fuel: spawn / load / update keep the share of the tank (65 L full -> 5 L full); install drops what does not fit
+-- (the user 11-17: a fuller vanilla tank put on the L6 loses the rest). Server only (single player: here); the item
+-- and the fuel go to clients with transmitPartItem / transmitPartModData. Not re-installed after the change (the
+-- fridge is, Parts.migrateFridge): setInventoryItem would pour the item's stale itemCapacity back into the part.
 ---------------------------------------------------------------------------
 
+-- the litres this car's tank of this item holds; nil = not ours to change (no gasTankL, no item, not a sized tank)
+function Parts.gasTankTarget(vehicle, item)
+    local cfg = vehicle and Registry.get(vehicle)
+    local t = cfg and cfg.gasTankL
+    local full = t and item and item:getFullType()
+    local size = full and full:match("^Base%.(%a+)GasTank%d$")
+    return size and t[size] or nil
+end
+
+-- how = "scale" (fuel x new / old capacity) or "clamp" (fuel kept, cut at the new capacity); true when changed
+function Parts.fitGasTank(vehicle, part, how)
+    if isClient and isClient() then return false end
+    local item = part and part:getInventoryItem()
+    local want = Parts.gasTankTarget(vehicle, item)
+    if not want then return false end   -- not a tank this car fits: its capacity is not even read
+    local from = item:getMaxCapacity()
+    if from == want then return false end
+    local fuel = part:getContainerContentAmount() or 0
+    item:setMaxCapacity(want)
+    local l = fuel
+    if how == "scale" then l = from > 0 and fuel * want / from or 0 end
+    l = math.min(l, part:getContainerCapacity() or want)
+    part:setContainerContentAmount(l, false, true)
+    vehicle:transmitPartItem(part)
+    vehicle:transmitPartModData(part)
+    Util.log("GASTANK", { event = "capacity", item = item:getFullType(), from = from, to = want, how = how,
+                          fuelL = fuel, newL = l })
+    return true
+end
+
+function Parts.createGasTank(vehicle, part)
+    local create = vanilla("Create", "GasTank")
+    if create then create(vehicle, part) end
+    return Parts.fitGasTank(vehicle, part, "scale")
+end
+
+function Parts.installGasTank(vehicle, part)
+    return Parts.fitGasTank(vehicle, part, "clamp")
+end
+
+-- the part's init: an admin / debug repair (VehiclePart.repair) puts a new tank of the script capacity in, filled, then
+-- calls it (vanilla's tank has no init); it also runs as the car is added to the world, where the capacity is already
+-- right (no-op) (review section 190, reference 1)
+function Parts.initGasTank(vehicle, part)
+    return Parts.fitGasTank(vehicle, part, "scale")
+end
+
+-- vanilla's capacity of this item type. The script Item has no getter for it (42.21 / 42.22 Item.java: maxCapacity is
+-- private, copied into each new instance by InstanceItem), so a fresh instance of the same type gives it
+function Parts.vanillaCapacity(item)
+    local fresh = item and instanceItem(item:getFullType())
+    return fresh and fresh:getMaxCapacity()
+end
+
+-- the item is already off the part, its fuel written on it (vanilla, before this call); only a tank this car's
+-- fitting changes (gasTankTarget) is put back
+function Parts.uninstallGasTank(vehicle, part, item)
+    if isClient and isClient() then return end
+    if not Parts.gasTankTarget(vehicle, item) then return end
+    local cap = Parts.vanillaCapacity(item)
+    if not cap or cap <= 0 or item:getMaxCapacity() == cap then return end
+    Util.log("GASTANK", { event = "uninstalled", item = item:getFullType(), from = item:getMaxCapacity(), to = cap })
+    item:setMaxCapacity(cap)
+end
+
+-- no fuel use here (the range extender burns it); a tank that came in by a path without install.complete is fitted.
+-- The part update runs every tick of a live car (and is timed in the MP runs, #291), so a tank item already seen on
+-- this car is not looked at again: only the fitting and uninstall change an item's capacity, and an item taken off
+-- comes back through install.complete or as another object
+local tankSeen = setmetatable({}, { __mode = "k" })   -- vehicle -> the tank item its update last fitted / found right
+Parts.tankSeen = tankSeen   -- tests
 function Parts.updateGasTank(vehicle, part, elapsedMinutes)
+    local item = part:getInventoryItem()
+    if not item or tankSeen[vehicle] == item then return end
+    Parts.fitGasTank(vehicle, part, "scale")
+    tankSeen[vehicle] = item
 end
 
 ---------------------------------------------------------------------------
@@ -498,6 +591,27 @@ Parts.fridgeAccess = Fridge.access
 function Parts.createFridge(vehicle, part)
     Util.createFirstItem(part)
 end
+
+-- Old saves (#346, user 2026-11-15 "A": a car's fridge becomes 20 too). The capacity travels with the fitted item:
+-- its MaxCapacity is saved with it (InventoryItem save / load) and every load sets the container's from it
+-- (VehiclePart.doInventoryItemStats), so a fridge made at 10 - NEVLib.Fridge, or the v1.0-v1.2 glove box
+-- Base.GloveBox2 (MaxCapacity 10) - stays 10 whatever the script says. At load (Parts.track) the server raises the
+-- item's to Fridge.CAPACITY and fits the same item again: the container and what is in it stay, only its capacity
+-- changes. Only up: a fridge already holding as much is left alone, so a second load does nothing. Server only
+-- (single player: here); a client gets the item from the server, as the gas tank's (#393).
+function Parts.migrateFridge(vehicle, part)
+    if isClient and isClient() then return false end
+    local item = part:getInventoryItem()
+    local from = item and item:getMaxCapacity() or 0
+    if not item or from >= Fridge.CAPACITY then return false end
+    item:setMaxCapacity(Fridge.CAPACITY)
+    part:setInventoryItem(item)
+    vehicle:transmitPartItem(part)
+    Util.log("FRIDGE", { event = "capacity", item = item:getFullType(), from = from, to = Fridge.CAPACITY })
+    return true
+end
+-- the fridge is fixed in its part (no install / uninstall, DESIGN 9): its item only comes with the car, so the
+-- load (Parts.track) is the one place an old save's fridge is raised (#346 review section 118)
 Parts.updateFridge = Fridge.update
 
 ---------------------------------------------------------------------------

@@ -77,7 +77,7 @@ module Base
             /* #368 C4 (DESIGN 5.4, revision 43): the origin (the centre of mass when the car uses box physics) lowered -
                this offset and the 4 physics boxes + 0.085 (15.5 cm) together, so the body, wheels, parts and
                ground clearance stay where they were (#368 C3 offset list: h0 unchanged) */
-            offset = 0 0.4360 0,
+            offset = 0.0 0.436 0.0,
         }
         sound
         {
@@ -804,6 +804,22 @@ module Base
             {
                 update = NEVLib.Parts.updateHeater,
             }
+        }
+        /* #402 the charging gun in the charge port while the car charges (charge-gun-design.md 4): Fast / Slow by the
+           charge's kind, shown on each client by NEVLib ChargeLook, both hidden otherwise. No item: it cannot be
+           fitted or taken off, and the mechanics window does not list it (nodisplay). */
+        part NEVChargeGun
+        {
+            model Fast
+            {
+                file = NEV_Cybertruck_ChargeGunFast,
+            }
+            model Slow
+            {
+                file = NEV_Cybertruck_ChargeGunSlow,
+            }
+            setAllModelsVisible = false,
+            category = nodisplay,
         }
         part PassengerCompartment
         {
@@ -1697,25 +1713,25 @@ module Base
         useChassisPhysicsCollision = false,
         physics box
         {
-            offset = 0 0.2833 0,
+            offset = 0.0 0.2833 0.0,
             extents = 1.0328 0.4868 2.7917,
             rotate = 0.0 0.0 0.0,
         }
         physics box
         {
-            offset = 0 0.5337 1.1474,
+            offset = 0.0 0.5337 1.1474,
             extents = 0.9121 0.014 0.0268,
             rotate = 0.0 0.0 0.0,
         }
         physics box
         {
-            offset = 0 0.6763 0.3885,
+            offset = 0.0 0.6763 0.3885,
             extents = 0.9803 0.2991 1.4898,
             rotate = 0.0 0.0 0.0,
         }
         physics box
         {
-            offset = 0 0.6268 -0.8698,
+            offset = 0.0 0.6268 -0.8698,
             extents = 0.9806 0.2002 0.9768,
             rotate = 0.0 0.0 0.0,
         }

@@ -93,7 +93,25 @@ if mpServer() then   -- #327: only the dedicated server has live actions; it ret
 end
 
 -- for the unit tests
-NEVLib.PowerStationLive = { LIVE_MS = LIVE_MS, tick = liveTick,
+-- #402 one station, one car: another listed give-to-car action (it has a vehicle; charging the station itself has
+-- none) is giving this very station - the server's own record, beside the cars' marks PowerStation.busyFor reads.
+local function liveBusy(action)
+    local id = PowerStation.itemId(action.item)
+    if not id then return false end
+    for a in pairs(live) do
+        if a ~= action and a.vehicle ~= nil and not a.stopped and PowerStation.itemId(a.item) == id then return true end
+    end
+    return false
+end
+
+-- #402 one station, one car: this station is already giving another car (the server's list, or a car's mark).
+-- The place: a placed station's square, else the carrier's.
+local function stationBusy(action)
+    local sq = action.worldObj and action.worldObj:getSquare() or action.character:getCurrentSquare()
+    return liveBusy(action) or PowerStation.busyFor(action.item, action.vehicle, sq)
+end
+
+NEVLib.PowerStationLive = { LIVE_MS = LIVE_MS, tick = liveTick, busy = liveBusy,
     listed = function(a) return live[a] == true end,
     reset = function() live = {}; nextLive = 0 end }
 
@@ -247,10 +265,14 @@ function NEVPowerStationToCarAction:isValid()
     if Util.dist(self.character:getX(), self.character:getY(), self.vehicle:getX(), self.vehicle:getY()) > NEVLib.Net.NEAR_TILES then
         return false
     end
-    if self.worldObj and not NEVLib.Charging.portReaches(self.vehicle, self.worldObj:getSquare()) then return false end
-    -- #396 (v2l-design 3.14 option A): the server refuses a car with vehicle-to-load unlocked whatever the
-    -- client's menu showed (toCarStep also moves nothing into it)
-    if PowerStation.cannotGive(self.item, self.vehicle) == "stationV2L" then return false end
+    if self.worldObj and not NEVLib.Charging.portReaches(self.vehicle, self.worldObj:getSquare(), "station") then return false end
+    -- #402 one station, one car: before it starts, in single player (the client's menu greyed it out already; on a
+    -- multiplayer server isValid never runs for a network action - serverStart decides there). A transfer that
+    -- started is never cut.
+    if not self.begun and not mpClient() and stationBusy(self) then
+        self.stopped = "sourceBusy"
+        return false
+    end
     return true
 end
 
@@ -261,6 +283,10 @@ end
 
 function NEVPowerStationToCarAction:start()
     self:setActionAnim("VehicleWorkOnMid")
+    if not mpClient() then
+        self.begun = true
+        PowerStation.markGiving(self.vehicle, self.item, PowerStation.minutesToGive(self.planned))
+    end
 end
 
 function NEVPowerStationToCarAction:advance(progress, final)
@@ -280,6 +306,7 @@ end
 
 function NEVPowerStationToCarAction:stop()
     if not mpClient() then
+        PowerStation.clearGiving(self.vehicle, self.item)
         pcall(self.advance, self, self:getJobDelta(), true)
         PowerStation.log({ event = "toCar", done = self.done, stopped = self.stopped or "interrupted" })
     end
@@ -289,6 +316,7 @@ end
 function NEVPowerStationToCarAction:perform()
     local gave = self.planned
     if not mpClient() then
+        PowerStation.clearGiving(self.vehicle, self.item)
         local ok, err = pcall(self.advance, self, 1, true)
         if not ok then Util.log("ERROR", { where = "powerStationToCar", msg = tostring(err) }) end
         PowerStation.log({ event = "toCar", done = self.done, left = PowerStation.kwh(self.item) })
@@ -300,14 +328,29 @@ function NEVPowerStationToCarAction:perform()
     ISBaseTimedAction.perform(self)
 end
 
+-- #402 one station, one car on the multiplayer server (dc-fast-charger-design 16.7.4): B42 never calls isValid for a
+-- network action there (NetTimedAction.isValid is false and unused; NetTimedActionPacket.processServer starts it at
+-- once), so the check is here. Busy: not listed, no mark, nothing moves; forceComplete ends it now and complete()
+-- answers false -> the server rejects it -> the client force-stops (LuaTimedActionNew.update, ActionManager.isRejected).
 function NEVPowerStationToCarAction:serverStart()
+    if stationBusy(self) then
+        self.stopped = "sourceBusy"
+        PowerStation.log({ event = "toCar", done = 0, stopped = "sourceBusy", via = "server",
+            car = self.vehicle and self.vehicle:getId() })
+        if self.netAction then self.netAction:forceComplete() end
+        return
+    end
+    self.begun = true
     live[self] = true
+    PowerStation.markGiving(self.vehicle, self.item, PowerStation.minutesToGive(self.planned))
 end
 
 -- multiplayer server: the rest of the transfer / an interrupted one by its progress
 function NEVPowerStationToCarAction:complete()
+    if self.stopped == "sourceBusy" and not self.begun then return false end   -- #402: refused in serverStart
     if mpServer() then
         live[self] = nil
+        PowerStation.clearGiving(self.vehicle, self.item)
         local ok, err = pcall(self.advance, self, 1, true)
         if not ok then Util.log("ERROR", { where = "powerStationToCar", msg = tostring(err) }) end
         syncItem(self.item)
@@ -317,7 +360,9 @@ function NEVPowerStationToCarAction:complete()
 end
 
 function NEVPowerStationToCarAction:serverStop()
+    if self.stopped == "sourceBusy" and not self.begun then return end
     live[self] = nil
+    PowerStation.clearGiving(self.vehicle, self.item)
     pcall(self.advance, self, self.netAction and self.netAction:getProgress() or 0, true)
     syncItem(self.item)
     PowerStation.log({ event = "toCar", done = self.done, stopped = self.stopped or "interrupted", via = "server" })

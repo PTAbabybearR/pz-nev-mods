@@ -9,6 +9,9 @@ require "NEVLib/Net"
 require "NEVLib/Parts"
 require "NEVLib/Armor"
 require "NEVLib/V2L"
+require "NEVLib/FastChargers"
+require "NEVLib/ChargeGun"
+require "BuildingObjects/ISDestroyCursor"
 
 -- core: one bad command must not switch off every later one (REVIEW 3.1-5 / 3.3-15)
 Events.OnClientCommand.Add(NEVLib.Util.guardKeep("clientCommand", NEVLib.Net.onClientCommand))
@@ -45,6 +48,38 @@ if not isClient() then
         MapObjects.OnLoadWithSprite(NEVLib.V2L.SHELL, onLoad, 5)
     end
 end
+
+-- DC fast chargers at the gas stations (#316, dc-fast-charger-design.md 5), server and single player: a vanilla pump
+-- loading queues its station, OnTick places the chargers once their squares are loaded. Vanilla's MapObjects Lua
+-- files register on the server only (isClient() returns there); so do the pump callback and OnTick here. The shell
+-- callback below is the exception. The sledgehammer cursor refuses them on every side.
+if not isClient() then
+    Events.OnTick.Add(NEVLib.Util.guardKeep("fastChargerTick", NEVLib.FastChargers.onTick))
+    if MapObjects and MapObjects.OnLoadWithSprite then
+        MapObjects.OnLoadWithSprite(NEVLib.FastChargers.PUMP_SPRITES,
+            NEVLib.Util.guardKeep("fastChargerPump", NEVLib.FastChargers.onLoadPump), 5)
+    end
+end
+-- #402 (charge-gun-design.md 7.4): a home charger saved in single player while it looked "charging" loads as its
+-- standby tile again. Server side only: a server and its saves only ever hold the standby tile (the look is each
+-- client's own, ChargeLook), so a multiplayer client gets standby tiles from it and the callback would never fire there.
+if not isClient() and MapObjects and MapObjects.OnLoadWithSprite then
+    MapObjects.OnLoadWithSprite(NEVLib.ChargeGun.CHARGING_NAMES,
+        NEVLib.Util.guardKeep("chargerChargingLoad", NEVLib.ChargeGun.onLoadCharging), 5)
+end
+-- A charger saved without the mod: its tile back by the shell name in its spriteName field (design 13.6 (3)) - on
+-- every side, a multiplayer client too (design 13.6 ②', live 11-16). A server sends a chunk it has not loaded yet
+-- straight from its file (42.22 PlayerDownloadServer.sendArray: SafeRead), and a client may read its own cached copy
+-- (NotRequired), so the first client at a station gets the shell while the server puts the tile back in memory only
+-- and never sends it again. MapObjects.loadGridSquare itself runs on a client's chunk loads as well (IsoChunk
+-- doLoadGridsquare, no client check; vanilla's MapObjects Lua files return on a client by their own choice). The
+-- callback changes only the local object (no packet, same index); a charger loaded with its tile is keyed by the
+-- tile's name and never reaches it.
+if MapObjects and MapObjects.OnLoadWithSprite then
+    MapObjects.OnLoadWithSprite(NEVLib.FastChargers.SHELLS,
+        NEVLib.Util.guardKeep("fastChargerShell", NEVLib.FastChargers.onLoadShell), 5)
+end
+NEVLib.FastChargers.wrapDestroyCursor()
 
 -- #263: a dedicated server reads the translations before it loads the mods (GameServer.java:639 Translator.loadFiles,
 -- :1355 loadMods) and never again, so a mod key's getText returns the key itself there. A vehicle key is named on

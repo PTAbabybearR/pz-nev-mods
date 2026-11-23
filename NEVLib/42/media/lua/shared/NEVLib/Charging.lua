@@ -3,13 +3,17 @@
 -- License, v. 2.0. If a copy of the MPL was not distributed with this
 -- file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
--- NEV Lib: charging (DESIGN 6). Fast charging at a powered gas pump, slow
--- charging at a placed home charger. Charging runs in the background: the
+-- NEV Lib: charging (DESIGN 6). Fast charging at a powered DC fast charger
+-- (#316: placed by the library next to the vanilla gas stations, NEVLib/
+-- FastChargers; gas pumps only refuel from 1.7.0), slow charging at a placed
+-- home charger. Charging runs in the background: the
 -- battery part update adds the energy, so the player may walk away.
 --
 -- Charging stops when the battery is full, the source loses power or is
--- gone, or the vehicle moved more than MOVE_LIMIT tiles from where charging
--- started (DESIGN 6.1). After the area was unloaded, the elapsed time is
+-- gone, or the charging port is out of the source's reach - the same rule as
+-- the start (portReaches; user 11-17, dc-fast-charger-design.md 16.5). Every
+-- stop goes through Charging.stop (the one way out, #402 hangs the gun's
+-- return on the state it clears). After the area was unloaded, the elapsed time is
 -- charged if the source is powered at the moment the vehicle loads again
 -- (DESIGN 6.1: no back-dating of an outage).
 require "NEVLib/Util"
@@ -23,15 +27,37 @@ NEVLib.Charging = Charging
 
 Charging.CHARGER_MOVEABLE_ITEM = "NEVLib.HomeCharger2"     -- v1.10: placed as a Moveable tile object
 Charging.CHARGER_TILESET = "nev_charger_01_"            -- its sprites (art/items/gen_tiles.py)
+-- #402: tiles 0-7 are the standby looks (0-3 standing, 4-7 on a wall); this plus the standby tile is its "charging"
+-- look, which a client shows while a car charges from it (ChargeLook; charge-gun-design.md 7.1)
+Charging.CHARGER_CHARGING_OFFSET = 8
+-- #316 DC fast charger (dc-fast-charger-design.md 7): fixed at the gas stations, never moved, built or smashed;
+-- four facings S / E / N / W = ids 0-3 (art/items/gen_tiles.py)
+Charging.FAST_CHARGER_TILESET = "nev_dcfast_01_"
+-- the burned-out charger's first tile (17.6): 12-15 = S / E / N / W; 0-11 are the working one's three looks
+Charging.BURNT_TILE = 12
+-- design 21.3: 16-27 = 0-11 drawn half a square further west (st30's back-to-back pairs on the stall centre line; the
+-- picture moves 27 px of the 32, art/items/gen_tiles.py HALF_SHIFT). A working charger like 0-11, three looks too
+Charging.HALF_TILE = 16
+-- What a fast charger's spriteName field holds (design 13.6 (3), as V2L_SHELL): this plus the facing's tile id 0-3.
+-- No tile has these names, so every save keeps the field as text, a save without the mod too, and the load
+-- callback (NEVLib/FastChargers onLoadShell) puts the tile back once the mod is back. No "." and no "fence".
+Charging.FAST_CHARGER_SHELL = "nev_dcfast_shell_"
 Charging.V2L_SPRITE = "nev_v2l_01_0"   -- the invisible generator of a car's vehicle-to-load (#180, NEVLib/V2L)
 Charging.V2L_ITEM = "NEVLib.V2LGenerator"   -- its item (nev_items.txt)
 -- The name written to its spriteName field (3.10.1 (7)): no tile has it, so a save keeps it as text, a save without
 -- the mod too, and the load callback finds the generator once the mod is back (NEVLib/V2L start). No "." (a name
 -- with one is read as a texture file), no "fence" / "fencing" (IsoGridSquare reads those).
 Charging.V2L_SHELL = "nev_v2l_shell"
-Charging.MOVE_LIMIT = 3          -- tiles the car may move before charging stops
 Charging.START_RANGE = 6         -- tiles between car centre and source (models without a port area)
-Charging.PORT_RANGE = 2          -- tiles between charging port and source, like vanilla refuelling
+-- Squares between the charging port and a charger: its reach, to start and to keep charging. 4 for the DC fast
+-- charger and the home charger since 11-17 (user: "快充慢充能不能都改成4格。慢充没必要比快充短，游戏体验不好。"; home
+-- chargers were 2 like vanilla refuelling, fast chargers 4 from #316 Q1). Still a square box, like vanilla refuelling
+-- (user 10-07). dc-fast-charger-design.md 16.
+Charging.PORT_RANGE = 4
+Charging.FAST_PORT_RANGE = Charging.PORT_RANGE   -- one range (11-17); the name stays for its callers
+-- A power station placed on the ground keeps 2 (user 11-17: "充电宝现在的设计我认为没有任何问题，不需要修改",
+-- "保持 2 格"; dc-fast-charger-design.md 16.6). Its give-to-car action checks it, not Charging.check.
+Charging.STATION_PORT_RANGE = 2
 -- Vanilla's default GeneratorFuelConsumption (SandboxOptions): the fuel per
 -- kWh scales with the server's value relative to it (DESIGN 6.3).
 Charging.VANILLA_GEN_CONSUMPTION = 0.1
@@ -146,22 +172,11 @@ local function eachSquare(x, y, z, radius, fn)
 end
 
 -- A gas pump object: its sprite has the fuelAmount property (IsoObject.
--- getPipedFuelAmount:2382, DESIGN 13.5-20). Not getPipedFuelAmount() > 0 as
--- in ISVehiclePartMenu.getNearbyFuelPump: that is the fuel left (0 once
--- pumped dry, -1 unpowered and never read), and fast charging does not use
--- the pump's fuel (DESIGN 6.1; REVIEW 3.1-1: empty pumps could not charge).
+-- getPipedFuelAmount:2382, DESIGN 13.5-20). Since #316 (F5) a pump is no
+-- charging source any more; kept for the server self-test's negative control.
 local function isPump(obj)
     local sprite = obj:getSprite()
     return sprite ~= nil and sprite:getProperties():has(IsoPropertyType.FUEL_AMOUNT)
-end
-
-local function pumpOn(sq)
-    local objects = sq:getObjects()
-    for i = 0, objects:size() - 1 do
-        local obj = objects:get(i)
-        if isPump(obj) then return obj end
-    end
-    return nil
 end
 
 -- A home charger on the square: the Moveable tile object (v1.10, by sprite
@@ -183,16 +198,78 @@ local function chargerOn(sq)
     end
     return nil
 end
+
+-- #316: the tile id of a fast charger's sprite (nev_dcfast_01_<id>), nil for anything else.
+local function fastTileId(obj)
+    local sprite = obj:getSprite()
+    local name = sprite and sprite:getName()
+    if name == nil or string.sub(name, 1, #Charging.FAST_CHARGER_TILESET) ~= Charging.FAST_CHARGER_TILESET then return nil end
+    return tonumber(string.sub(name, #Charging.FAST_CHARGER_TILESET + 1))
+end
+
+-- A burned-out fast charger (dc-fast-charger-design.md 17.6, st16 only): tiles BURNT_TILE .. BURNT_TILE + 3.
+local function isBurntChargerTile(obj)
+    local id = fastTileId(obj)
+    return id ~= nil and id >= Charging.BURNT_TILE and id <= Charging.BURNT_TILE + 3
+end
+Charging.isBurntChargerTile = isBurntChargerTile
+
+-- #316: a DC fast charger that works, by sprite name like the home charger. The burned-out ones share the tileset
+-- and are left out HERE (17.6): every charging path (the car menu, the right-click, the server's check, the look)
+-- asks this, so none of them ever sees one.
+local function isFastChargerTile(obj)
+    local id = fastTileId(obj)
+    return id ~= nil and not (id >= Charging.BURNT_TILE and id <= Charging.BURNT_TILE + 3)
+end
+Charging.isFastChargerTile = isFastChargerTile
+
+-- Either kind: what is fixed at a gas station (cannot be smashed or dismantled; the ledger's "already stands there").
+function Charging.isFastChargerFixture(obj)
+    return fastTileId(obj) ~= nil
+end
+
+local function fastChargerOn(sq)
+    local tiles = sq:getObjects()
+    for i = 0, tiles:size() - 1 do
+        local obj = tiles:get(i)
+        if isFastChargerTile(obj) then return obj end
+    end
+    return nil
+end
 Charging.isPump = isPump
-Charging.pumpOn = pumpOn
 Charging.chargerOn = chargerOn
+Charging.fastChargerOn = fastChargerOn
+
+local function burntChargerOn(sq)
+    local tiles = sq:getObjects()
+    for i = 0, tiles:size() - 1 do
+        local obj = tiles:get(i)
+        if isBurntChargerTile(obj) then return obj end
+    end
+    return nil
+end
+Charging.burntChargerOn = burntChargerOn
+
+-- The finder of a source kind: fast -> the DC fast charger, else the home charger.
+local function finderOf(kind)
+    if kind == "fast" then return fastChargerOn end
+    return chargerOn
+end
+
+-- How far the port may be from a source of `kind`: "fast", "slow" (home charger) or "station" (a placed power
+-- station, 2 since 11-17, dc-fast-charger-design.md 16.6).
+function Charging.portRange(kind)
+    if kind == "fast" then return Charging.FAST_PORT_RANGE end
+    if kind == "station" then return Charging.STATION_PORT_RANGE end
+    return Charging.PORT_RANGE
+end
 
 ---------------------------------------------------------------------------
 -- Charging port (user rule 2026-10-07, via session B's UI design): the
 -- charger must be within PORT_RANGE squares of the vehicle's charging port
--- area centre - the same rule as vanilla refuelling, where the pump must be
--- within 2 squares of the GasTank area centre (ISVehiclePartMenu.
--- getNearbyFuelPump). Models without that area fall back to START_RANGE
+-- area centre - the same square-box rule as vanilla refuelling, where the
+-- pump must be within 2 squares of the GasTank area centre (ISVehiclePartMenu.
+-- getNearbyFuelPump); the range is 4 since 11-17. Models without that area fall back to START_RANGE
 -- squares around the vehicle centre.
 ---------------------------------------------------------------------------
 
@@ -218,33 +295,131 @@ end
 -- With a port: the square box of PORT_RANGE around the port centre's
 -- square, exactly like vanilla refuelling (ISVehiclePartMenu.
 -- getNearbyFuelPump; user decision 2026-10-07 - v1 follows vanilla, the
--- one-sided feel comes from walking to the port, see Menu.beginCharge).
--- Without a port area: the box of START_RANGE around the vehicle centre.
-function Charging.portReaches(vehicle, sq)
+-- one-sided feel comes from walking to the port, see Menu.beginCharge);
+-- The range is portRange(kind); `kind` may be left out: then "fast" when `sq` holds a DC fast charger, else
+-- "slow" (#316 Q1). A power station MUST pass "station" (dc-fast-charger-design.md 16.6): left out, it is taken
+-- for "slow" and quietly reaches 4.
+-- Without a port area: the box of START_RANGE around the vehicle centre's square, any kind.
+-- Also what keeps a charge going (Charging.check): the same rule, read from the charge's source square.
+local function reachesXY(vehicle, x, y, kind)
     local px, py = Charging.portCenter(vehicle)
-    local r = Charging.PORT_RANGE
+    local r = Charging.portRange(kind)
     if not px then
         px, py, r = math.floor(vehicle:getX()), math.floor(vehicle:getY()), Charging.START_RANGE
     end
-    return math.abs(sq:getX() - px) <= r and math.abs(sq:getY() - py) <= r
+    return math.abs(x - px) <= r and math.abs(y - py) <= r
 end
 
--- A source of `kind` for this vehicle: one the port reaches if there is one,
--- else the nearest one around the vehicle (so the menu can grey it out and
--- say "the port is too far" instead of showing nothing).
-function Charging.findSourceFor(vehicle, kind)
-    local finder = kind == "fast" and pumpOn or chargerOn
-    local z = math.floor(vehicle:getZ())
-    local px, py = Charging.portCenter(vehicle)
-    if px then
-        local hit = eachSquare(px, py, z, Charging.PORT_RANGE, finder)
-        if hit then return hit end
+-- #402 (charge-gun-design.md 15.2, user 11-17: "if the way from the charger to the charging port is blocked ... an
+-- error message"): is the cable's way from the source square to the port square blocked? The squares on the straight
+-- line (Bresenham) are walked; a sideways step asks a:isBlockedTo(b) (42.22 IsoGridSquare:936-938 = a wall, a
+-- blocked window, a blocked door, a stair edge; an open door / window does not block), a diagonal step tries both
+-- turns (x first, y first) and passes when either is clear (review 188 must 2), since isWallTo only knows sideways
+-- neighbours (:3069) - so a corner with both walls still blocks. Solid objects (furniture, the charger itself) do not
+-- block: the cable goes over them, whether the character can walk there is the path-finder's call. A square that is
+-- not loaded, or another level, counts as blocked (better refuse than lay a cable through the unknown). Rooms are not
+-- looked at: an open garage door between inside and outside is fine.
+local function stepBlocked(cell, x0, y0, x1, y1, z)
+    local a, b = cell:getGridSquare(x0, y0, z), cell:getGridSquare(x1, y1, z)
+    return not a or not b or a:isBlockedTo(b)
+end
+
+local function diagonalBlocked(cell, x0, y0, x1, y1, z)
+    -- x first: (x0,y0) -> (x1,y0) -> (x1,y1); y first: (x0,y0) -> (x0,y1) -> (x1,y1)
+    if not stepBlocked(cell, x0, y0, x1, y0, z) and not stepBlocked(cell, x1, y0, x1, y1, z) then return false end
+    if not stepBlocked(cell, x0, y0, x0, y1, z) and not stepBlocked(cell, x0, y1, x1, y1, z) then return false end
+    return true
+end
+
+function Charging.cableBlockedBetween(x0, y0, z0, x1, y1, z1)
+    if z0 ~= z1 then return true end
+    local cell = getCell()
+    if not cell or not cell:getGridSquare(x0, y0, z0) then return true end
+    local dx, dy = math.abs(x1 - x0), math.abs(y1 - y0)
+    local sx, sy = x0 < x1 and 1 or -1, y0 < y1 and 1 or -1
+    local err = dx - dy
+    local x, y = x0, y0
+    while x ~= x1 or y ~= y1 do
+        local e2 = 2 * err
+        local nx, ny = x, y
+        if e2 > -dy then err = err - dy; nx = x + sx end
+        if e2 < dx then err = err + dx; ny = y + sy end
+        local blocked
+        if nx ~= x and ny ~= y then
+            blocked = diagonalBlocked(cell, x, y, nx, ny, z0)
+        else
+            blocked = stepBlocked(cell, x, y, nx, ny, z0)
+        end
+        if blocked then return true end
+        x, y = nx, ny
     end
-    return eachSquare(vehicle:getX(), vehicle:getY(), z, Charging.START_RANGE, finder)
+    return false
 end
 
-function Charging.findPumpNear(x, y, z, radius)
-    return eachSquare(x, y, z, radius or Charging.START_RANGE, pumpOn)
+-- The vehicle's port square to the source square `sq`. A model without a port area: never blocked (it starts right
+-- away, no walk, no cable look - 15.1).
+function Charging.cableBlocked(vehicle, sq)
+    local px, py = Charging.portCenter(vehicle)
+    if not px or not sq then return false end
+    return Charging.cableBlockedBetween(sq:getX(), sq:getY(), sq:getZ(), px, py, math.floor(vehicle:getZ()))
+end
+
+function Charging.portReaches(vehicle, sq, kind)
+    return reachesXY(vehicle, sq:getX(), sq:getY(), kind or (fastChargerOn(sq) and "fast" or "slow"))
+end
+
+-- The best source of `kind` in the square box of `radius` around (bx, by) for this vehicle, or nil. Best = a fast
+-- charger no other car holds first (#316 after 11-17, dc-fast-charger-design.md 15.3: the first one scanned could be
+-- the next stall's charger, busy or not), then the nearest to the square of (fx, fy) in squares (the reach rule's
+-- distance), then by the true distance from (fx, fy) to the square's centre, then scan order. All busy: the nearest
+-- busy one (the menu says "busy", not "no charger"). #402 (user 11-19): home chargers too, one car each.
+-- #402 (charge-gun-design.md 15.4b): right after "busy", one whose cable way to the port is blocked
+-- (Charging.cableBlocked) goes behind the clear ones, so a clear charger next to a blocked one is offered instead of
+-- greying the whole kind out. All blocked: the nearest blocked one (the menu says "cable blocked").
+local function bestSource(vehicle, kind, bx, by, radius, fx, fy, z)
+    local finder = finderOf(kind)
+    local best, bestKey
+    local ox, oy = math.floor(fx), math.floor(fy)
+    eachSquare(bx, by, z, radius, function(sq)
+        local obj = finder(sq)
+        if not obj then return nil end
+        local busy = Charging.sourceBusy(sq, kind, vehicle) and 1 or 0
+        local dx, dy = sq:getX() - ox, sq:getY() - oy
+        local ex, ey = sq:getX() + 0.5 - fx, sq:getY() + 0.5 - fy
+        local blocked = Charging.cableBlocked(vehicle, sq) and 1 or 0
+        local key = { busy, blocked, math.max(math.abs(dx), math.abs(dy)), ex * ex + ey * ey }
+        local better = not bestKey
+        for i = 1, #key do
+            if better or key[i] ~= bestKey[i] then
+                better = better or key[i] < bestKey[i]
+                break
+            end
+        end
+        if better then
+            best, bestKey = obj, key
+        end
+        return nil
+    end)
+    return best
+end
+
+-- A source of `kind` for this vehicle: the best one the port reaches if there is one, else the best one around the
+-- vehicle, still measured from the port (so the menu can grey it out and say "the port is too far" instead of
+-- showing nothing, and names the charger the player stands at).
+function Charging.findSourceFor(vehicle, kind)
+    local z = math.floor(vehicle:getZ())
+    local fx, fy = portPoint(vehicle)
+    if fx then
+        local hit = bestSource(vehicle, kind, fx, fy, Charging.portRange(kind), fx, fy, z)
+        if hit then return hit end
+        return bestSource(vehicle, kind, vehicle:getX(), vehicle:getY(), Charging.START_RANGE, fx, fy, z)
+    end
+    local vx, vy = vehicle:getX(), vehicle:getY()
+    return bestSource(vehicle, kind, vx, vy, Charging.START_RANGE, vx, vy, z)
+end
+
+function Charging.findFastChargerNear(x, y, z, radius)
+    return eachSquare(x, y, z, radius or Charging.START_RANGE, fastChargerOn)
 end
 
 function Charging.findChargerNear(x, y, z, radius)
@@ -252,8 +427,8 @@ function Charging.findChargerNear(x, y, z, radius)
 end
 
 local function sourceOn(sq)
-    local pump = pumpOn(sq)
-    if pump then return { kind = "fast", obj = pump } end
+    local fast = fastChargerOn(sq)
+    if fast then return { kind = "fast", obj = fast } end
     local charger = chargerOn(sq)
     if charger then return { kind = "slow", obj = charger } end
     return nil
@@ -266,20 +441,30 @@ local NEIGHBOURS = { { 0, -1 }, { 1, 0 }, { 0, 1 }, { -1, 0 }, { -1, -1 }, { 1, 
 -- else on a square next to one (M1 issue 10: the placed charger is drawn
 -- high in its tile, so the click often lands on the neighbour).
 -- Returns { kind, obj } or nil.
-function Charging.sourceAt(squares)
+local function findAt(squares, on)
     for _, sq in ipairs(squares) do
-        local hit = sourceOn(sq)
+        local hit = on(sq)
         if hit then return hit end
     end
     local cell = getCell()
     for _, sq in ipairs(squares) do
         for _, d in ipairs(NEIGHBOURS) do
             local n = cell:getGridSquare(sq:getX() + d[1], sq:getY() + d[2], sq:getZ())
-            local hit = n and sourceOn(n)
+            local hit = n and on(n)
             if hit then return hit end
         end
     end
     return nil
+end
+
+function Charging.sourceAt(squares)
+    return findAt(squares, sourceOn)
+end
+
+-- The burned-out charger a right-click meant (17.6, review 191.7 ref 1): the same clicked squares and neighbours as
+-- sourceAt, which no longer sees it. Asked only when sourceAt found nothing: a working charger wins.
+function Charging.burntAt(squares)
+    return findAt(squares, burntChargerOn)
 end
 
 -- The source object recorded in the charge state, if it still exists.
@@ -287,10 +472,11 @@ function Charging.sourceSquare(charge)
     return getCell():getGridSquare(charge.x, charge.y, charge.z)
 end
 
+-- A save from before #316 may hold a fast charge on a pump square: no fast charger there, so it stops as "noSource"
+-- like any source that is gone (dc-fast-charger-design.md 8).
 function Charging.findSource(charge, sq)
     if not sq then return nil end
-    if charge.kind == "fast" then return pumpOn(sq) end
-    return chargerOn(sq)
+    return finderOf(charge.kind)(sq)
 end
 
 ---------------------------------------------------------------------------
@@ -299,6 +485,37 @@ end
 
 function Charging.isCharging(vehicle)
     return State.get(vehicle).charge ~= nil
+end
+
+-- One charger charges one car: #316 the DC fast charger (user 11-14 F7, 11-15 11:46 "一桩一车"); #402 the home
+-- charger too (user 11-19: "一台充电桩（快充和慢充都一样）只能同时给一台车充电", charge-gun-design.md 15.3a).
+-- True when another NEV already holds a charge of `kind` on `sq`. First come first served: only a start asks, a
+-- running charge is never cut (a save with two cars on one charger goes on, Charging.check does not ask), a late car
+-- is refused (no queue, no hand-over). The other car's port reaches within portRange(kind) of the charger, its
+-- centre lies at most START_RANGE from its port, so every square of that box is looked at.
+function Charging.sourceBusy(sq, kind, vehicle)
+    if not sq then return false end
+    local cell = getCell()
+    local r = Charging.portRange(kind) + Charging.START_RANGE
+    for dy = -r, r do
+        for dx = -r, r do
+            local s = cell:getGridSquare(sq:getX() + dx, sq:getY() + dy, sq:getZ())
+            local v = s and s:getVehicleContainer()
+            if v and v ~= vehicle and Registry.isNEV(v) then
+                local charge = State.get(v).charge
+                if charge and charge.kind == kind and charge.x == sq:getX() and charge.y == sq:getY()
+                    and charge.z == sq:getZ() then
+                    return true
+                end
+            end
+        end
+    end
+    return false
+end
+
+-- #316 name, kept for the fast charger's look (client/NEVLib/FastChargerLook.lua) and its tests.
+function Charging.fastChargerBusy(sq, vehicle)
+    return Charging.sourceBusy(sq, "fast", vehicle)
 end
 
 -- Why charging could not start (nil = can start).
@@ -313,6 +530,9 @@ function Charging.cannotStart(vehicle, kind, sourceObj)
     if State.get(vehicle).v2l and State.get(vehicle).v2l.on then return "v2lOn" end
     if soc >= 0.999 then return "full" end
     if not Charging.portReaches(vehicle, sourceObj:getSquare()) then return "portFar" end
+    if Charging.cableBlocked(vehicle, sourceObj:getSquare()) then return "cableBlocked" end   -- #402 15.2
+    -- a source found by chargerOn is a home charger whatever kind the request named (Net.startCharge)
+    if Charging.sourceBusy(sourceObj:getSquare(), kind == "fast" and "fast" or "slow", vehicle) then return "sourceBusy" end
     if not Charging.squarePowered(sourceObj:getSquare()) then
         return Charging.unpaidPowerReason(sourceObj:getSquare()) or "noPower"
     end
@@ -338,6 +558,18 @@ function Charging.start(vehicle, kind, sourceObj)
     return true
 end
 
+-- Called after every stop with (vehicle, reason, charge): `charge` is the state that ended (kind, x, y, z), the
+-- vehicle's own is already nil. Single player and the server only (a multiplayer client never ends a charge; its
+-- state arrives with the car's modData). Once per stop. A car deleted or destroyed while charging is no stop: no
+-- call, so this is no counter to pair with the starts (dc-fast-charger-design.md 16.5.4). An error in one is logged
+-- and the stop stands.
+local stopListeners = {}
+function Charging.onStop(fn)
+    stopListeners[#stopListeners + 1] = fn
+end
+
+-- The one way a charge ends (full, far, noSource, noPower, noBattery, manual; dc-fast-charger-design.md 16.5.4):
+-- nothing else clears the vehicle's charge state (tools/check_static.py charge-writes).
 function Charging.stop(vehicle, reason)
     local st = State.get(vehicle)
     if not st.charge then return end
@@ -350,16 +582,24 @@ function Charging.stop(vehicle, reason)
                          realMs = c.ms0 and getTimestampMs() - c.ms0 or -1 })
     st.charge = nil
     st.chargeStopReason = reason
+    if isClient and isClient() then return end
+    for _, fn in ipairs(stopListeners) do
+        local ok, err = pcall(fn, vehicle, reason, c)
+        if not ok then Util.log("ERROR", { where = "chargeOnStop", msg = tostring(err) }) end
+    end
 end
 
 -- Called from the battery update. Returns the charging power in kW (0 when
 -- not charging or paused) and, when charging must end, a stop reason.
+-- "far": the port is out of the source's reach, the start's rule (user 11-17, dc-fast-charger-design.md 16.5; it
+-- replaces "moved", the car centre 3 tiles from where it started). From the charge's coordinates, so it is known
+-- before the source square is loaded. charge.sx / sy are still written by start (an older version reads them).
 function Charging.check(vehicle, cfg, capKWh)
     local st = State.get(vehicle)
     local charge = st.charge
     if not charge then return 0, nil end
-    if Util.dist(vehicle:getX(), vehicle:getY(), charge.sx, charge.sy) > Charging.MOVE_LIMIT then
-        return 0, "moved"
+    if not reachesXY(vehicle, charge.x, charge.y, charge.kind) then
+        return 0, "far"
     end
     local sq = Charging.sourceSquare(charge)
     if not sq then return 0, nil end -- source square not loaded: pause
@@ -369,13 +609,13 @@ function Charging.check(vehicle, cfg, capKWh)
 end
 
 ---------------------------------------------------------------------------
--- Generator fuel (DESIGN 6.3 revision 14, #158): a generator only pays for
--- appliances. While a home charger (Registry.CHARGER_LOAD) or a power station
--- (STATION_CHARGER_LOAD) charges on generator power it burns its load x the
--- vanilla generator consumption x the sandbox factor per hour, whatever the
--- kWh; fast charging adds nothing (vanilla bills the pump). Grid power is
--- free. Placed items never join the generator's own consumer list (13.5-18),
--- so we take the fuel ourselves.
+-- Generator fuel (DESIGN 6.3 revision 51, #393): a generator pays for what it
+-- charges by the energy, at the library's one price (Registry.FUEL_KWH_PER_L,
+-- 1 L = 30.6 kWh) x the sandbox factor - home chargers, DC fast chargers on
+-- generator power (#316) and power stations alike (replaces "load x time",
+-- revision 14). Grid power is free. Placed items never join the generator's
+-- own consumer list (13.5-18), and neither does a DC fast charger (#316: our
+-- own map object, not a vanilla consumer), so we take the fuel ourselves.
 ---------------------------------------------------------------------------
 
 -- The nearest running generator whose area covers `sq`: within
@@ -449,47 +689,26 @@ function Charging.findV2LGenerator(sq)
     return scanGenerator(sq, Config.vanilla("GeneratorTileRange", 20), Config.vanilla("GeneratorVerticalPowerRange", 3), true)
 end
 
--- Litres of generator fuel per hour for an appliance of `load` (vanilla's own
--- formula, IsoGenerator.update: load x GeneratorFuelConsumption) x the sandbox factor.
-function Charging.fuelPerHour(load)
-    return load * Config.vanilla("GeneratorFuelConsumption", Charging.VANILLA_GEN_CONSUMPTION)
-        * Config.get("GeneratorFuelFactor")
-end
-
 -- The generator powering a source square, or nil (grid power, or none).
 function Charging.generatorFor(sq)
     if not sq or sq:hasGridPower() then return nil end
     return findGenerator(sq)
 end
 
--- Hours a generator's fuel still runs an appliance of `load` (nil = no limit:
--- free fuel setting).
-function Charging.hoursLeft(generator, load)
-    local per = Charging.fuelPerHour(load)
-    if per <= 0 then return nil end
-    return math.max(0, generator:getFuel()) / per
-end
-
 ---------------------------------------------------------------------------
--- #396 (v2l-design 3.14, #393 option C, user 11-09; a stopgap): a car with vehicle-to-load unlocked pays its
--- generator charge by the energy, at the vehicle-to-load rate K - slow and fast charging alike. Charged X kWh
--- costs X / K x GeneratorFuelFactor; putting those X kWh out again burns X / K of the hidden generator's fuel, the
--- same a vanilla generator burns for the same appliances: one round gains nothing at the default factor. Not
--- scaled by the vanilla GeneratorFuelConsumption (the vehicle-to-load side already follows it; scaling here would
--- bring the gain back when it is set low); a consumption of 0 (free fuel) takes nothing, like vanilla.
+-- What a kWh costs (#393, v2l-design 3.14 revision 24): charged X kWh cost X / E x GeneratorFuelFactor litres;
+-- putting those X kWh out again burns X / E of the hidden generator's fuel, the same a vanilla generator burns for
+-- the same appliances: one round gains nothing at the default factor. Not scaled by the vanilla
+-- GeneratorFuelConsumption (the vehicle-to-load side already follows it; scaling here would bring the gain back
+-- when it is set low); a consumption of 0 (free fuel) takes nothing, like vanilla.
 ---------------------------------------------------------------------------
 
 Charging.FUEL_EPS = 1e-6   -- litres; below this the fuel counts as gone (float32, as v2l-design 3.10.1 (49.3))
 
-function Charging.paysPerKWh(vehicle)
-    local d = vehicle and State.get(vehicle).v2l
-    return d ~= nil and d.unlocked == true
-end
-
--- Litres per kWh charged for such a car (0 = free).
+-- Litres per kWh charged on generator power (0 = free).
 function Charging.fuelPerKWh()
     if Config.vanilla("GeneratorFuelConsumption", Charging.VANILLA_GEN_CONSUMPTION) <= 0 then return 0 end
-    return Config.get("GeneratorFuelFactor") / Registry.V2L_KWH_PER_L
+    return Config.get("GeneratorFuelFactor") / Registry.FUEL_KWH_PER_L
 end
 
 -- kWh a generator's fuel still pays for (nil = no limit: free).
@@ -514,12 +733,7 @@ local function takeFuel(generator, litres)
     end
 end
 
-function Charging.burnFuel(generator, hours, load)
-    if not generator or not hours or hours <= 0 then return end
-    takeFuel(generator, hours * Charging.fuelPerHour(load))
-end
-
--- #396: the fuel for `kwh` charged by a car that pays by the energy (Charging.paysPerKWh).
+-- The fuel for `kwh` charged on `generator` (a car or a power station).
 function Charging.burnFuelKWh(generator, kwh)
     if not generator or not kwh or kwh <= 0 then return end
     local litres = kwh * Charging.fuelPerKWh()
@@ -531,11 +745,11 @@ function Charging.burnFuelKWh(generator, kwh)
 end
 
 -- Charging load on `generator` right now, for its info window: the number of
--- vehicles on home chargers it powers and their fuel use in litres per hour
--- (the charger's load; a fast charge is vanilla's pump, listed by vanilla). The vanilla window lists only map objects (IsoGenerator.
--- setSurroundingElectricity), so chargers / pumps powering our cars are found
--- here (M1 issue 15). A vehicle stands within START_RANGE of its source and
--- the source within the generator range.
+-- vehicles charging on it (home charger or DC fast charger it powers, #316)
+-- and their fuel use in litres per hour (charging power x litres per kWh). The
+-- vanilla window lists only map objects (IsoGenerator.setSurroundingElectricity),
+-- so the chargers powering our cars are found here (M1 issue 15). A vehicle
+-- stands within START_RANGE of its source and the source within the generator range.
 function Charging.generatorLoad(generator)
     local gsq = generator and generator:getSquare()
     if not gsq then return 0, 0 end
@@ -549,16 +763,10 @@ function Charging.generatorLoad(generator)
             if v and not seen[v] then
                 seen[v] = true
                 local charge = Registry.isNEV(v) and State.get(v).charge
-                if charge and Charging.paysPerKWh(v) then
-                    -- #396: by the energy, slow and fast alike (v2l-design 3.14)
-                    if Charging.generatorFor(Charging.sourceSquare(charge)) == generator then
-                        n = n + 1
-                        lph = lph + Charging.rateKW(Registry.get(v), charge.kind, NEVLib.Battery.capacityKWh(v),
-                            Registry.installedBatteryKWh(v)) * Charging.fuelPerKWh()
-                    end
-                elseif charge and charge.kind == "slow" and Charging.generatorFor(Charging.sourceSquare(charge)) == generator then
+                if charge and Charging.generatorFor(Charging.sourceSquare(charge)) == generator then
                     n = n + 1
-                    lph = lph + Charging.fuelPerHour(Registry.CHARGER_LOAD)
+                    lph = lph + Charging.rateKW(Registry.get(v), charge.kind, NEVLib.Battery.capacityKWh(v),
+                        Registry.installedBatteryKWh(v)) * Charging.fuelPerKWh()
                 end
             end
         end

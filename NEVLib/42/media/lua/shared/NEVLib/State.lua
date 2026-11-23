@@ -34,6 +34,7 @@ local function fresh()
         charge = nil,       -- { kind = "fast"|"slow", x, y, z, sx, sy, sprite }
         kwhPerKm = nil,     -- moving average for the range estimate
         v2l = nil,          -- vehicle-to-load (#180): { unlocked, wearK, on, gx, gy, gz, fuelW, kw, stop }; add-only field, none = locked
+        stationGive = nil,  -- #402: { id, untilH } the power station giving to this car (PowerStation.markGiving); add-only field
         poweredOnce = nil,  -- #319: powered on (drive / camping) at least once; add-only field, old saves: Battery.everPowered
         lastSpeed = 0,
     }

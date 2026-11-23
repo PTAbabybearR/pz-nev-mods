@@ -10,7 +10,8 @@
 --    off). Power is instant on getting in / out (DESIGN 3.3), no slice.
 --  * right-click outside a vehicle: start / stop charging; vehicle-to-load
 --    (#180, v2l-design 3.0 / 3.8: unlock once, start / stop)
---  * right-click a gas pump or a placed home charger: charge the NEV next to it
+--  * right-click a DC fast charger (#316) or a placed home charger: charge the
+--    NEV next to it (a gas pump only refuels since #316)
 --  * portable power station (DESIGN 6.4): right-click the station itself (in
 --    the inventory, or placed on the ground) -> charge it / give its energy to
 --    the nearby NEV (user 2026-10-07: like the home charger, not on the car)
@@ -57,14 +58,18 @@ local REASON = {
     needPlaced = "IGUI_NEV_Reason_NeedPlaced", stationNoPower = "IGUI_NEV_Reason_StationNoPower",
     v2lSkill = "IGUI_NEV_Reason_V2LSkill", v2lNoItem = "IGUI_NEV_Reason_V2LNoItem",
     v2lLocked = "IGUI_NEV_Reason_V2LLocked", v2lUnlocked = "IGUI_NEV_Reason_V2LUnlocked",
-    stationV2L = "IGUI_NEV_Reason_StationV2L",   -- #396 option A
     v2lCharging = "IGUI_NEV_Reason_V2LCharging", v2lOn = "IGUI_NEV_Reason_V2LOn", v2lOff = "IGUI_NEV_Reason_V2LOff",
     v2lNoSquare = "IGUI_NEV_Reason_V2LNoSquare", v2lPower = "IGUI_NEV_Reason_V2LPower", powerUnseen = "IGUI_NEV_Reason_PowerUnseen",
+    sourceBusy = "IGUI_NEV_Reason_SourceBusy",
+    cableBlocked = "IGUI_NEV_Reason_CableBlocked",   -- #402 charge-gun-design.md 15.2
+    burnt = "IGUI_NEV_Reason_Burnt",
 }
 Menu.REASON = REASON
 
--- Text for a refusal reason; "portFar" names the side of the port.
-function Menu.reasonText(vehicle, reason)
+-- Text for a refusal reason; "portFar" names the side of the port. `station`: the source is a power station
+-- (#402: "sourceBusy" then names the station, not a charger).
+function Menu.reasonText(vehicle, reason, station)
+    if reason == "sourceBusy" and station then return T("IGUI_NEV_Reason_StationBusy") end
     if reason == "portFar" then
         local cfg = vehicle and Registry.get(vehicle)
         local side = cfg and cfg.chargePortSide
@@ -293,8 +298,8 @@ end
 -- Finds a charging source near the vehicle: { kind, obj }.
 function Menu.sourcesNear(vehicle)
     local list = {}
-    local pump = Charging.findSourceFor(vehicle, "fast")
-    if pump then list[#list + 1] = { kind = "fast", obj = pump } end
+    local fast = Charging.findSourceFor(vehicle, "fast")
+    if fast then list[#list + 1] = { kind = "fast", obj = fast } end
     local charger = Charging.findSourceFor(vehicle, "slow")
     if charger then list[#list + 1] = { kind = "slow", obj = charger } end
     return list
@@ -319,9 +324,10 @@ function Menu.onWalkToAreaFail(player)
     end
 end
 
--- Start charging the way vanilla refuels (DESIGN 6.1): walk to the
--- charging port area, plug in (NEVConnectChargerAction), then start. Models
--- without a port area start right away.
+-- Start charging (DESIGN 6.1; #402 charge-gun-design.md 15.1, user 11-17): get out, walk to the charger, take the
+-- gun (a short action), walk to the charging port area, plug in (NEVConnectChargerAction), then start. Whether each
+-- walk is needed is decided when its turn comes (NEVApproachAction, 15.1a), not now: the character may still be in
+-- the car, or stand at the port now and at the charger later. Models without a port area start right away.
 function Menu.beginCharge(player, vehicle, args)
     local cfg = Registry.get(vehicle)
     local area = cfg and cfg.chargePortArea
@@ -329,7 +335,9 @@ function Menu.beginCharge(player, vehicle, args)
         return Menu.run(player, "startCharge", vehicle, args)
     end
     if player:getVehicle() then ISVehicleMenu.onExit(player) end
-    Menu.walkToArea(player, vehicle, area)
+    ISTimedActionQueue.add(NEVApproachAction:new(player, "charger", vehicle, area, args.x, args.y, args.z))
+    ISTimedActionQueue.add(NEVTakeGunAction:new(player, args.kind, args.x, args.y, args.z))
+    ISTimedActionQueue.add(NEVApproachAction:new(player, "port", vehicle, area))
     -- a network timed action: it starts the charge itself (complete(), on the
     -- server in multiplayer), so it carries the source square, not a callback
     ISTimedActionQueue.add(NEVConnectChargerAction:new(player, vehicle, area, args.kind, args.x, args.y, args.z))
@@ -357,11 +365,11 @@ function Menu.addChargeOptions(context, player, vehicle, sources)
     end
 end
 
-local function greyOut(option, vehicle, why)
+local function greyOut(option, vehicle, why, station)
     option.notAvailable = true
     local tip = ISToolTip:new()
     tip:initialise()
-    tip.description = Menu.reasonText(vehicle, why) or T("IGUI_NEV_Reason_NotSupported")
+    tip.description = Menu.reasonText(vehicle, why, station) or T("IGUI_NEV_Reason_NotSupported")
     option.toolTip = tip
 end
 
@@ -379,11 +387,11 @@ function Menu.giveFromStation(player, vehicle, item, worldObj)
 end
 
 -- "Charge the nearby NEV from it": the nearest NEV around the station (carried:
--- around the player); a placed station must be within reach of the car's
--- charging port, like a placed home charger (DESIGN 6.1).
+-- around the player); a placed station must be within its reach of the car's
+-- charging port (STATION_PORT_RANGE, 2: dc-fast-charger-design.md 16.6).
 function Menu.addStationGiveOption(context, player, item, worldObj)
     local sq = worldObj and worldObj:getSquare() or player:getCurrentSquare()
-    local vehicle = Menu.nearestNEV(sq:getX(), sq:getY(), sq:getZ(), Charging.START_RANGE, worldObj and sq or nil)
+    local vehicle = Menu.nearestNEV(sq:getX(), sq:getY(), sq:getZ(), Charging.START_RANGE, worldObj and sq or nil, "station")
     local option = context:addOption(T("ContextMenu_NEV_PowerStationToCar", string.format("%.1f", PowerStation.kwh(item))),
         player, Menu.giveFromStation, vehicle, item, worldObj)
     local why
@@ -391,14 +399,16 @@ function Menu.addStationGiveOption(context, player, item, worldObj)
         why = "noVehicle"
     else
         why = PowerStation.cannotGive(item, vehicle)
-        if not why and worldObj and not Charging.portReaches(vehicle, sq) then why = "portFar" end
+        if not why and worldObj and not Charging.portReaches(vehicle, sq, "station") then why = "portFar" end
+        -- #402 one station, one car (dc-fast-charger-design.md 16.7)
+        if not why and PowerStation.busyFor(item, vehicle, sq) then why = "sourceBusy" end
     end
-    if why then greyOut(option, vehicle, why) end
+    if why then greyOut(option, vehicle, why, true) end
 end
 
 -- I-251 (GitHub #159, user 10-14: "both entries"; DESIGN 6.4 revision 15): the car's own menus offer the
 -- station too. The station used: the fullest one the player carries (bags included) or one placed where the
--- car's charging port reaches (the same reach as a placed home charger).
+-- car's charging port reaches (a station's reach, 2: dc-fast-charger-design.md 16.6).
 function Menu.stationFor(player, vehicle)
     local best, bestKwh, bestObj = nil, -1, nil
     local inv = player and player:getInventory()
@@ -418,7 +428,7 @@ function Menu.stationFor(player, vehicle)
             for i = 0, (objs and objs:size() or 0) - 1 do
                 local o = objs:get(i)
                 local it = o:getItem()
-                if PowerStation.isStation(it) and Charging.portReaches(vehicle, sq) then
+                if PowerStation.isStation(it) and Charging.portReaches(vehicle, sq, "station") then
                     local k = PowerStation.kwh(it)
                     if k > bestKwh then best, bestKwh, bestObj = it, k, o end
                 end
@@ -435,7 +445,11 @@ function Menu.addCarStationOption(context, player, vehicle)
     local option = context:addOption(T("ContextMenu_NEV_CarFromStation", string.format("%.1f", PowerStation.kwh(item))),
         player, Menu.giveFromStation, vehicle, item, worldObj)
     local why = PowerStation.cannotGive(item, vehicle)
-    if why then greyOut(option, vehicle, why) end
+    -- #402 one station, one car (dc-fast-charger-design.md 16.7)
+    if not why and PowerStation.busyFor(item, vehicle, worldObj and worldObj:getSquare() or player:getCurrentSquare()) then
+        why = "sourceBusy"
+    end
+    if why then greyOut(option, vehicle, why, true) end
     return option
 end
 
@@ -501,9 +515,9 @@ end
 function Menu.askV2LUnlock(player, vehicle)
     local item = V2L.findGenerator(vehicle)
     local name = item and item:getDisplayName() or "?"
-    -- #396: two more lines (fuel by the energy; no power station). Vanilla's CalcSize grows the box to the
-    -- lines (one per newline) and the widest of them, so this is a floor.
-    local w, h = 380, 170
+    -- two lines (#393 took out #396's two more). Vanilla's CalcSize grows the box to the lines (one per newline)
+    -- and the widest of them, so this is a floor.
+    local w, h = 380, 150
     local sw, sh = getCore():getScreenWidth(), getCore():getScreenHeight()
     local dlg = ISModalDialog:new(sw / 2 - w / 2, sh / 2 - h / 2, w, h, T("IGUI_NEV_V2LUnlockConfirm", name), true, nil,
         Menu.onV2LUnlockConfirm, player:getPlayerNum(), player, vehicle)
@@ -570,10 +584,11 @@ function ISVehicleMenu.FillMenuOutsideVehicle(player, context, vehicle, test)
     return r
 end
 
--- Right-click a pump or a placed home charger: charge the nearest NEV.
+-- Right-click a DC fast charger or a placed home charger: charge the nearest NEV.
 -- With `sourceSq`, an NEV whose charging port reaches it wins over a nearer
--- one that does not (same rule as Charging.cannotStart).
-function Menu.nearestNEV(x, y, z, radius, sourceSq)
+-- one that does not (same rule as Charging.cannotStart). `kind`: Charging.portReaches' (a power station passes
+-- "station": its reach is 2, dc-fast-charger-design.md 16.6).
+function Menu.nearestNEV(x, y, z, radius, sourceSq, kind)
     local cell = getCell()
     local best, bestD, bestReach = nil, 1e9, false
     for dy = -radius, radius do
@@ -582,7 +597,7 @@ function Menu.nearestNEV(x, y, z, radius, sourceSq)
             local v = sq and sq:getVehicleContainer()
             if v and Registry.isNEV(v) then
                 local d = Util.dist(x, y, v:getX(), v:getY())
-                local reach = sourceSq ~= nil and Charging.portReaches(v, sourceSq)
+                local reach = sourceSq ~= nil and Charging.portReaches(v, sourceSq, kind)
                 if (reach and not bestReach) or (reach == bestReach and d < bestD) then
                     best, bestD, bestReach = v, d, reach
                 end
@@ -617,7 +632,14 @@ local function onWorldMenu(playerNum, context, worldObjects, test)
     local station = PowerStation.worldAt(squares)
     if station then Menu.addStationWorldOptions(context, player, station) end
     local source = Charging.sourceAt(squares)
-    if not source then return end
+    if not source then
+        -- a burned-out charger (#316 design 17.6, st16): one greyed "Start fast charging", found over the same
+        -- clicked squares and neighbours; asked only when no working charger is there
+        if Charging.burntAt(squares) then
+            greyOut(context:addOption(T("ContextMenu_NEV_FastCharge"), nil, nil), nil, "burnt")
+        end
+        return
+    end
     local sq = source.obj:getSquare()
     local vehicle = Menu.nearestNEV(sq:getX(), sq:getY(), sq:getZ(), Charging.START_RANGE, sq)
     if vehicle then

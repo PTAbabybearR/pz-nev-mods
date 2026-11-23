@@ -21,13 +21,13 @@ NEVLib.Registry.register("Base.NEV_Cybertruck", {
     -- script maxSpeed 130 is the steering reference only
     driveMaxKmh = 90,
     -- drive power P(v) = idle + a*v + b*v^2: the L6's shape; the level comes from energyScale (solved so the
-    -- middle BEV battery runs CLTC x 2.23: no CLTC for this car - EPA 325 mi = 523 km x 1.42 = 743 CLTC km,
-    -- DESIGN 5.1 / #241, user 10-16)
+    -- middle BEV battery runs the real car's range x the car's factor: EPA 325 mi = 523 km x 3.8 = 1987 km, #393 D5,
+    -- user 11-14; the EPA figure as it is, no CLTC conversion)
     idleKW = 0.6,
     driveA = 0.08,
     driveB = 0.0009,
     heaterKW = 1.0,
-    energyScale = 0.419,            -- solved by tools/balance_model.py (--check keeps it within 2 %)
+    energyScale = 0.3494,           -- solved by tools/balance_model.py (--check keeps it within 2 %)
     -- no fridge (the real car has none, CYBERTRUCK-DESIGN 5)
     camping = true,                 -- Camp Mode (owner's manual, climate controls)
     campingKW = 1.5,

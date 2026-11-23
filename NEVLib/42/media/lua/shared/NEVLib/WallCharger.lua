@@ -23,6 +23,7 @@
 -- The placing cursor shows the same choice (client/NEVLib/WallChargerCursor.lua).
 require "NEVLib/Util"
 require "NEVLib/Charging"
+require "NEVLib/ChargeGun"
 
 local Util, Charging = NEVLib.Util, NEVLib.Charging
 local WallCharger = {}
@@ -143,6 +144,12 @@ function WallCharger.install()
     local origInstance = ISMoveableSpriteProps.instanceItem
     function ISMoveableSpriteProps:instanceItem(spriteNameOverride)
         local name = spriteNameOverride or self.spriteName
+        -- #402: a charger picked up while it looks "charging" (a single player save, design 7.3) is its standby tile
+        local standby = NEVLib.ChargeGun.standbyName(name)
+        if standby ~= name then
+            name = standby
+            spriteNameOverride = standby
+        end
         if WallCharger.isWall(name) then
             return origInstance(self, WallCharger.floorName(name))
         end

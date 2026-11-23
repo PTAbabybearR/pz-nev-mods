@@ -1,4 +1,6 @@
 {
     "NEV_HomeCharger": "家用充电桩",
-    "NEV_HomeChargerWall": "家用充电桩（壁挂）"
+    "NEV_HomeChargerWall": "家用充电桩（壁挂）",
+    "NEV_HomeChargerCharging": "家用充电桩",
+    "NEV_HomeChargerWallCharging": "家用充电桩（壁挂）"
 }

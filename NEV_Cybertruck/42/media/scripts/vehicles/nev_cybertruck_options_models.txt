@@ -110,4 +110,21 @@ module Base
         shader = vehiclewheel,
         scale = 0.000494505495,
     }
+    /* #402 charge gun models (art/items/charge_gun_model.py + charge_gun_fbx.py). Static parts: vehiclewheel and
+       the shared palette texture nev_charge_gun (32 x 32 colour cells); mesh coordinates = the car's own model space,
+       same scale as the car's other models, no offset. Show one of the two by charge.kind (#402 dispatch 3-1). */
+    model NEV_Cybertruck_ChargeGunFast
+    {
+        mesh = vehicles/NEV_Cybertruck_ChargeGun|CT_charge_gun_fast,
+        texture = Vehicles/nev_charge_gun,
+        shader = vehiclewheel,
+        scale = 0.000494505495,
+    }
+    model NEV_Cybertruck_ChargeGunSlow
+    {
+        mesh = vehicles/NEV_Cybertruck_ChargeGun|CT_charge_gun_slow,
+        texture = Vehicles/nev_charge_gun,
+        shader = vehiclewheel,
+        scale = 0.000494505495,
+    }
 }

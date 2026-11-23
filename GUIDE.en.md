@@ -1,0 +1,93 @@
+# NEV electric vehicle mods: player guide
+
+中文：[GUIDE.md](GUIDE.md)
+
+The Steam Workshop pages only carry a short introduction; how everything works, compatibility, saves and uninstalling, and permissions are all on this page. The guide is released with the mods: it describes the newest release in this repository.
+
+## Installing
+- The core library and every vehicle pack are in one collection — click "Subscribe to all" to get them together: [NEV 新能源车合集 NEV Electric Vehicles](https://steamcommunity.com/sharedfiles/filedetails/?id=3825816101)
+- NEV Lib is the core library shared by every NEV vehicle; it adds no vehicles by itself — use it with a vehicle pack: [Li Auto L6](https://steamcommunity.com/sharedfiles/filedetails/?id=3818327486), [Tesla Cybertruck](https://steamcommunity.com/sharedfiles/filedetails/?id=3823960349).
+- The vehicle packs require [NEV Lib](https://steamcommunity.com/sharedfiles/filedetails/?id=3818326067) — subscribe and enable both, with NEV Lib above the vehicle packs in the mod list.
+
+## What the core library NEV Lib does
+Everything the NEV cars share lives in the core library.
+- Powers up when you get in, off when the last person leaves; carry the key, or "Hack the Car Computer".
+- Near-silent on electric power; a range-extended car only sounds like a generator when its range extender runs. A simulated engine sound plays inside the car only — zombies cannot hear it, and you can turn it off.
+- Energy modes for range-extended cars: **EV** for stealth, **Hybrid** quiet in town and charging on the road, **Fuel priority** keeps the battery up while driving or camping.
+- No gear shifts; lifting off and braking recover charge; on a flat battery the range extender keeps you going, just slower.
+- **Car fridge**: cool, freeze or heat; it keeps working for a while after you leave — that ice cream you found finally stays frozen.
+- **Camping mode**: heater / A/C stay on while parked; sleep well in the car.
+- **Lights stay on**: a vehicle setting keeps the headlights on after you get out, to light up your camp; they switch off when the battery runs low.
+- **Cabin air filter**: close up and the corpse stench stays out.
+- **Zombie watch**: while you sit in the car, the mini-map marks nearby zombies (the mini-map is off in vanilla sandbox — turn it on first); asleep in the car, zombies close by wake you up.
+- **Infotainment screen**: TV and VHS (a sandbox option makes it a radio again).
+- **Gas-station fast charge**: the DC fast chargers are all inside gas stations, most of them on parking spaces; park beside one and right-click the charger or the car to "Start fast charging". A charger needs power. The pumps only refuel; they do not charge.
+- **Home charger**: find or build one, move it home, sleep one night and it is full; after the power goes out, run it off a generator, which burns fuel by the energy the car takes in (grid power costs no fuel). Place it with its back to a wall and it hangs on the wall — out of the way, and zombies cannot break it. Park with the car's charge port close to the charger and it charges.
+- **Portable power station**: like a vanilla gas can — fill it, carry it, pour it in; or right-click the car to charge from it.
+- **One car at a time**: a fast charger, a home charger or a power station charges one car at a time; when it is in use you see "This charger is already charging another car" or "This power station is already charging another car".
+- **Vehicle-to-load**: a parked car becomes a mobile power source for nearby buildings and appliances, like a silent generator; unlock it first with a vanilla generator.
+- **Parked recharge**: a parked range-extended car low on charge and with fuel starts its range extender by itself (audible; a sandbox option turns it off).
+- **Armour and add-ons**: window grilles, windshield armour and front / rear bull bars take crashes and zombie attacks on the windows, front and rear and slowly wear down; with a grille on, zombies cannot grab that seat - roll the window down to shoot out (the grille then stands aside and does not protect); a roof rack adds a big container. One set per vehicle class (e.g. SUV), swappable between those cars.
+- **Modification manual**: read the "NEV SUV Modification Manual" to weld the armour and the roof rack (found at mechanics, car supply and book stores); armour comes in normal and Fine grades — Fine stops more and can only be made by hand; a repair recipe needs no book.
+- **Traction batteries by grade**: BEV / EREV / PHEV, each low / mid / high, swappable between cars of the same kind; a higher grade goes further and charges longer.
+- **Spawning**: NEV cars appear wherever ordinary vanilla cars do, and other vehicle mods do not crowd them out.
+- **Smart driving**: no driving-assist module of our own yet — use **Minidoracat AutoDrive** for now: the autopilot installs, plans routes and drives, drawing from the traction battery; tested in single player with its latest version at release.
+- **Dedicated dashboard**: charge, fuel, range, energy mode and status at a glance, styled after the real car's screens.
+- **Sandbox options**: the "New Energy Vehicles" page sets spawn rate, energy use, charge times, range-extender noise and more.
+
+## The vehicles
+
+### Li Auto L6 (2026)
+A range-extended electric SUV. Introduction video on Bilibili (in Chinese): https://www.bilibili.com/video/BV133J16wEKp/
+- Modelled from scratch after the real car: every door, window, the hood and the tailgate open.
+- All official paint colours; it rusts and shows crash damage.
+- Range-extended: quiet on electric power, the range extender charges when needed and keeps you going on a flat battery.
+- Car fridge between the front seats, three rear seats, a roomy trunk.
+- Traction battery and range extender can be swapped in the mechanics screen; range extender and body parts can be repaired.
+- **Add-ons**: window grilles, windshield armour front and rear, front / rear bull bars, a roof rack and tire guards; spawned cars sometimes come with a roof rack or a bull bar.
+- **Spawns**: wherever ordinary vanilla cars do — streets, houses, parking lots, trailer parks, traffic jams — more often in wealthy and middle-class areas.
+
+### Tesla Cybertruck
+A battery-electric pickup. Introduction video on Bilibili (in Chinese): https://www.bilibili.com/video/BV1PEnB6TEXz/
+- Modelled from scratch after the real car: all four doors, the windows, the hood and the tailgate open; the bed's tonneau cover rolls away and back with the tailgate.
+- Bare stainless steel, plus a few wraps you will now and then come across; it rusts and shows crash damage.
+- Dual-motor electric: near-silent, so zombies hardly hear it; lifting off and braking recover charge.
+- All-wheel drive with front and rear locking differentials: off-road it matches vanilla's proper four-wheel drives.
+- Two front seats, three rear seats; the bed has a tonneau cover — open the tailgate to reach it.
+- Camping mode and cabin air filter (the real car has a "Bioweapon Defense Mode" — close up and the corpse stench stays out).
+- The traction battery can be swapped in the mechanics screen; electric batteries come in low / mid / high grades.
+- Takes the apocalypse armour of the core library's pickup class: door armour plates, windshield armour front and rear, front / rear bull bars, a roof rack and tire guards (with the guards on, tires do not blow out from low condition); they look like gunmetal steel plates with rivets, and the recipes are in the "NEV Pickup Modification Manual".
+- Front trunk: stand at the front of the car and open the front trunk lid to reach it.
+- **Spawns**: wherever ordinary vanilla cars do — streets, houses, parking lots, trailer parks, traffic jams.
+- **How is it different from other Cybertruck mods**: more than "a battery instead of a fuel tank" — gas-station fast charging, home chargers, the power station, camping, air filter, infotainment screen, the dashboard and smart-driving compatibility all come from the core library, shared by every NEV car to come.
+
+## Compatibility
+- Build 42 (42.22) single player: ✅ fully tested.
+- Build 42 (42.22) multiplayer: written server-authoritative and smoke-tested on a dedicated server (power on, driving, fridge, camping, energy modes, slow charging, power station, reconnect); **not fully tested yet** — please report problems in the comments.
+- Build 41: ❌ not supported.
+- Multiplayer servers cap vehicle speed by default (server option SpeedLimit), so the cars cannot reach their top speed; server owners can raise it.
+- Mods replacing the whole vanilla dashboard (e.g. Realistic Dashboard & Gauges, Retro Dashboard Digitals, Banger's Retro Car Dashboard): ✅ work together. In the driver's seat of an NEV you see our dashboard; in other vehicles or other seats you see theirs; load order does not matter. If you installed the player patch "NEV-Realistic Dashboard Fix", it is no longer needed — please disable it.
+
+## Saves and uninstalling
+- **Saves**: start a new game after adding these mods (added mid-save, the cars only appear in areas not generated yet, chargers / power stations only in containers opened for the first time); once enabled, do not turn the mods off in that save; if you stop using them, turn them off and start a new game.
+- **Uninstalling**: saves still load, but the mods' items disappear, NEV cars turn into random vanilla vehicles (sometimes a wreck) and placed chargers become invisible objects that still block the tile. **Pick up your chargers and empty the cars first**; re-enabling does not bring them back.
+- **Uninstalling while a car powers the area (vehicle-to-load)**: that tile becomes an invisible vanilla generator that keeps running for about 1-2 in-game hours before it stops by itself; like any vanilla generator it attracts zombies, and indoors the whole building is toxic. With the sandbox "Generator Fuel Consumption" at 0 it never stops (as in vanilla) and starts backfiring after about 50 in-game days, then may catch fire. After it stops, an invisible empty generator stays on the tile (right-clicking may give you a vanilla generator back). **Stop vehicle-to-load before uninstalling.**
+
+## For authors who want to build a vehicle pack
+- The library's interface is still v1 and **not stable yet** — a later major version will change it incompatibly, so please get in touch in the comments first.
+
+## Permissions
+- The code is open source under the Mozilla Public License (MPL); the author keeps the rights to the art (models, textures, icons, interface images and other media). Full terms: LICENSE.txt, LICENSE-ART.txt and NOTICE.txt in the mod folder.
+- Source code: https://github.com/PTAbabybearR/pz-nev-mods — the official versions are only the items in the collection above; each version's code is the repository tag of the same version, to compare modified copies against.
+- Add it to collections and server lists — please spread it!
+- Videos, screenshots, streams and guides: go ahead, also for money.
+- The code (Lua, game scripts, translations, mod.info) may be changed and redistributed under the MPL; changed code files stay under the MPL.
+- Skin add-ons are welcome: paint your own skin on these mods' textures / UV layout and publish it as a separate mod that requires the mod it is for, contains only the textures you painted or changed, and says which mod it is based on — no need to ask.
+- Not without the author's written permission: re-uploading the models, textures, icons or a whole mod (also not the whole set of textures / models with only the colours changed), putting the art in another mod or a modpack, or using it in other games or works. Ask in the comments.
+
+## Reporting problems
+- Comment on the Workshop pages, or report bugs in this repository's [Issues](https://github.com/PTAbabybearR/pz-nev-mods/issues) (what to include: see the [README](README.md)).
+
+---
+
+Not affiliated with any vehicle manufacturer; vehicle names only identify the real vehicles the mods are modelled after.

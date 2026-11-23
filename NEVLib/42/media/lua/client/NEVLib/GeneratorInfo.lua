@@ -7,7 +7,7 @@
 -- DESIGN 6.3). The window's "power consumption" list comes from map objects
 -- only (IsoGenerator.setSurroundingElectricity); a placed home charger is an
 -- item, and the fuel of every charge on generator power (home charger or
--- pump) is taken per kWh by NEVLib.Charging.burnFuel. This only adds the line
+-- pump) is taken per kWh by NEVLib.Charging.burnFuelKWh (#393). This only adds the line
 -- and the total to the text - the fuel accounting stays as it is. A power
 -- station charging on the generator gets its own line (round 4).
 require "NEVLib/Util"

@@ -800,8 +800,10 @@ module Base
             mechanicArea = Back,
             area = GasTank,
             category = gastank,
-            /* the vanilla small / normal / big tanks of the parts class (type 2: 55 / 65 / 75 L;
-               DESIGN 5.2 revision 15, user 10-14 "no special cases"; replaces B4's one 49 L tank) */
+            /* vanilla's type-2 small / normal / big tanks (the mechanicType digit is added by the engine), held at
+               4 / 5 / 6 L on the L6 (#393 round 2, DESIGN revision 56: 1 L = E kWh; Register.lua gasTankL): the
+               library writes the fitted item's capacity at create / init / install / load / update and puts it back at
+               uninstall (NEVLib.Parts.fitGasTank) */
             itemType = Base.SmallGasTank;Base.NormalGasTank;Base.BigGasTank,
             mechanicRequireKey = true,
             durability = 5,
@@ -809,11 +811,13 @@ module Base
             {
                 test = Vehicles.ContainerAccess.GasTank,
                 contentType = Gasoline,
-                conditionAffectsCapacity = true,
+                /* #393: off - vanilla getNumberByCondition floors the capacity at 5, so 4 L would read 5 L and 5 L never shrinks */
+                conditionAffectsCapacity = false,
             }
             lua
             {
-                create = Vehicles.Create.GasTank,
+                create = NEVLib.Parts.createGasTank,
+                init = NEVLib.Parts.initGasTank,
                 update = NEVLib.Parts.updateGasTank,
             }
             table install
@@ -839,6 +843,7 @@ module Base
                 skills = Mechanics:7,
                 recipes = Intermediate Mechanics,
                 test = Vehicles.InstallTest.Default,
+                complete = NEVLib.Parts.installGasTank,
             }
             table uninstall
             {
@@ -864,6 +869,7 @@ module Base
                 recipes = Intermediate Mechanics,
                 test = Vehicles.UninstallTest.Default,
                 requireEmpty = true,
+                complete = NEVLib.Parts.uninstallGasTank,
             }
         }
         part NEVRangeExtender
@@ -924,6 +930,22 @@ module Base
                 update = NEVLib.Parts.updateHeater,
             }
         }
+        /* #402 the charging gun in the charge port while the car charges (charge-gun-design.md 4): Fast / Slow by the
+           charge's kind, shown on each client by NEVLib ChargeLook, both hidden otherwise. No item: it cannot be
+           fitted or taken off, and the mechanics window does not list it (nodisplay). */
+        part NEVChargeGun
+        {
+            model Fast
+            {
+                file = NEV_LiL6_ChargeGunFast,
+            }
+            model Slow
+            {
+                file = NEV_LiL6_ChargeGunSlow,
+            }
+            setAllModelsVisible = false,
+            category = nodisplay,
+        }
         part PassengerCompartment
         {
             category = nodisplay,
@@ -938,14 +960,15 @@ module Base
             area = SeatFrontLeft,
             /* the library fridge (DESIGN 9 revision 17, every NEV) and the vanilla glove box of the v1.0-v1.2 L6
                (Base.GloveBox2: the old part added the mechanicType), kept so old saves keep their fridge; a new car
-               gets NEVLib.Fridge (NEVLib.Parts.createFridge). Capacity: this car's (the container below). */
+               gets NEVLib.Fridge (NEVLib.Parts.createFridge). Capacity: this car's (the container below), 20 = vanilla's
+               smallest fridge (DESIGN 7.1, #346; was 10, an old save's fridge is raised at load: NEVLib.Fridge.CAPACITY). */
             specificItem = false,
             itemType = NEVLib.Fridge;Base.GloveBox2,
             mechanicRequireKey = true,
             durability = 3,
             container
             {
-                capacity = 10,
+                capacity = 20,
                 test = NEVLib.Parts.fridgeAccess,
             }
             lua

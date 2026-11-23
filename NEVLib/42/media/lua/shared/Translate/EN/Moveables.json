@@ -1,4 +1,6 @@
 {
     "NEV_HomeCharger": "Home EV Charger",
-    "NEV_HomeChargerWall": "Home EV Charger (Wall)"
+    "NEV_HomeChargerWall": "Home EV Charger (Wall)",
+    "NEV_HomeChargerCharging": "Home EV Charger",
+    "NEV_HomeChargerWallCharging": "Home EV Charger (Wall)"
 }

@@ -67,7 +67,7 @@ Net.actions = {
         local sq = getCell():getGridSquare(args.x, args.y, args.z)
         local source = nil
         if sq then
-            if args.kind == "fast" then source = Charging.pumpOn(sq) else source = Charging.chargerOn(sq) end
+            if args.kind == "fast" then source = Charging.fastChargerOn(sq) else source = Charging.chargerOn(sq) end
         end
         return Charging.start(vehicle, args.kind, source)
     end,

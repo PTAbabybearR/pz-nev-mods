@@ -21,8 +21,8 @@ Config.DEFAULTS = {
     AccessoryEnergyUse = 1.0, -- fridge / camping consumption multiplier
     AirFilter = true,         -- cabin air filter
     InfotainmentTV = true,    -- infotainment screen shows TV / tapes (off: radio only, DESIGN 7.5)
-    AllowFastCharge = true,   -- charging at gas pumps
-    GeneratorFuelFactor = 1.0, -- x the charger / power station load, 0 - 10 (DESIGN 6.3 revision 14)
+    AllowFastCharge = true,   -- charging at the DC fast chargers (#316; gas pumps until 1.7.0)
+    GeneratorFuelFactor = 1.0, -- x the fuel per kWh charged on generator power, 0 - 10 (DESIGN 6.3, #393)
     ParkedRecharge = true,    -- a parked EREV below 3 % starts its range extender (DESIGN 3.5 revision 15, D2)
     FridgeOffCarHours = 24,   -- the fridge works this long after power-off, 0 = no limit (DESIGN 7.1 revision 15, C5)
     V2LCutoff = 20,           -- vehicle-to-load stops at this charge, % (15 - 80; #180, v2l-design.md 3.6)

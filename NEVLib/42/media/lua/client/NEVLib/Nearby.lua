@@ -25,6 +25,11 @@ local list = {}
 local cfgs = {}                                          -- vehicle -> its Registry entry, for the last scan's list
 local nears = {}                                         -- vehicle -> true: within NEAR of the player at the last scan
 local listeners = {}
+-- vehicle -> its Registry entry, or false for a car that is none of ours: a car's script never changes, so the scan reads it
+-- (a Java call and a string cut) once a car, not once a car every scan (F11: 30 cars around, 2 scans a second).
+-- The one exception is the vanilla debug menu (ISVehicleMenu.onDebugSetScript / reloadVehicles), which swaps a car's script:
+-- not handled, debug only (same as DESIGN 9.1's scriptReloaded note).
+local cfgMemo = setmetatable({}, { __mode = "k" })
 
 -- The NEVs of the last scan, each once.
 function Nearby.list() return list end
@@ -53,7 +58,11 @@ function Nearby.scan(player)
         if math.floor(v:getZ()) == pz then
             local dx, dy = math.abs(v:getX() - px), math.abs(v:getY() - py)
             if dx <= r and dy <= r then
-                local cfg = Registry.get(v)
+                local cfg = cfgMemo[v]
+                if cfg == nil then
+                    cfg = Registry.get(v) or false
+                    cfgMemo[v] = cfg
+                end
                 if cfg then
                     found[#found + 1] = v
                     cfgOf[v] = cfg
@@ -82,7 +91,7 @@ function Nearby.rescan()
 end
 
 -- tests
-function Nearby.reset() list = {}; cfgs = {}; nears = {}; Schedule.reset() end
+function Nearby.reset() list = {}; cfgs = {}; nears = {}; cfgMemo = setmetatable({}, { __mode = "k" }); Schedule.reset() end
 
 Schedule.every("nearbyNEVs", Nearby.SCAN_MS, scanTask)
 

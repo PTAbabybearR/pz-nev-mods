@@ -14,6 +14,7 @@ require "NEVLib/Parts"
 require "NEVLib/AirFilter"
 require "NEVLib/Net"
 require "NEVLib/Schedule"
+require "NEVLib/V2L"
 
 local Util, Registry, Power, Parts, AirFilter, Net =
     NEVLib.Util, NEVLib.Registry, NEVLib.Power, NEVLib.Parts, NEVLib.AirFilter, NEVLib.Net
@@ -129,5 +130,11 @@ Events.EveryOneMinute.Add(guard("kick", everyMinute))
 -- airFilter: shared/NEVLib/AirFilter.lua (REVIEW 3.2-3); hooked while a local player sits in a vehicle (#327: the
 -- tick above, and this look for the other split-screen players)
 NEVLib.Schedule.every("airFilterSeats", AirFilter.LOOK_MS, AirFilter.lookSeats)
+-- #401 (v2l-design 3.3.1): a local player's building cleared before vanilla's toxicity damage of the same frame, from
+-- OnPlayerUpdate - hooked only while a local player is indoors and it can matter (a building of ours, the hour's
+-- window, asleep; #327 2b: none on foot outdoors). The look every V2L.LOOK_MS hooks and unhooks; every game minute
+-- arms the hour's window (single player and a multiplayer client; a dedicated server loads no client/).
+NEVLib.Schedule.every("v2lIndoors", NEVLib.V2L.LOOK_MS, NEVLib.V2L.lookIndoors)
+Events.EveryOneMinute.Add(NEVLib.Util.guardKeep("v2lMinute", NEVLib.V2L.everyMinute))
 
 return Events_

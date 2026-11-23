@@ -23,17 +23,18 @@ NEVLib.Registry.register("Base.NEV_LiL6", {
     driveMaxKmh = 90,
     -- drive power P(v) = idle + a*v + b*v^2, the real car: about 8.6 kW at
     -- 60 km/h. In game x the library's energy scale (tools/balance_model.py solves it so the middle EREV
-    -- battery runs the ruler range, CLTC 300 km x 2.23)
+    -- battery runs the real car's range x the car's factor, CLTC 300 km x 3.2 = 960 km: #393 D5)
     idleKW = 0.6,
     driveA = 0.08,
     driveB = 0.0009,
     heaterKW = 1.0,
     -- range extender: about the 60 km/h draw (scaled the same), so hybrid
-    -- mode on the road roughly holds the charge; a 65 L tank = about 3 batteries
+    -- mode on the road roughly holds the charge; the normal 5 L tank (153 kWh) = about 3 batteries
     rexKW = 8.6,
-    -- the EV share of the combined range = the real car's CLTC 300 / 1250 (DESIGN 5.1 revision 14 / 15),
-    -- solved on the normal tank of the parts class (type 2: 65 L): 3.06 x 49 / 65 (tools/balance_model.py)
-    rexFuelKWhPerL = 2.31,
+    -- fuel: the library's one price, 1 L = E = 30.6 kWh (#393 D9; a pack may not set rexFuelKWhPerL); the tank is a
+    -- vanilla type-2 tank held at 4 / 5 / 6 L (#393 round 2, DESIGN revision 56: the real 65 L x the vanilla sizes
+    -- / 30.6 kWh, whole litres), so the EV share stays about the real car's CLTC 300 / 1250
+    gasTankL = { Small = 4, Normal = 5, Big = 6 },
     rexFuelPriorityFactor = 1.5,
     fridge = true,
     -- fridgeKW: the library's (1/6 of a vanilla fridge, DESIGN 5.3)

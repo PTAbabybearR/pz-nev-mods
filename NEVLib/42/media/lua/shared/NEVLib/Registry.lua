@@ -19,24 +19,18 @@ local models = {}
 -- generator, which burns load x GeneratorFuelConsumption (default 0.1) litres
 -- per hour (IsoGenerator.update; constants IsoGenerator:105-111). One load
 -- unit in kW = 0.1 L/h x the library exchange rate below.
-Registry.FUEL_KWH_PER_L = 3.06          -- range extender; also the power station's size (10 L worth, DESIGN 6.4)
+-- #393 (fuel-electric-ratio-redesign-discussion.md D2 / D7 / D8 / D9, user 11-14): one price for the whole mod,
+-- 1 L of fuel = E kWh, every fuel <-> electricity path at 100 %: a generator charging a car or a power station
+-- (by the kWh, Charging.fuelPerKWh), a car powering the area (vehicle-to-load, V2L.lua), the range extender
+-- (DEFAULTS.rexFuelKWhPerL). E = 3.06 (a litre of petrol through an engine + generator) x k = 10 (the user's
+-- first k: a full Cybertruck takes about 4 L, so one generator still runs the house after it). Grid power is
+-- free (D12). Replaces 3.06 for the range extender, 10.625 for vehicle-to-load (V2L_KWH_PER_L) and the
+-- load x time billing of the chargers (CHARGER_LOAD 0.15 / STATION_CHARGER_LOAD 0.05, DESIGN 6.3 revision 14).
+Registry.FUEL_K = 10
+Registry.FUEL_KWH_PER_L = 3.06 * Registry.FUEL_K   -- 30.6
 Registry.VANILLA_LOAD_KW = 0.1 * Registry.FUEL_KWH_PER_L
 Registry.VANILLA_FRIDGE_LOAD = 0.08     -- IsoGenerator.SingleFridgeOrFreezerPowerConsumption
 Registry.VANILLA_TV_LOAD = 0.03         -- IsoGenerator.TelevisionPowerConsumption
--- A generator only pays for appliances (DESIGN 6.3 revision 14, #158 / I-250,
--- user 2026-10-14): charging equipment is an appliance with a load, billed
--- load x GeneratorFuelConsumption per hour while it charges, whatever the kWh.
--- Home charger: the household load worked back from "a full generator lasts 15
--- days" (10 L / 360 h = 0.278, minus the generator's own 0.02 = 0.26) x 1/2,
--- plus a margin (user: 0.15). A power station charges like vanilla's battery
--- charger. Fast charging adds nothing: vanilla bills the pump itself (0.03).
-Registry.CHARGER_LOAD = 0.15
-Registry.STATION_CHARGER_LOAD = 0.05    -- IsoGenerator.BatteryChargerPowerConsumption
--- Vehicle-to-load (#180, v2l-design.md 3.5): kWh of the car's battery per litre the invisible vanilla generator burns.
--- The user's value (11-04, "K先定为10.625"), written as a literal on purpose: the biggest battery (BEV high 125 kWh)
--- down to the lowest cutoff (15 %) = one full vanilla tank (10 L). tools/balance_model.py --check fails when a bigger
--- battery joins BATTERY_KINDS, so the user sets K again instead of it changing by itself.
-Registry.V2L_KWH_PER_L = 10.625
 
 -- Defaults for anything a model pack does not specify. Energy figures are the
 -- M1 placeholders (docs/archive/m1/M1-PLAN.md section 3); balance happens in M3.
@@ -56,7 +50,7 @@ Registry.DEFAULTS = {
     driveMaxKmh = false,
     regenEfficiency = 0.6,
     rexKW = 0,                   -- range extender output (EREV)
-    rexFuelKWhPerL = Registry.FUEL_KWH_PER_L, -- electricity per litre of fuel
+    rexFuelKWhPerL = Registry.FUEL_KWH_PER_L, -- electricity per litre of fuel: E (#393 D9, 100 %); a pack does not set it
     rexFuelPriorityFactor = 1.5, -- output multiplier in fuel-priority mode
     fridge = false,
     -- a car fridge = 1/6 of a vanilla single fridge (DESIGN 5.3 / 7.1); not
@@ -70,7 +64,7 @@ Registry.DEFAULTS = {
     cabinSealParts = { "DoorFrontLeft", "DoorFrontRight", "DoorRearLeft", "DoorRearRight",
                        "WindowFrontLeft", "WindowFrontRight", "WindowRearLeft", "WindowRearRight",
                        "Windshield", "WindshieldRear" },
-    chargePortArea = "ChargePort", -- vehicle script area; chargers must be within 2 tiles of it
+    chargePortArea = "ChargePort", -- vehicle script area; chargers must be within Charging.PORT_RANGE (4) of it
     chargePortSide = nil,          -- text key suffix for the hint, e.g. "RearRight"
     initialSocMin = 0.2,
     initialSocMax = 0.8,
@@ -90,18 +84,18 @@ Registry.DEFAULTS = {
 
 -- Energy scale (docs/design/energy/energy-balance-design.md, user 2026-10-08): model packs keep
 -- real-car figures; the library multiplies every power figure by one scale.
--- DESIGN 5.1 revision 14 (#158, user 2026-10-14): an NEV's EV range = its real
--- car's CLTC EV km x one library factor, set by the L6 making 3 of the user's
--- trips (Rosewood - Haven Fall and back, fridge on 4 days) on a full battery;
--- an EREV's EV share of the combined range = its real car's. The value is
--- solved from the targets by tools/balance_model.py, and `--check` (part of
--- tests/run_tests.py) fails when this number drifts from them (revision 13
--- had 0.3123, from "combined = 1.10 x the vanilla SUV").
+-- #393 D3-D5 (user 2026-11-14, replaces revision 14's "3 of the user's trips"):
+-- an NEV's EV range at 60 km/h = its real car's EV km x the car's own factor
+-- (the L6: CLTC 300 km x 3.2 = 960 km); an EREV's EV share of the combined
+-- range = its real car's. This default is the L6's; the value is solved from
+-- the targets by tools/balance_model.py, and `--check` (part of
+-- tests/run_tests.py) fails when it drifts from them (revision 14 had 0.5186,
+-- revision 13 0.3123).
 -- A model pack may set `energyScale` (e.g. a BEV solved for its own range).
--- Not scaled: batteryKWh (the reference capacity), rexFuelKWhPerL (the
--- range extender's fuel <-> electricity rate), massKg, and the
+-- Not scaled: batteryKWh (the reference capacity), rexFuelKWhPerL (E, the
+-- library's one fuel <-> electricity price), massKg, and the
 -- vanilla-anchored accessories (fridgeKW; the screen, Screen.KW).
-Registry.ENERGY_SCALE = 0.5186
+Registry.ENERGY_SCALE = 0.3617
 Registry.SCALED_KEYS = { "idleKW", "driveA", "driveB", "heaterKW", "rexKW", "campingKW" }
 
 local function shortName(name)
@@ -163,7 +157,31 @@ end
 Registry.REQUIRED = { "powertrain", "massKg" }
 Registry.POWERTRAINS = { BEV = true, EREV = true }
 Registry.PORT_SIDES = { FrontLeft = true, FrontRight = true, RearLeft = true, RearRight = true }
-Registry.EXTRA_KEYS = { energyScale = true, seatUIScaleX = true, chargePortSide = true } -- defaults that are nil
+Registry.EXTRA_KEYS = { energyScale = true, seatUIScaleX = true, chargePortSide = true, gasTankL = true } -- defaults that are nil
+-- gasTankL (#393 round 2, DESIGN revision 56): an EREV's tank is a vanilla tank; the litres it holds on this car, by the
+-- size in the item's name (Base.<Small|Normal|Big>GasTank<n>). The library rewrites the fitted item's maxCapacity
+-- (Parts.fitGasTank); the engine keeps it whole, so whole litres only
+Registry.GAS_TANK_SIZES = { "Small", "Normal", "Big" }
+
+-- Problems of a gasTankL declaration (list of strings, empty when fine).
+function Registry.validateGasTankL(full)
+    local t, problems = full.gasTankL, {}
+    if t == nil then return problems end
+    if full.powertrain ~= "EREV" then problems[#problems + 1] = "gasTankL on a " .. tostring(full.powertrain) end
+    if type(t) ~= "table" then problems[#problems + 1] = "gasTankL " .. tostring(t) return problems end
+    local known = {}
+    for _, size in ipairs(Registry.GAS_TANK_SIZES) do
+        known[size] = true
+        local l = t[size]
+        if type(l) ~= "number" or l < 1 or l ~= math.floor(l) then
+            problems[#problems + 1] = "gasTankL." .. size .. " " .. tostring(l) .. " (whole litres >= 1)"
+        end
+    end
+    for k in pairs(t) do
+        if not known[k] then problems[#problems + 1] = "gasTankL unknown size " .. tostring(k) end
+    end
+    return problems
+end
 
 -- Problems of a registered model (list of strings, empty when fine).
 function Registry.validate(full)
@@ -175,6 +193,11 @@ function Registry.validate(full)
     if full.packBatteryKWh ~= nil then
         problems[#problems + 1] = "batteryKWh is the battery item's since revision 17 (the pack set " .. tostring(full.packBatteryKWh) .. ")"
     end
+    -- #393 D9: one price - the range extender turns a litre into E kWh like every other path; no pack's own rate
+    if full.packRexFuelKWhPerL ~= nil then
+        problems[#problems + 1] = "rexFuelKWhPerL is the library's FUEL_KWH_PER_L since #393 (the pack set "
+            .. tostring(full.packRexFuelKWhPerL) .. ")"
+    end
     if full.driveMaxKmh ~= false and (type(full.driveMaxKmh) ~= "number" or full.driveMaxKmh <= 0) then
         problems[#problems + 1] = "driveMaxKmh " .. tostring(full.driveMaxKmh)
     end
@@ -184,6 +207,7 @@ function Registry.validate(full)
     if full.powertrain == "EREV" and not (full.real and full.real.rexKW and full.real.rexKW > 0) then
         problems[#problems + 1] = "EREV without rexKW"
     end
+    for _, s in ipairs(Registry.validateGasTankL(full)) do problems[#problems + 1] = s end
     if NEVLib.Spawns then
         for _, s in ipairs(NEVLib.Spawns.validate(full.spawn)) do problems[#problems + 1] = s end
     end
@@ -215,6 +239,8 @@ function Registry.register(scriptName, cfg)
     Util.sort(full.unknownKeys, function(a, b) return a < b end)
     full.packBatteryKWh = cfg and cfg.batteryKWh
     full.batteryKWh = Registry.refBatteryKWh(full.powertrain) or false
+    full.packRexFuelKWhPerL = cfg and cfg.rexFuelKWhPerL
+    full.rexFuelKWhPerL = Registry.FUEL_KWH_PER_L
     full.energyScale = full.energyScale or Registry.ENERGY_SCALE
     full.real = {}
     for _, k in ipairs(Registry.SCALED_KEYS) do

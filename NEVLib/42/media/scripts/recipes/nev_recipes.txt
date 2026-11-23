@@ -12,14 +12,15 @@ module NEVLib
     /* Home charger (DESIGN 6.1): simplified after the first game test (user
        2026-10-07): wire 2, electronics scrap 4, metal pipe 1, a screwdriver
        only - no welding, so no MetalWelding requirement; Electricity 3.
-       Same action as vanilla electrical recipes (MakeRemoteController). */
+       Same action as vanilla electrical recipes (MakeRemoteController). Craft menu tab NEV_General with the
+       other recipes for any car (#388 round 2; nev_armor_recipes.txt). */
     craftRecipe NEVMakeHomeCharger
     {
         timedAction = MakingElectrical,
         time = 400,
         SkillRequired = Electricity:3,
         Tags = AnySurfaceCraft,
-        category = Electrical,
+        category = NEV_General,
         xpAward = Electricity:20,
         inputs
         {

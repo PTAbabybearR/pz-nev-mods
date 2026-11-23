@@ -8,6 +8,7 @@
 --   reason { vehicle, why } a refused / failed command (NEVLib.Net.reply)
 -- and every client (#322):
 --   radio  { vehicle, on, channel, volume } the radio / screen the power state switched (NEVLib.Power.applyRadio)
+--   v2lClear { x, y } the server cleared the building whose centre square this is (#401 r2, NEVLib.V2L.onServerClear)
 require "NEVLib/Util"
 require "NEVLib/Menu"
 require "NEVLib/Power"
@@ -32,6 +33,8 @@ function ServerCommands.on(module, command, args)
         halo(NEVLib.Menu.reasonText(vehicle, args.why), true)
     elseif command == "radio" then
         NEVLib.Power.applyRadio(args)
+    elseif command == "v2lClear" and type(args.x) == "number" and type(args.y) == "number" and NEVLib.V2L then
+        NEVLib.V2L.onServerClear(args.x, args.y)
     end
 end
 

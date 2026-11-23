@@ -9,6 +9,16 @@ module NEVLib
         Base
     }
 
+    /* Craft menu tabs by brand series plus a general tab (#388 round 2, user 2026-11-18, replacing 11-15 "A" one
+       category for the whole mod): a player finds a recipe by the tab name without knowing the car's body class.
+       Class armour sits in the tab of the series its class belongs to - SUV (Li Auto L6) in NEV_LiAutoL, Pickup
+       (Tesla Cybertruck) in NEV_TeslaCT; recipes for any car (the repair, the home charger) in NEV_General.
+       Naming (user 11-18): a series with two or more cars gets one series tab, a series with one car the car's
+       name, all-car recipes the general tab ("Li Auto L Series" kept although L6 is its only car, user 11-18).
+       The menu lists the categories of the recipes it has (BaseCraftingLogic.getCategoryList) and names one by
+       IGUI_CraftingCategories_<key> (ISWidgetRecipeCategories); a learnt recipe is kept by name, so a category
+       change keeps it known. The class -> tab table is CRAFT_CLASS_CATEGORY in tools/check_static.py. */
+
     /* Armour add-ons by vehicle class (DESIGN 9.1 revision 17, #215): one recipe per class item, named
        NEVMake<Class><Piece>[Fine], taught by the class manual (NEVLib.Manual_<Class>, NeedToBeLearn); the
        metalworking level stays a gate too. The Fine grade = the normal recipe with its first (main) input x 1.5
@@ -22,7 +32,7 @@ module NEVLib
         time = 300,
         SkillRequired = MetalWelding:4,
         Tags = InHandCraft;Welding,
-        category = Metalworking,
+        category = NEV_LiAutoL,
         xpAward = MetalWelding:15,
         inputs
         {
@@ -45,7 +55,7 @@ module NEVLib
         time = 300,
         SkillRequired = MetalWelding:4,
         Tags = InHandCraft;Welding,
-        category = Metalworking,
+        category = NEV_LiAutoL,
         xpAward = MetalWelding:15,
         inputs
         {
@@ -68,7 +78,7 @@ module NEVLib
         time = 400,
         SkillRequired = MetalWelding:5,
         Tags = AnySurfaceCraft;Welding,
-        category = Metalworking,
+        category = NEV_LiAutoL,
         xpAward = MetalWelding:20,
         inputs
         {
@@ -91,7 +101,7 @@ module NEVLib
         time = 400,
         SkillRequired = MetalWelding:5,
         Tags = AnySurfaceCraft;Welding,
-        category = Metalworking,
+        category = NEV_LiAutoL,
         xpAward = MetalWelding:20,
         inputs
         {
@@ -114,7 +124,7 @@ module NEVLib
         time = 400,
         SkillRequired = MetalWelding:5,
         Tags = AnySurfaceCraft;Welding,
-        category = Metalworking,
+        category = NEV_LiAutoL,
         xpAward = MetalWelding:20,
         inputs
         {
@@ -137,7 +147,7 @@ module NEVLib
         time = 400,
         SkillRequired = MetalWelding:5,
         Tags = AnySurfaceCraft;Welding,
-        category = Metalworking,
+        category = NEV_LiAutoL,
         xpAward = MetalWelding:20,
         inputs
         {
@@ -160,7 +170,7 @@ module NEVLib
         time = 600,
         SkillRequired = MetalWelding:6,
         Tags = AnySurfaceCraft;Welding,
-        category = Metalworking,
+        category = NEV_LiAutoL,
         xpAward = MetalWelding:30,
         inputs
         {
@@ -185,7 +195,7 @@ module NEVLib
         time = 600,
         SkillRequired = MetalWelding:6,
         Tags = AnySurfaceCraft;Welding,
-        category = Metalworking,
+        category = NEV_LiAutoL,
         xpAward = MetalWelding:30,
         inputs
         {
@@ -211,7 +221,7 @@ module NEVLib
         time = 600,
         SkillRequired = MetalWelding:6,
         Tags = AnySurfaceCraft;Welding,
-        category = Metalworking,
+        category = NEV_LiAutoL,
         xpAward = MetalWelding:30,
         inputs
         {
@@ -236,7 +246,7 @@ module NEVLib
         time = 600,
         SkillRequired = MetalWelding:6,
         Tags = AnySurfaceCraft;Welding,
-        category = Metalworking,
+        category = NEV_LiAutoL,
         xpAward = MetalWelding:30,
         inputs
         {
@@ -261,7 +271,7 @@ module NEVLib
         time = 500,
         SkillRequired = MetalWelding:3,
         Tags = AnySurfaceCraft;Welding,
-        category = Metalworking,
+        category = NEV_LiAutoL,
         xpAward = MetalWelding:20,
         inputs
         {
@@ -285,7 +295,7 @@ module NEVLib
         time = 300,
         SkillRequired = MetalWelding:4,
         Tags = InHandCraft;Welding,
-        category = Metalworking,
+        category = NEV_LiAutoL,
         xpAward = MetalWelding:15,
         inputs
         {
@@ -308,7 +318,7 @@ module NEVLib
         time = 300,
         SkillRequired = MetalWelding:4,
         Tags = InHandCraft;Welding,
-        category = Metalworking,
+        category = NEV_LiAutoL,
         xpAward = MetalWelding:15,
         inputs
         {
@@ -334,7 +344,7 @@ module NEVLib
         time = 300,
         SkillRequired = MetalWelding:4,
         Tags = InHandCraft;Welding,
-        category = Metalworking,
+        category = NEV_TeslaCT,
         xpAward = MetalWelding:15,
         inputs
         {
@@ -357,7 +367,7 @@ module NEVLib
         time = 300,
         SkillRequired = MetalWelding:4,
         Tags = InHandCraft;Welding,
-        category = Metalworking,
+        category = NEV_TeslaCT,
         xpAward = MetalWelding:15,
         inputs
         {
@@ -380,7 +390,7 @@ module NEVLib
         time = 400,
         SkillRequired = MetalWelding:5,
         Tags = AnySurfaceCraft;Welding,
-        category = Metalworking,
+        category = NEV_TeslaCT,
         xpAward = MetalWelding:20,
         inputs
         {
@@ -403,7 +413,7 @@ module NEVLib
         time = 400,
         SkillRequired = MetalWelding:5,
         Tags = AnySurfaceCraft;Welding,
-        category = Metalworking,
+        category = NEV_TeslaCT,
         xpAward = MetalWelding:20,
         inputs
         {
@@ -426,7 +436,7 @@ module NEVLib
         time = 400,
         SkillRequired = MetalWelding:5,
         Tags = AnySurfaceCraft;Welding,
-        category = Metalworking,
+        category = NEV_TeslaCT,
         xpAward = MetalWelding:20,
         inputs
         {
@@ -449,7 +459,7 @@ module NEVLib
         time = 400,
         SkillRequired = MetalWelding:5,
         Tags = AnySurfaceCraft;Welding,
-        category = Metalworking,
+        category = NEV_TeslaCT,
         xpAward = MetalWelding:20,
         inputs
         {
@@ -472,7 +482,7 @@ module NEVLib
         time = 600,
         SkillRequired = MetalWelding:6,
         Tags = AnySurfaceCraft;Welding,
-        category = Metalworking,
+        category = NEV_TeslaCT,
         xpAward = MetalWelding:30,
         inputs
         {
@@ -497,7 +507,7 @@ module NEVLib
         time = 600,
         SkillRequired = MetalWelding:6,
         Tags = AnySurfaceCraft;Welding,
-        category = Metalworking,
+        category = NEV_TeslaCT,
         xpAward = MetalWelding:30,
         inputs
         {
@@ -522,7 +532,7 @@ module NEVLib
         time = 600,
         SkillRequired = MetalWelding:6,
         Tags = AnySurfaceCraft;Welding,
-        category = Metalworking,
+        category = NEV_TeslaCT,
         xpAward = MetalWelding:30,
         inputs
         {
@@ -547,7 +557,7 @@ module NEVLib
         time = 600,
         SkillRequired = MetalWelding:6,
         Tags = AnySurfaceCraft;Welding,
-        category = Metalworking,
+        category = NEV_TeslaCT,
         xpAward = MetalWelding:30,
         inputs
         {
@@ -572,7 +582,7 @@ module NEVLib
         time = 500,
         SkillRequired = MetalWelding:3,
         Tags = AnySurfaceCraft;Welding,
-        category = Metalworking,
+        category = NEV_TeslaCT,
         xpAward = MetalWelding:20,
         inputs
         {
@@ -595,7 +605,7 @@ module NEVLib
         time = 300,
         SkillRequired = MetalWelding:4,
         Tags = InHandCraft;Welding,
-        category = Metalworking,
+        category = NEV_TeslaCT,
         xpAward = MetalWelding:15,
         inputs
         {
@@ -618,7 +628,7 @@ module NEVLib
         time = 300,
         SkillRequired = MetalWelding:4,
         Tags = InHandCraft;Welding,
-        category = Metalworking,
+        category = NEV_TeslaCT,
         xpAward = MetalWelding:15,
         inputs
         {
@@ -643,7 +653,7 @@ module NEVLib
         AllowBatchCraft = false,
         SkillRequired = MetalWelding:3,
         Tags = InHandCraft;Welding,
-        category = Metalworking,
+        category = NEV_General,
         xpAward = MetalWelding:5,
         OnCreate = NEVLib.Armor.onRepairCreate,
         inputs

@@ -31,6 +31,10 @@ local Fridge = {}
 NEVLib.Fridge = Fridge
 
 Fridge.PART_ID = "NEVFridge"
+-- what a car fridge holds (DESIGN 7.1, #346, user 2026-11-15 "A"): vanilla's smallest fridge (tile ContainerCapacity 20),
+-- never more. The vehicle script's container capacity is this (the L6's SelfTest checks a new car); an old save's
+-- fridge made with less is raised to it at load (Parts.migrateFridge)
+Fridge.CAPACITY = 20
 Fridge.TEMPERATURE = 0.2 -- ItemContainer.getTemperature() of a powered vanilla fridge
 Fridge.CUTOFF = 0.10     -- DESIGN 7.1 / 20
 Fridge.REOPEN = 0.15     -- a fridge switched off by low charge reopens here (DESIGN 7.1 revision 15, D3)
