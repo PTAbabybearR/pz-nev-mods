@@ -57,13 +57,13 @@ module NEVLib
        television that plays VHS tapes (AcceptMediaType 1); the vanilla
        Vehicles.Create / Update / InstallComplete.Radio copy them onto the
        part's DeviceData. Powered by the car (UsesBattery = false).
-       Ground model: the vanilla radio's (vanilla TVs are sprites, no item model). */
+       Ground model and icon: our own (#416, art/items/gen_parts.py, user 11-27 picked A). */
     item InfotainmentScreen
     {
         DisplayCategory = Communications,
         ItemType = base:radio,
         Weight = 3.0,
-        Icon = Television,
+        Icon = NEV_InfotainmentScreen,
         AcceptMediaType = 1,
         BaseVolumeRange = 12,
         DisappearOnUse = false,
@@ -80,7 +80,7 @@ module NEVLib
         UsesBattery = false,
         ConditionMax = 100,
         MechanicsItem = true,
-        WorldStaticModel = RadioBlack_Ground,
+        WorldStaticModel = NEV_InfotainmentScreen,
     }
 
     /* Sandbox InfotainmentTV off (DESIGN 7.5): the same screen as a car radio,
@@ -91,7 +91,7 @@ module NEVLib
         DisplayCategory = Communications,
         ItemType = base:radio,
         Weight = 3.0,
-        Icon = Television,
+        Icon = NEV_InfotainmentScreen,
         BaseVolumeRange = 12,
         DisappearOnUse = false,
         IsHighTier = false,
@@ -107,7 +107,7 @@ module NEVLib
         UsesBattery = false,
         ConditionMax = 100,
         MechanicsItem = true,
-        WorldStaticModel = RadioBlack_Ground,
+        WorldStaticModel = NEV_InfotainmentScreen,
     }
 
     /* Range extender unit for the NEVRangeExtender part (DESIGN 3.1 / 9).
@@ -121,11 +121,11 @@ module NEVLib
         RequiresEquippedBothHands = true,
         Tags = base:heavyitem,
         ItemType = base:normal,
-        Icon = EngineParts,
+        Icon = NEV_RangeExtender,
         ConditionMax = 100,
         ChanceToSpawnDamaged = 20,
         MechanicsItem = true,
-        WorldStaticModel = EngineParts,
+        WorldStaticModel = NEV_RangeExtender,
     }
 
     /* Traction batteries (DESIGN 5.1 / 9 revision 17, #215): three powertrains x low / mid / high; the capacity
@@ -144,12 +144,12 @@ module NEVLib
         ItemType = base:drainable,
         UseDelta = 0.00001,
         UseWhileEquipped = false,
-        Icon = CarBattery,
+        Icon = NEV_TractionBattery,
         cantBeConsolided = true,
         ConditionMax = 100,
         ChanceToSpawnDamaged = 10,
         MechanicsItem = true,
-        WorldStaticModel = CarBattery,
+        WorldStaticModel = NEV_TractionBattery,
         KeepOnDeplete = true,
     }
 
@@ -162,12 +162,12 @@ module NEVLib
         ItemType = base:drainable,
         UseDelta = 0.00001,
         UseWhileEquipped = false,
-        Icon = CarBattery,
+        Icon = NEV_TractionBattery,
         cantBeConsolided = true,
         ConditionMax = 100,
         ChanceToSpawnDamaged = 10,
         MechanicsItem = true,
-        WorldStaticModel = CarBattery,
+        WorldStaticModel = NEV_TractionBattery,
         KeepOnDeplete = true,
     }
 
@@ -180,12 +180,12 @@ module NEVLib
         ItemType = base:drainable,
         UseDelta = 0.00001,
         UseWhileEquipped = false,
-        Icon = CarBattery,
+        Icon = NEV_TractionBattery,
         cantBeConsolided = true,
         ConditionMax = 100,
         ChanceToSpawnDamaged = 10,
         MechanicsItem = true,
-        WorldStaticModel = CarBattery,
+        WorldStaticModel = NEV_TractionBattery,
         KeepOnDeplete = true,
     }
 
@@ -198,12 +198,12 @@ module NEVLib
         ItemType = base:drainable,
         UseDelta = 0.00001,
         UseWhileEquipped = false,
-        Icon = CarBattery,
+        Icon = NEV_TractionBattery,
         cantBeConsolided = true,
         ConditionMax = 100,
         ChanceToSpawnDamaged = 10,
         MechanicsItem = true,
-        WorldStaticModel = CarBattery,
+        WorldStaticModel = NEV_TractionBattery,
         KeepOnDeplete = true,
     }
 
@@ -216,12 +216,12 @@ module NEVLib
         ItemType = base:drainable,
         UseDelta = 0.00001,
         UseWhileEquipped = false,
-        Icon = CarBattery,
+        Icon = NEV_TractionBattery,
         cantBeConsolided = true,
         ConditionMax = 100,
         ChanceToSpawnDamaged = 10,
         MechanicsItem = true,
-        WorldStaticModel = CarBattery,
+        WorldStaticModel = NEV_TractionBattery,
         KeepOnDeplete = true,
     }
 
@@ -234,12 +234,12 @@ module NEVLib
         ItemType = base:drainable,
         UseDelta = 0.00001,
         UseWhileEquipped = false,
-        Icon = CarBattery,
+        Icon = NEV_TractionBattery,
         cantBeConsolided = true,
         ConditionMax = 100,
         ChanceToSpawnDamaged = 10,
         MechanicsItem = true,
-        WorldStaticModel = CarBattery,
+        WorldStaticModel = NEV_TractionBattery,
         KeepOnDeplete = true,
     }
 
@@ -252,12 +252,12 @@ module NEVLib
         ItemType = base:drainable,
         UseDelta = 0.00001,
         UseWhileEquipped = false,
-        Icon = CarBattery,
+        Icon = NEV_TractionBattery,
         cantBeConsolided = true,
         ConditionMax = 100,
         ChanceToSpawnDamaged = 10,
         MechanicsItem = true,
-        WorldStaticModel = CarBattery,
+        WorldStaticModel = NEV_TractionBattery,
         KeepOnDeplete = true,
     }
 
@@ -270,12 +270,12 @@ module NEVLib
         ItemType = base:drainable,
         UseDelta = 0.00001,
         UseWhileEquipped = false,
-        Icon = CarBattery,
+        Icon = NEV_TractionBattery,
         cantBeConsolided = true,
         ConditionMax = 100,
         ChanceToSpawnDamaged = 10,
         MechanicsItem = true,
-        WorldStaticModel = CarBattery,
+        WorldStaticModel = NEV_TractionBattery,
         KeepOnDeplete = true,
     }
 
@@ -288,12 +288,12 @@ module NEVLib
         ItemType = base:drainable,
         UseDelta = 0.00001,
         UseWhileEquipped = false,
-        Icon = CarBattery,
+        Icon = NEV_TractionBattery,
         cantBeConsolided = true,
         ConditionMax = 100,
         ChanceToSpawnDamaged = 10,
         MechanicsItem = true,
-        WorldStaticModel = CarBattery,
+        WorldStaticModel = NEV_TractionBattery,
         KeepOnDeplete = true,
     }
 

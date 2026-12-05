@@ -10,10 +10,12 @@
 --     when it changes (setModelVisible changes this side only, VehiclePart.java:514-519);
 --   - a home charger it charges from shows its "charging" tile (standby + 8); a charger this side switched and no
 --     car charges from any more goes back to standby (a square not loaded waits until it is);
---   - the list of lines to draw.
--- Every frame (OnPostRender: the world is drawn, depth test off, so the line is never hidden - user 11-16 "不要，
--- 穿墙也画"), a sagging black line from the charger's cable end to the gun's, unless no local player can see either
--- end. Like FastChargerLook, nothing is sent: the server and its saves always hold the standby tile, and every client
+--   - the list of lines to draw, each with the part of it the car's own body hides (#410, design 16: ChargeGun.cutOf;
+--     worked out here, once a second, so a frame only looks up which segments to draw).
+-- Every frame (OnPostRender: the world is drawn, depth test off, so nothing hides the line by itself - user 11-16
+-- "不要，穿墙也画" for walls; the car's own body hides it by the cut, #410), a sagging black line from the charger's
+-- cable end to the gun's, unless no local player can see either end. Like FastChargerLook, nothing is sent: the
+-- server and its saves always hold the standby tile, and every client
 -- works from the car's charge state, which reaches it with the car's modData. A dedicated server never loads this.
 require "NEVLib/Util"
 require "NEVLib/Registry"
@@ -28,7 +30,7 @@ local Look = {}
 NEVLib.ChargeLook = Look
 
 Look.SCAN_MS = 1000
-Look.lines = {}                                  -- { v, kind, sq, sx, sy, sz } of the last scan
+Look.lines = {}                                  -- { v, kind, sq, sx, sy, sz, z, cut } of the last scan
 Look.lit = {}                                    -- "x,y,z" -> true: home chargers this side shows charging
 Look.shown = setmetatable({}, { __mode = "k" })  -- vehicle -> the kind its gun shows ("none" when hidden)
 Look.marker = false                              -- L3 calibration: a cross at each end (red car, green charger)
@@ -62,6 +64,15 @@ local function setTile(obj, name)
     return true
 end
 
+-- The part of a line the car's body hides (ChargeGun.cutOf) -> cut or nil. An error leaves the line whole (as before
+-- #410) and is kept in lastErr: one car's frame must not stop the scan of the others.
+function Look.cut(v, kind, sx, sy, sz, ground)
+    local ok, cut = pcall(ChargeGun.cutOf, v, kind, sx, sy, sz, ground)
+    if ok then return cut end
+    Look.lastErr = tostring(cut)
+    return nil
+end
+
 -- One pass over the cell's cars -> the new line list. `cell` defaults to getCell().
 function Look.scan(cell)
     cell = cell or getCell()
@@ -92,7 +103,8 @@ function Look.scan(cell)
                     end
                     local sx, sy, sz = ChargeGun.stubPoint(obj:getSprite():getName(), c.x, c.y, c.z)
                     if sx then
-                        lines[#lines + 1] = { v = v, kind = kind, sq = sq, sx = sx, sy = sy, sz = sz, z = c.z }
+                        lines[#lines + 1] = { v = v, kind = kind, sq = sq, sx = sx, sy = sy, sz = sz, z = c.z,
+                                              cut = Look.cut(v, kind, sx, sy, sz, c.z + ChargeGun.GROUND) }
                     end
                 end
             end
@@ -121,7 +133,7 @@ local function cross(x, y, z, r, g, b)
 end
 
 local seg = { r = 0, g = 0, b = 0 }
-local function emit(x0, y0, z0, x1, y1, z1)
+local function draw(x0, y0, z0, x1, y1, z1)
     renderIsoLine(x0, y0, z0, x1, y1, z1, ChargeGun.THICK, seg.r, seg.g, seg.b, 1)
 end
 
@@ -145,7 +157,8 @@ local function seenNear(cell, sq, pi)
 end
 
 -- Draw one line for the local players 0..players-1 -> segments drawn (0 when nobody sees either end or a square
--- next to it). The light: the brightest of the seen squares, over the players who see the line.
+-- next to it; fewer than SEGS when the car's body hides some, #410). The light: the brightest of the seen squares,
+-- over the players who see the line.
 function Look.drawOne(e, players, cell)
     local px, py, pz = ChargeGun.carPoint(e.v, e.kind)
     if not px then return 0 end
@@ -161,7 +174,14 @@ function Look.drawOne(e, players, cell)
     end
     if not seen then return 0 end
     seg.r, seg.g, seg.b = ChargeGun.colour(l)
-    local n = ChargeGun.polyline(e.sx, e.sy, e.sz, px, py, pz, e.z + ChargeGun.GROUND, emit)
+    -- #410: a line the body hides part of is drawn by its cut (polylineCut: one call per drawn segment); a line with
+    -- no cut the way it was before #410, at its cost
+    local n
+    if e.cut then
+        n = ChargeGun.polylineCut(e.sx, e.sy, e.sz, px, py, pz, e.z + ChargeGun.GROUND, e.cut, draw)
+    else
+        n = ChargeGun.polyline(e.sx, e.sy, e.sz, px, py, pz, e.z + ChargeGun.GROUND, draw)
+    end
     if Look.marker then
         cross(px, py, pz, 1, 0.2, 0.2)
         cross(e.sx, e.sy, e.sz, 0.2, 1, 0.2)

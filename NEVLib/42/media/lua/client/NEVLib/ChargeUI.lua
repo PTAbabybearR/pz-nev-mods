@@ -7,7 +7,8 @@
 -- (UI-DESIGN 2.4): the dashboard's battery bar in small - plug icon, bar
 -- with the flowing charge animation, percent and minutes left. Drawn above
 -- the charge port when the model has one, else above the car. Hidden while
--- the player drives that car (the dashboard shows it there).
+-- the player drives that car (the dashboard shows it there), and while the
+-- 3D view mod Viewpoint is on (#234 Q2, UI-DESIGN 27).
 require "NEVLib/Util"
 require "NEVLib/Registry"
 require "NEVLib/State"
@@ -72,6 +73,29 @@ function ChargeUI.anchor(vehicle)
 end
 
 local tracked = {}
+
+-- 3D view mod Viewpoint (#234 Q2, UI-DESIGN 27): its camera is not the isometric one isoToScreenX/Y projects with,
+-- so the bar would sit at the top of the screen; it is not drawn while Viewpoint's view is on (first or third
+-- person). Viewpoint's own Lua asks Viewpoint.Loot.viewOn() (a Java method). Only exactly true counts: no
+-- Viewpoint, a missing field or any other value draws as before. An error is caught here - inside the
+-- "chargeUI" guard it would switch the bar off for good, isometric view included - and logged as a WARN at
+-- most once per WARN_EVERY_MS with a count, so an interface change in Viewpoint leaves a trace.
+ChargeUI.WARN_EVERY_MS = 60000
+ChargeUI.viewWarn = { count = 0, nextLog = 0 }
+local function viewOn() return Viewpoint.Loot.viewOn() end
+function ChargeUI.view3D()
+    if Viewpoint == nil then return false end
+    local ok, on = pcall(viewOn)
+    if ok then return on == true end
+    local w = ChargeUI.viewWarn
+    w.count = w.count + 1
+    local now = getTimestampMs and getTimestampMs() or 0
+    if now >= w.nextLog then
+        w.nextLog = now + ChargeUI.WARN_EVERY_MS
+        Util.log("WARN", { where = "chargeUI.view3D", msg = tostring(on), count = w.count })
+    end
+    return false
+end
 
 -- After every shared scan (NEVLib.Nearby; #253-7: 1.3.1 scanned 21 x 21 on its own every 2 s): the charging NEVs
 -- within RADIUS of the player.
@@ -145,6 +169,8 @@ local function draw()
     if tracked[1] == nil then return end
     local player = getPlayer()
     if not player then return end
+    -- before the clock: in 3D nothing is drawn and the animation does not move (UI-DESIGN 27.3-2)
+    if ChargeUI.view3D() then return end
     local dt = UIManager and UIManager.getMillisSinceLastRender and UIManager.getMillisSinceLastRender() or 16
     if type(dt) ~= "number" or dt < 0 or dt > 1000 then dt = 16 end
     ChargeUI.clock = ChargeUI.clock + dt
