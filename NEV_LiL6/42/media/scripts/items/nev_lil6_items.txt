@@ -25,12 +25,12 @@ module NEV_LiL6
         ItemType = base:drainable,
         UseDelta = 0.00001,
         UseWhileEquipped = false,
-        Icon = CarBattery,
+        Icon = NEV_TractionBattery,
         cantBeConsolided = true,
         ConditionMax = 100,
         ChanceToSpawnDamaged = 10,
         MechanicsItem = true,
-        WorldStaticModel = CarBattery,
+        WorldStaticModel = NEV_TractionBattery,
         KeepOnDeplete = true,
     }
 

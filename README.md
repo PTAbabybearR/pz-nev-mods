@@ -12,8 +12,8 @@ Source code of the NEV (new-energy vehicle) mods for Project Zomboid (Build 42).
 
 | mod | 版本 | 创意工坊 |
 |---|---|---|
-| NEV Lib（核心库，其他车型都依赖它） | 1.7.1 | https://steamcommunity.com/sharedfiles/filedetails/?id=3818326067 |
-| 理想 L6（NEV - Li Auto L6） | 1.6.1 | https://steamcommunity.com/sharedfiles/filedetails/?id=3818327486 |
+| NEV Lib（核心库，其他车型都依赖它） | 1.8.0 | https://steamcommunity.com/sharedfiles/filedetails/?id=3818326067 |
+| 理想 L6（NEV - Li Auto L6） | 1.6.2 | https://steamcommunity.com/sharedfiles/filedetails/?id=3818327486 |
 | 特斯拉 Cybertruck（NEV - Tesla Cybertruck） | 1.1.2 | https://steamcommunity.com/sharedfiles/filedetails/?id=3823960349 |
 
 **玩家说明**（玩法、兼容性、存档与卸载、转载许可）：[GUIDE.md](GUIDE.md)。
@@ -49,8 +49,8 @@ Release snapshots of the code of these mods:
 
 | Mod | Version | Steam Workshop |
 |---|---|---|
-| NEV Lib (core library, every car needs it) | 1.7.1 | https://steamcommunity.com/sharedfiles/filedetails/?id=3818326067 |
-| NEV - Li Auto L6 | 1.6.1 | https://steamcommunity.com/sharedfiles/filedetails/?id=3818327486 |
+| NEV Lib (core library, every car needs it) | 1.8.0 | https://steamcommunity.com/sharedfiles/filedetails/?id=3818326067 |
+| NEV - Li Auto L6 | 1.6.2 | https://steamcommunity.com/sharedfiles/filedetails/?id=3818327486 |
 | NEV - Tesla Cybertruck | 1.1.2 | https://steamcommunity.com/sharedfiles/filedetails/?id=3823960349 |
 
 **Player guide** (how everything works, compatibility, saves and uninstalling, permissions): [GUIDE.en.md](GUIDE.en.md).

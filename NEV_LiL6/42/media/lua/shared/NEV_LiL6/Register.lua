@@ -32,8 +32,12 @@ NEVLib.Registry.register("Base.NEV_LiL6", {
     -- mode on the road roughly holds the charge; the normal 5 L tank (153 kWh) = about 3 batteries
     rexKW = 8.6,
     -- fuel: the library's one price, 1 L = E = 30.6 kWh (#393 D9; a pack may not set rexFuelKWhPerL); the tank is a
-    -- vanilla type-2 tank held at 4 / 5 / 6 L (#393 round 2, DESIGN revision 56: the real 65 L x the vanilla sizes
-    -- / 30.6 kWh, whole litres), so the EV share stays about the real car's CLTC 300 / 1250
+    -- vanilla type-2 tank held at 4 / 5 / 6 L (#393 D9, DESIGN revisions 51 / 56). The tank is sized by the range
+    -- ruler (DESIGN 5.1 revision 51, #393 D3-D5: real range x the car's factor), not by the real car's tank (50 L;
+    -- it does not enter, #442; "the real 50 L" (B4) was replaced 10-14, vehicle-class-design.md 8c): the fuel leg
+    -- CLTC (1250 - 300) km x 3.2 = 3040 km at the game draw of about 5.2 kWh/100 km at 60 km/h (balance_model) =
+    -- about 158 kWh / 30.6 kWh per L = 5.2 L for the normal tank, small / big in the vanilla type-2 ratio
+    -- 55 : 65 : 75 (4.4 / 6.0), whole litres; so the EV share stays about the real car's CLTC 300 / 1250
     gasTankL = { Small = 4, Normal = 5, Big = 6 },
     rexFuelPriorityFactor = 1.5,
     fridge = true,
@@ -79,4 +83,10 @@ NEVLib.Registry.register("Base.NEV_LiL6", {
     -- spawning (#222, user 2026-10-16): the library's base share in every ordinary-car zone (NEVLib/Spawns),
     -- more in the rich / middle-class areas where vanilla keeps its SUV
     spawn = { good = 0.08, medium = 0.04 },
+    -- vehicle loot (#461, M045; L6 charter-plan 7 "vehicle loot"; filled by NEVLib/Distributions, #439,
+    -- DESIGN 10.1b): vanilla's SUV class - the script follows vanilla's SUV template (nev_lil6.txt, I-245 Q2),
+    -- mechanicType 2. Its Normal table is NormalHeavy (trunk TrunkHeavy rolls NormalTire2, a tyre this car takes);
+    -- some new cars get one of the class's 11 themed (Specific) tables instead. Fridge, rear middle seat and roof
+    -- rack: the library's (empty / copied), not set here
+    vehicleLoot = "SUV",
 })

@@ -127,7 +127,12 @@ function Battery.create(vehicle, part)
     part:setInventoryItem(item)
     local lo, hi = cfg.initialSocMin, cfg.initialSocMax
     local soc = lo
-    if ZombRandFloat then soc = ZombRandFloat(lo, hi) end
+    -- #422: the vanilla "easy use" sandbox option spawns cars with a full battery (Vehicles.Create.Battery)
+    if SandboxVars and SandboxVars.VehicleEasyUse then
+        soc = 1
+    elseif ZombRandFloat then
+        soc = ZombRandFloat(lo, hi)
+    end
     item:setUsedDelta(soc)
 end
 

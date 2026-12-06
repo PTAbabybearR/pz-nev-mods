@@ -77,6 +77,13 @@ Registry.DEFAULTS = {
     spawn = false,
     -- part models hidden while a door is open (NEVLib/HideWhenOpen, #238): { { door = id, model = id, part = id? } }
     hideWhenOpen = false,
+    -- one of several models per car on some parts, picked when the car is spawned (NEVLib/ModelVariants, #452):
+    -- { { name = id, parts = { part id, ... }, models = { [model id] = weight }, legacy = model id } }
+    modelVariants = false,
+    -- the vanilla vehicle loot class whose tables the car's containers are filled from when it is first spawned
+    -- (NEVLib/Distributions, #439, DESIGN 10.1b): a key of vanilla's VehicleDistributions[1] ("SUV", "PickUpTruck",
+    -- ...). A string here; whether vanilla has the class is known only once the loot tables are loaded (checked there)
+    vehicleLoot = "CarNormal",
     -- skins (paint part of the texture name) in the rare tier (NEVLib/Paint, #228, DESIGN 10.1a): together
     -- Paint.RARE_SHARE of the spawns; false = vanilla's even pick
     rarePaints = false,
@@ -208,6 +215,9 @@ function Registry.validate(full)
         problems[#problems + 1] = "EREV without rexKW"
     end
     for _, s in ipairs(Registry.validateGasTankL(full)) do problems[#problems + 1] = s end
+    if type(full.vehicleLoot) ~= "string" or full.vehicleLoot == "" then
+        problems[#problems + 1] = "vehicleLoot " .. tostring(full.vehicleLoot) .. " (a vanilla vehicle loot class name)"
+    end
     if NEVLib.Spawns then
         for _, s in ipairs(NEVLib.Spawns.validate(full.spawn)) do problems[#problems + 1] = s end
     end
@@ -216,6 +226,14 @@ function Registry.validate(full)
     end
     if full.rarePaints and NEVLib.Paint then
         for _, s in ipairs(NEVLib.Paint.validate(full.rarePaints)) do problems[#problems + 1] = s end
+    end
+    if full.modelVariants then
+        -- not loaded yet = the declaration would go unchecked: the car's Register.lua requires it first (#452)
+        if not NEVLib.ModelVariants then
+            problems[#problems + 1] = "modelVariants: require \"NEVLib/ModelVariants\" before register"
+        else
+            for _, s in ipairs(NEVLib.ModelVariants.validate(full.modelVariants, full)) do problems[#problems + 1] = s end
+        end
     end
     if full.armor and NEVLib.Armor then
         for _, s in ipairs(NEVLib.Armor.validate(full.armor)) do problems[#problems + 1] = s end
