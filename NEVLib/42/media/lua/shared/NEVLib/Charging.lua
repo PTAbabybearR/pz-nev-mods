@@ -68,19 +68,22 @@ Charging.VANILLA_GEN_CONSUMPTION = 0.1
 
 -- Charging time (DESIGN 6.2, "megawatt flash charging"): a 0 -> 100 % fast
 -- charge takes a vanilla full refuel (49 L at 0.277 game min/L, M0 V11) times
--- the sandbox multiplier, scaled by battery size against a 75 kWh pack.
+-- FAST_REFUELS, scaled by battery size against a 75 kWh pack, divided by the
+-- sandbox fast charge speed (revision 66; before: the "fast charge time").
 -- Home charger (I-235, user 2026-10-12): one charger power for every car,
--- set so the BEV reference (Li MEGA, 102.7 kWh) fills in the sandbox hours
--- (default 7: one vanilla sleep on an ordinary bed when gone to bed within an
+-- set so the BEV reference (Li MEGA, 102.7 kWh) fills in SLOW_REFERENCE_HOURS
+-- divided by the sandbox home charger speed (revision 66; 7 h: one vanilla sleep on an ordinary bed when gone to bed within an
 -- hour of the tired moodle, 7-8 h); smaller batteries fill sooner, like real
 -- cars (L6 51 kWh about 3.5 h).
 Charging.REFUEL_FULL_MINUTES = 13.6
 Charging.REFERENCE_KWH = 75
 Charging.SLOW_REFERENCE_KWH = 102.7
+Charging.FAST_REFUELS = 2.0
+Charging.SLOW_REFERENCE_HOURS = 7.0
 
 -- the home charger's power in kW (the same for every car)
 function Charging.slowKW()
-    return Charging.SLOW_REFERENCE_KWH / Config.get("SlowChargeHours")
+    return Charging.SLOW_REFERENCE_KWH / Charging.SLOW_REFERENCE_HOURS * Config.get("SlowChargeSpeed")
 end
 
 -- `kwh`: the nominal capacity of the battery fitted (DESIGN 6.2 revision 17: the time follows the battery);
@@ -88,7 +91,8 @@ end
 function Charging.fullMinutes(cfg, kind, kwh)
     kwh = kwh or (cfg and cfg.batteryKWh)
     if not cfg or not kwh or kwh <= 0 then return nil end
-    local fast = Charging.REFUEL_FULL_MINUTES * Config.get("FastChargeTime") * kwh / Charging.REFERENCE_KWH
+    local fast = Charging.REFUEL_FULL_MINUTES * Charging.FAST_REFUELS * kwh / Charging.REFERENCE_KWH
+        / Config.get("FastChargeSpeed")
     if kind == "fast" then return fast end
     return kwh / Charging.slowKW() * 60
 end
@@ -522,7 +526,6 @@ end
 function Charging.cannotStart(vehicle, kind, sourceObj)
     local cfg = Registry.get(vehicle)
     if not cfg then return "notNEV" end
-    if kind == "fast" and not Config.get("AllowFastCharge") then return "fastDisabled" end
     if not sourceObj then return "noSource" end
     local soc, part = NEVLib.Battery.getSoc(vehicle)
     if not part then return "noBattery" end

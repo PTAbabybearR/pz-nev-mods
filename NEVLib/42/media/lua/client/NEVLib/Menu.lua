@@ -51,7 +51,7 @@ local REASON = {
     moving = "IGUI_NEV_Reason_Moving", lowCharge = "IGUI_NEV_Reason_LowCharge",
     noBattery = "IGUI_NEV_NoBattery", notSupported = "IGUI_NEV_Reason_NotSupported",
     noSource = "IGUI_NEV_Reason_NoSource", noPower = "IGUI_NEV_Reason_NoPower",
-    full = "IGUI_NEV_Reason_Full", fastDisabled = "IGUI_NEV_Reason_FastDisabled",
+    full = "IGUI_NEV_Reason_Full",
     motorBroken = "IGUI_NEV_MotorBroken", noCharge = "IGUI_NEV_NoCharge",
     needSoc20 = "IGUI_NEV_Reason_NeedSoc20", needSoc3 = "IGUI_NEV_Reason_NeedSoc3",
     stationEmpty = "IGUI_NEV_Reason_StationEmpty", noVehicle = "IGUI_NEV_Reason_NoVehicleNear",

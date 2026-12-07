@@ -138,7 +138,7 @@ end
 -- The walk: to the centre of a square next to the charger (not vanilla pathAdjacentToSquares' point, 0.805 from the
 -- charger's centre, which the strict check would not take for "beside" on a corner). The squares are vanilla's
 -- (ISPathFindAction.lua:202-245: AdjacentFreeTileFinder.isTileOrAdjacent), the sides before the corners
--- (pathToNearestPreferred); nil when there is none.
+-- (NEVPathFindAction below, #420); nil when there is none.
 local SIDES = { { 0, -1 }, { 0, 1 }, { -1, 0 }, { 1, 0 } }
 local CORNERS = { { -1, -1 }, { 1, -1 }, { 1, 1 }, { -1, 1 } }
 
@@ -155,13 +155,86 @@ local function centres(sq, dirs)
     return out
 end
 
+-- #420: vanilla 42.22 pathToNearestPreferred never walks its second list: ISPathFindAction:update (:15-33) asks the
+-- path finder for it and then fails the same frame (both `if result == Failed` read one result) - onFail, forceStop,
+-- the queue emptied. NEVPathFindAction, a subclass of the walk to the nearest of a list (vanilla pathToNearest), keeps
+-- every vanilla method, update too (#484: none of vanilla's code in it). It steps in only where vanilla's update, on
+-- Failed, calls onFailFunc and then forceStop (forceComplete with runActionsAfterFailing): its own onFailFunc stands
+-- before the one setOnFail gave. The first list failing hands the second to the path finder and holds the stop /
+-- complete vanilla does next in that frame, so the walk goes on from the next frame. With no second list left the
+-- given onFail runs and the walk fails as vanilla's does (none given: stopped even with runActionsAfterFailing, as
+-- vanilla, which reads that flag only after an onFail).
+-- start() can come twice on one walk: vanilla re-queues the same table after a door opened on the way
+-- (ISTimedActionQueue:onCompleted, retriggerLastAction) - the own onFailFunc is made once and never kept as the given
+-- one; triedAlt stays, as vanilla's goal[4] and #420 did. setOnFail after start still lands behind the own onFailFunc.
+-- Derived on first use: ISPathFindAction is client Lua, loaded after this shared file.
+local walkClass
+local function pathFindClass()
+    if walkClass then return walkClass end
+    walkClass = ISPathFindAction:derive("NEVPathFindAction")
+    NEVPathFindAction = walkClass
+    -- what vanilla update's onFailFunc(args) calls (its args unused: the given ones are kept on the walk)
+    local function failed(self)
+        local alt = self.locationsAlt
+        if alt and #alt > 0 and not self.triedAlt then   -- vanilla pathToNearestPreferred asks #goal > 0 too
+            self.triedAlt = true
+            self.character:getPathFindBehavior2():pathToNearestTable(alt)
+            self.holding = true
+            return
+        end
+        if self.givenFail then
+            local a = self.givenFailArgs or {}
+            self.givenFail(a[1], a[2], a[3], a[4])
+        else
+            self.stopNotComplete = true
+        end
+    end
+    -- the own onFailFunc in front: what stands there now (setOnFail's, or nil) becomes the given one, never the own
+    local function wrap(self)
+        if not self.ownFail then
+            local o = self
+            self.ownFail = function() failed(o) end
+        end
+        if self.onFailFunc ~= self.ownFail then
+            self.givenFail, self.givenFailArgs = self.onFailFunc, self.onFailArgs
+            self.onFailFunc = self.ownFail
+        end
+        self.onFailArgs = self.onFailArgs or {}   -- vanilla update indexes it (no setOnFail: nil)
+    end
+    function walkClass:start()
+        ISPathFindAction.start(self)
+        wrap(self)
+    end
+    function walkClass:setOnFail(...)
+        ISPathFindAction.setOnFail(self, ...)
+        if self.ownFail then wrap(self) end   -- after start: behind the own one too
+    end
+    function walkClass:forceStop()
+        if self.holding then self.holding = nil; return end
+        ISPathFindAction.forceStop(self)
+    end
+    function walkClass:forceComplete()
+        if self.holding then self.holding = nil; return end
+        if self.stopNotComplete then ISPathFindAction.forceStop(self); return end
+        ISPathFindAction.forceComplete(self)
+    end
+    return walkClass
+end
+
+-- to the nearest of first; when none of them can be reached, to the nearest of second
+local function walkFirstThen(character, first, second)
+    local o = ISPathFindAction.pathToNearest(pathFindClass(), character, first)
+    o.locationsAlt = second
+    return o
+end
+
 local function walkToCharger(character, sq)
     if not character:getCurrentSquare() then return nil end
     local sides, corners = centres(sq, SIDES), centres(sq, CORNERS)
     if #sides + #corners == 0 then return nil end
     if #corners == 0 then return ISPathFindAction:pathToNearest(character, sides) end
     if #sides == 0 then return ISPathFindAction:pathToNearest(character, corners) end
-    return ISPathFindAction:pathToNearestPreferred(character, sides, corners)
+    return walkFirstThen(character, sides, corners)
 end
 
 -- 15.1b: an action that was going to happen and now cannot says why, once (vanilla calls isValid every tick,

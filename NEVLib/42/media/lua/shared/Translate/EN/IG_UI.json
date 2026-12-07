@@ -12,7 +12,6 @@
     "IGUI_NEV_Reason_NoSource": "no charging point nearby",
     "IGUI_NEV_Reason_NoPower": "no electricity here",
     "IGUI_NEV_Reason_Full": "battery is full",
-    "IGUI_NEV_Reason_FastDisabled": "fast charging is disabled in sandbox options",
     "IGUI_NEV_Reason_PortFar": "The charging port is too far from the charger (port: %1 of the car)",
     "IGUI_NEV_Reason_PortFarNoSide": "The charging port is too far from the charger",
     "IGUI_NEV_Reason_SourceBusy": "This charger is already charging another car",

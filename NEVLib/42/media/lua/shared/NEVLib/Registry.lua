@@ -75,6 +75,9 @@ Registry.DEFAULTS = {
     -- where the car spawns (NEVLib/Spawns, #222): { [zone] = share of that zone table's cars } for the zones
     -- where it should be more common than the library's base share; every other ordinary-car zone gets the base
     spawn = false,
+    -- the model pack's own spawn switch (DESIGN 10.1 revision 66, #429): "<table>.<key>" of its boolean sandbox
+    -- option SandboxVars.<table>.<key> (the table is the part of the option name before the dot, not NEVLib)
+    spawnOption = false,
     -- part models hidden while a door is open (NEVLib/HideWhenOpen, #238): { { door = id, model = id, part = id? } }
     hideWhenOpen = false,
     -- one of several models per car on some parts, picked when the car is spawned (NEVLib/ModelVariants, #452):
@@ -190,6 +193,17 @@ function Registry.validateGasTankL(full)
     return problems
 end
 
+-- Problems of a spawnOption declaration: false, or a string with exactly one dot, both sides non-empty, and a
+-- table that is not the library's own NEVLib (every pack would write the same key there).
+function Registry.validateSpawnOption(opt)
+    if opt == nil or opt == false then return {} end
+    local bad = { "spawnOption " .. tostring(opt) .. " (\"<table>.<key>\", table not NEVLib)" }
+    if type(opt) ~= "string" then return bad end
+    local tbl = string.match(opt, "^([^%.]+)%.[^%.]+$")
+    if not tbl or tbl == "NEVLib" then return bad end
+    return {}
+end
+
 -- Problems of a registered model (list of strings, empty when fine).
 function Registry.validate(full)
     local problems = {}
@@ -218,6 +232,7 @@ function Registry.validate(full)
     if type(full.vehicleLoot) ~= "string" or full.vehicleLoot == "" then
         problems[#problems + 1] = "vehicleLoot " .. tostring(full.vehicleLoot) .. " (a vanilla vehicle loot class name)"
     end
+    for _, s in ipairs(Registry.validateSpawnOption(full.spawnOption)) do problems[#problems + 1] = s end
     if NEVLib.Spawns then
         for _, s in ipairs(NEVLib.Spawns.validate(full.spawn)) do problems[#problems + 1] = s end
     end

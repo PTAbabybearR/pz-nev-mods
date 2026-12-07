@@ -56,7 +56,20 @@ function Spawns.shares(model)
     return out
 end
 
+-- A model's own spawn switch (DESIGN 10.1 revision 66): `spawnOption = "<table>.<key>"` names the boolean option
+-- SandboxVars.<table>.<key> of the model pack. false = this car is left out of every table; not registered,
+-- unreadable (no such option yet, a typo) = on.
+function Spawns.enabled(model)
+    local opt = model and model.spawnOption
+    if type(opt) ~= "string" then return true end
+    local tbl, key = string.match(opt, "^([^%.]+)%.([^%.]+)$")
+    if not tbl then return true end
+    local t = SandboxVars and SandboxVars[tbl]
+    return not (type(t) == "table" and t[key] == false)
+end
+
 -- Write every registered NEV into the zone tables of `vzd` (VehicleZoneDistribution) at `mult`.
+-- A car switched off (Spawns.enabled) gets no weight and does not count towards CAP.
 -- Returns { [zone] = { [script] = weight } } for the log and the tests.
 function Spawns.apply(mult, vzd)
     vzd = vzd or VehicleZoneDistribution
@@ -66,8 +79,11 @@ function Spawns.apply(mult, vzd)
     local models, names = Registry.all(), {}
     for _, m in pairs(models) do names[#names + 1] = m.scriptName end
     Util.sort(names, function(a, b) return a < b end)
-    local nev = {}
-    for _, n in ipairs(names) do nev[n] = true end
+    local nev, on = {}, {}
+    for _, n in ipairs(names) do
+        nev[n] = true
+        on[n] = Spawns.enabled(Registry.getByName(n))
+    end
     local done = {}                           -- the traffic jam tables are one table
     for _, zone in ipairs(Spawns.ZONES) do
         local t = vzd[zone] and vzd[zone].vehicles
@@ -81,7 +97,7 @@ function Spawns.apply(mult, vzd)
             end
             local want, total = {}, 0
             for _, n in ipairs(names) do
-                want[n] = Spawns.shares(Registry.getByName(n))[zone] * mult
+                want[n] = on[n] and Spawns.shares(Registry.getByName(n))[zone] * mult or 0
                 total = total + want[n]
             end
             local scale = (total > Spawns.CAP) and (Spawns.CAP / total) or 1

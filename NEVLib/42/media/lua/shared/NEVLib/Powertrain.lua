@@ -194,7 +194,7 @@ end
 --   driveKW,        -- while powered on (0 when off)
 --   heaterKW,       -- heater/AC while powered
 --   campingKW,      -- camping mode extra load (0 when not camping)
---   accessoryKW,    -- the screen while on (DESIGN 5.3)
+--   accessoryKW,    -- the screen while on, the pedestrian monitor while powered (DESIGN 5.3, #464)
 --   chargeKW,       -- from a charger (0 when not charging)
 --   chargeKWhMax,   -- nil = unlimited; else the most the charger can deliver
 --                   -- (a generator's fuel left, DESIGN 6.3)

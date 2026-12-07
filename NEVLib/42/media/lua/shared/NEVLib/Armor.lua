@@ -12,9 +12,10 @@
 -- back. A protected part that gained condition was repaired: its snapshot follows. Clients only display what
 -- the server sends.
 require "NEVLib/Util"
+require "NEVLib/Config"
 require "NEVLib/Registry"
 
-local Util, Registry = NEVLib.Util, NEVLib.Registry
+local Util, Config, Registry = NEVLib.Util, NEVLib.Config, NEVLib.Registry
 local Armor = {}
 NEVLib.Armor = Armor
 
@@ -103,10 +104,11 @@ end
 Armor.FINE_FACTOR = 1.2
 
 -- An armour piece with condition `cond` and carried wear `wear` (below one point) pays for a hit of `strength`
--- (`fine`: the Fine grade): whole points come off its condition, the fraction is carried. At 0 the wear is
+-- (`fine`: the Fine grade), times the sandbox ArmorWear: whole points come off its condition, the fraction is carried. At 0 the wear is
 -- dropped. Returns cond, wear.
 function Armor.pay(cond, wear, strength, fine)
-    local cost = Armor.cost(strength)
+    -- x the sandbox armor wear (DESIGN 9.1 revision 66; default 1)
+    local cost = Armor.cost(strength) * Config.get("ArmorWear")
     if fine then cost = cost / Armor.FINE_FACTOR end
     cost = (wear or 0) + cost
     local whole = math.floor(cost + 1e-9)

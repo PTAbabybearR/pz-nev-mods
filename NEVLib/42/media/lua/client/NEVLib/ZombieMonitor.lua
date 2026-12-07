@@ -3,19 +3,22 @@
 -- License, v. 2.0. If a copy of the MPL was not distributed with this
 -- file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
--- NEV Lib: pedestrian monitor (DESIGN 11 "行人监控", #182). A local player sitting in an NEV sees the zombies around
+-- NEV Lib: pedestrian monitor (DESIGN 11 "行人监控", #182). A local player sitting in a powered NEV (driving or
+-- camping: Battery.isPowered; M-PED, user 12-05) sees the zombies around
 -- on vanilla's minimap - drawn over it, only where it shows the world and only on squares the map shows (known or
 -- visited; user 11-04) - and, asleep in the car, a zombie within the
--- sandbox radius wakes them the way vanilla's sleep does (Monitor.wake). Client only, each local player their own; no
--- power used, no network messages of ours (vanilla's wakeUp and addSound send theirs). One scan every SCAN_MS
+-- sandbox radius wakes them the way vanilla's sleep does (Monitor.wake). Client only, each local player their own; the
+-- power it draws is billed by the battery update on the server (Parts.monitorKW), no network messages of ours (vanilla's wakeUp and addSound send theirs). One scan every SCAN_MS
 -- (NEVLib/Schedule); the minimap draws the last scan.
 require "NEVLib/Util"
 require "NEVLib/Config"
 require "NEVLib/Registry"
+require "NEVLib/Battery"
 require "NEVLib/Schedule"
 require "ISUI/Maps/ISMiniMap"
 
-local Util, Config, Registry, Schedule = NEVLib.Util, NEVLib.Config, NEVLib.Registry, NEVLib.Schedule
+local Util, Config, Registry, Battery, Schedule = NEVLib.Util, NEVLib.Config, NEVLib.Registry, NEVLib.Battery,
+    NEVLib.Schedule
 local Monitor = {}
 NEVLib.ZombieMonitor = Monitor
 
@@ -28,10 +31,10 @@ Monitor.DOT = 4                                          -- px, a square (DESIGN
 Monitor.COLOR = { a = 1, r = 170 / 255, g = 30 / 255, b = 0 }
 Monitor.WAKE_RETRY_MS = 2000                             -- one wakeUp per player per 2 s (MP: until the server's reply)
 
-local dots = {}                                          -- playerNum -> { x1, y1, x2, y2, ... }; nil: not in an NEV
+local dots = {}                                          -- playerNum -> { x1, y1, x2, y2, ... }; nil: not in a powered NEV
 local wokeAt = {}                                        -- playerNum -> getTimestampMs of the last wakeUp
 
--- The last scan's zombie coordinates for local player n (flat x, y pairs), nil when they are not in an NEV.
+-- The last scan's zombie coordinates for local player n (flat x, y pairs), nil when they are not in a powered NEV.
 function Monitor.dots(n) return dots[n] end
 
 -- Which of `count` zombies (squared distances ds[1..count]) to keep, nearest first by whole tiles: every one nearer than
@@ -117,13 +120,14 @@ function Monitor.scanPlayer(player, zombies, now)
     end
 end
 
--- Every local player; the zombie list is read only when one of them sits in an NEV.
+-- Every local player; the zombie list is read only when one of them sits in a powered NEV (M-PED: unpowered, no dots and
+-- no waking).
 function Monitor.scan()
     local zombies, now = nil, nil
     for n = 0, getNumActivePlayers() - 1 do
         local player = getSpecificPlayer(n)
         local v = player and not player:isDead() and player:getVehicle()
-        if v and Registry.isNEV(v) then
+        if v and Registry.isNEV(v) and Battery.isPowered(v) then
             if not zombies then
                 local cell = getCell()
                 zombies = cell and cell:getZombieList()

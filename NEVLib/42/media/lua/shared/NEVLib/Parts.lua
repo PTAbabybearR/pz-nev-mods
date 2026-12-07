@@ -31,6 +31,17 @@ NEVLib.Parts = Parts
 Parts.REX_ID = "NEVRangeExtender"
 Parts.REX_WEAR_MINUTES = 120 -- one condition point per 2 running hours
 Parts.LIVE_UPDATE_MAX = 5    -- minutes: longer intervals are catch-ups (no sound, no regen)
+-- The pedestrian monitor (client NEVLib/ZombieMonitor, DESIGN 11 "行人监控") works only while the car is powered and
+-- then draws this, like the screen in the battery update and x AccessoryEnergyUse (M-PED, core charter 3.1 / D9, user
+-- 12-05: powered only, billed with the cabin devices). 1/6 of a vanilla television's generator load = half the screen
+-- (Screen.KW, 1/3): a few cameras and their processor, about half a 15.7 in. screen (DESIGN 5.3).
+Parts.MONITOR_KW = Registry.VANILLA_TV_LOAD * Registry.VANILLA_LOAD_KW / 6
+
+-- What the pedestrian monitor draws now: Parts.MONITOR_KW while the car is powered (driving or camping), else 0.
+function Parts.monitorKW(vehicle)
+    if Battery.isPowered(vehicle) then return Parts.MONITOR_KW end
+    return 0
+end
 
 local function vanilla(kind, name)
     local t = Vehicles and Vehicles[kind]
@@ -136,7 +147,7 @@ function Parts.updateBattery(vehicle, part, elapsedMinutes)
     -- with fuel and a working range extender only (DESIGN 3.5); without them the trigger set and cleared itself
     -- on every update and logged a start / end pair each time (#172, found reading the v1.0 save sample)
     local parked = cfg.powertrain == "EREV" and not running and not camping and st.charge == nil and not v2lOn
-        and Config.get("ParkedRecharge") ~= false and fuelOf(vehicle) > 0 and rexHealthy(vehicle)
+        and fuelOf(vehicle) > 0 and rexHealthy(vehicle)
     if not parked then
         st.parkedRex = nil
     elseif Battery.getSoc(vehicle) < Powertrain.EV_REX_SOC then
@@ -166,6 +177,7 @@ function Parts.updateBattery(vehicle, part, elapsedMinutes)
     local heaterKW = (running and heaterActive) and cfg.heaterKW * acc or 0
     local campingKW = camping and Camping.loadKW(cfg, heaterActive, hd and hd.temperature) or 0
     local screenKW = NEVLib.Screen.drawKW(vehicle) * acc
+    local accessoryKW = screenKW + Parts.monitorKW(vehicle) * acc   -- M-PED: the pedestrian monitor while powered
     -- charging on generator power (a home charger or a DC fast charger it powers, #316) runs as far as the generator's fuel pays
     -- for, by the kWh at the library's one price (#393, DESIGN 6.3); grid power is free
     local generator, chargeKWhMax = nil, nil
@@ -175,7 +187,7 @@ function Parts.updateBattery(vehicle, part, elapsedMinutes)
     end
     local out = Powertrain.simulate({
         soc = soc0, capKWh = cap, minutes = elapsedMinutes,
-        driveKW = driveKW, heaterKW = heaterKW, campingKW = campingKW, accessoryKW = screenKW,
+        driveKW = driveKW, heaterKW = heaterKW, campingKW = campingKW, accessoryKW = accessoryKW,
         chargeKW = chargeKW, chargeKWhMax = chargeKWhMax, rex = rex,
     })
 
@@ -195,7 +207,7 @@ function Parts.updateBattery(vehicle, part, elapsedMinutes)
     -- empty battery, range extender running: limit the speed to what it
     -- generates (DESIGN 5.3 U2); lifted once the charge is back above 1 %
     if running and out.limited then
-        local limit = Powertrain.limpSpeed(cfg, out.genKW - heaterKW - screenKW)
+        local limit = Powertrain.limpSpeed(cfg, out.genKW - heaterKW - accessoryKW)
         if not st.limpKmh then
             tellDriver(vehicle, "IGUI_NEV_LimpMode", true)
             Util.log("REX", { event = "limp", kmh = limit, gen = out.genKW })
@@ -430,7 +442,8 @@ end
 -- Fuel tank (EREV): fuel is only used by the range extender. Vanilla burns
 -- fuel whenever the engine "runs" (= powered on for us) and refuses to run
 -- without fuel (Vehicles.CheckEngine.GasTank), so the tank gets no vanilla
--- update and no checkEngine (M1-PLAN 2.3).
+-- update and no checkEngine (M1-PLAN 2.3); vanilla's leak of a worn tank is
+-- kept in our update (Parts.leakGasTank, #470).
 --
 -- The tank is a vanilla tank (#393 round 2, DESIGN revision 56: the user 11-17, "no car-specific parts", 10-14). Its
 -- capacity is the item's own maxCapacity (whole litres, saved with the item; vanilla's createPartInventoryItem
@@ -510,17 +523,75 @@ function Parts.uninstallGasTank(vehicle, part, item)
     item:setMaxCapacity(cap)
 end
 
--- no fuel use here (the range extender burns it); a tank that came in by a path without install.complete is fitted.
--- The part update runs every tick of a live car (and is timed in the MP runs, #291), so a tank item already seen on
--- this car is not looked at again: only the fitting and uninstall change an item's capacity, and an item taken off
--- comes back through install.complete or as another object
+-- A worn tank leaks as vanilla's does (#470; core charter 2.4 "EREV as vanilla"): Vehicles.Update.GasTank (42.21
+-- Vehicles.lua:489-494), while the engine runs (= powered on for us, the range extender on or not, as a vanilla car
+-- idling) with fuel in the tank, a tank under condition 70 loses 0.01 L when ZombRand(condition x 2) == 0, once per
+-- part update. The litres are scaled by this tank's share of vanilla's capacity of the item (5 / 65 for the L6
+-- normal tank: about 0.0008 L), as the fuel is on spawn and load (#393 "scale"): the share lost is vanilla's, not
+-- about 13 x it (#470 E1, by the recommendation; the user may overrule). Server only (single player: here); sent to
+-- clients the way vanilla sends its own use (only when the shown litres change: VehicleUtils.compareFloats with
+-- 2 decimals under 0.5 L, else 1), so a slow leak is not a packet per tick.
+Parts.LEAK_BELOW = 70     -- vanilla: condition < 70
+Parts.LEAK_L = 0.01       -- vanilla: litres per leak, for a tank of vanilla's capacity
+local vanillaCapOf = {}   -- item full type -> vanilla's capacity (Parts.vanillaCapacity makes an item: once a type)
+Parts.vanillaCapOf = vanillaCapOf   -- tests
+
+-- the litres one leak takes from this tank: LEAK_L x the item's capacity / vanilla's capacity of the item (LEAK_L when
+-- either is unknown). The item's maxCapacity, not the part's capacity: the share is of the tank as fitted (#393), and
+-- a script with conditionAffectsCapacity would shrink the part's with wear (VehiclePart.getContainerCapacity:374-376;
+-- the L6 has it off, review #470 reference 3)
+function Parts.leakLitres(part, item)
+    local full = item:getFullType()
+    local vcap = vanillaCapOf[full]
+    if vcap == nil then
+        vcap = Parts.vanillaCapacity(item) or 0
+        vanillaCapOf[full] = vcap
+    end
+    local cap = item:getMaxCapacity() or 0
+    if vcap > 0 and cap > 0 then return Parts.LEAK_L * cap / vcap end
+    return Parts.LEAK_L
+end
+
+-- vanilla's VehicleUtils.compareFloats(old, new, new < 0.5 and 2 or 1): true = the litres a client shows changed
+local function shownChanged(old, new)
+    if (old == 0) ~= (new == 0) or (old == 1) ~= (new == 1) then return true end
+    local m = new < 0.5 and 100 or 10
+    return math.floor(old * m + 0.5) ~= math.floor(new * m + 0.5)
+end
+
+-- true when it leaked
+function Parts.leakGasTank(vehicle, part, elapsedMinutes)
+    if isClient and isClient() then return false end
+    if not elapsedMinutes or elapsedMinutes <= 0 or not vehicle:isEngineRunning() then return false end
+    local item = part:getInventoryItem()
+    local fuel = part:getContainerContentAmount() or 0
+    if not item or fuel <= 0 then return false end
+    local cond = part:getCondition() or 100
+    if cond >= Parts.LEAK_BELOW then return false end
+    -- at condition 0 vanilla calls ZombRand(0), which is 0 (LuaManager.ZombRand:5794-5796): every update leaks
+    -- there; the same without the call
+    if cond > 0 and ZombRand(cond * 2) ~= 0 then return false end
+    part:setContainerContentAmount(math.max(0, fuel - Parts.leakLitres(part, item)), false, true)
+    local now = part:getContainerContentAmount() or 0
+    if shownChanged(fuel, now) then vehicle:transmitPartModData(part) end
+    return true
+end
+
+-- no fuel use here (the range extender burns it; a worn tank leaks, above); a tank that came in by a path without
+-- install.complete is fitted. The part update runs every tick of a live car (and is timed in the MP runs, #291), so a
+-- tank item already seen on this car is not fitted again: only the fitting and uninstall change an item's capacity,
+-- and an item taken off comes back through install.complete or as another object. The leak comes after the fitting,
+-- so it is taken from the fitted capacity
 local tankSeen = setmetatable({}, { __mode = "k" })   -- vehicle -> the tank item its update last fitted / found right
 Parts.tankSeen = tankSeen   -- tests
 function Parts.updateGasTank(vehicle, part, elapsedMinutes)
     local item = part:getInventoryItem()
-    if not item or tankSeen[vehicle] == item then return end
-    Parts.fitGasTank(vehicle, part, "scale")
-    tankSeen[vehicle] = item
+    if not item then return end
+    if tankSeen[vehicle] ~= item then
+        Parts.fitGasTank(vehicle, part, "scale")
+        tankSeen[vehicle] = item
+    end
+    Parts.leakGasTank(vehicle, part, elapsedMinutes)
 end
 
 ---------------------------------------------------------------------------

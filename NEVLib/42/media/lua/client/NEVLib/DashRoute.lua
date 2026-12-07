@@ -14,7 +14,8 @@
 --    and calling the class otherwise - looked up at call time, never stored (25.3-4).
 --  * Another mod's driver dashboard that is a separate panel derived from the vanilla class is put away while ours
 --    and put back (if it still wants to be shown) the tick after the player leaves the driver's seat (table 3).
--- No per-frame scan: events, the covered methods and a one-shot next-tick pass do the work.
+-- No per-frame scan: events, the covered methods, the wrapped global createPlayerData (#421) and a one-shot
+-- next-tick pass do the work.
 require "NEVLib/Util"
 require "NEVLib/Registry"
 require "NEVLib/DashPanel"
@@ -454,6 +455,30 @@ end
 function Route.onCreatePlayer()
     reconcileAll()
 end
+
+-- Vanilla's other two callers of createPlayerData send no OnCreatePlayer (#421): the gamepad "take over player"
+-- (ISJoyPadListBox.lua:54-74) and JoypadState.onGameStart (JoyPadSetup.lua:1201-1228). Either one puts every slot's
+-- dashboard away (removeInventoryUI, ISPlayerData.lua:47-48: our panel too) and gives every player a new vanilla
+-- instance, shown at once to a driver (ISPlayerDataObject.lua:124-137) - so the same as onCreatePlayer, right after.
+-- Both look the global up when they call it; OnCreatePlayer holds vanilla's own function (ISPlayerData.lua:203) and
+-- onCreatePlayer follows it anyway. Wrapped once at load: vanilla's client files load before ours.
+Route.afterCreatePlayerData = Util.guardKeep("dashRouteRebuilt", reconcileAll)
+
+function Route.wrapCreatePlayerData()
+    local inner = rawget(_G, "createPlayerData")
+    if type(inner) ~= "function" or Route.createPlayerDataInner ~= nil then
+        if Route.createPlayerDataInner == nil then logOnce("notWrapped", { what = type(inner) }) end
+        return false
+    end
+    Route.createPlayerDataInner = inner
+    _G.createPlayerData = function(...)
+        inner(...)   -- an error of vanilla's stays vanilla's (ours is not run then, as before this wrap)
+        Route.afterCreatePlayerData()
+    end
+    return true
+end
+
+Route.wrapCreatePlayerData()
 
 function Route.onGameStart()
     if Route.patchInstalled() then Route.disablePatch() end

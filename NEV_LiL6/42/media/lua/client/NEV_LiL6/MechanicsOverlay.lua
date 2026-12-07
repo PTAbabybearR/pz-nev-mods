@@ -28,6 +28,14 @@ local function add(part, img, x, y, x2, y2)
     entry.vehicles[PREFIX] = { x = x, y = y, x2 = x2, y2 = y2 }
 end
 
+-- #419: a part of this car that vanilla's global PartList has an entry for is drawn for every car
+-- (ISVehicleMechanics:919-944), with the global image unless the car's own PartList has an entry;
+-- the parts this car does not draw get one that draws nothing (DESIGN 13.5-21). Only parts whose
+-- global entry has no hit rect of its own (no click spot either); the list shows their condition.
+local function hide(part)
+    car.PartList[part] = { multipleImg = true, img = {} }
+end
+
 add("Battery", "battery", 30, 19, 69, 53)
 add("BrakeFrontLeft", "brake_front_left", 22, 171, 54, 200)
 add("BrakeFrontRight", "brake_front_right", 233, 171, 265, 200)
@@ -68,3 +76,4 @@ add("WindowRearLeft", "window_rear_left", 72, 315, 82, 390)
 add("WindowRearRight", "window_rear_right", 200, 315, 210, 390)
 add("Windshield", "window_windshield", 87, 208, 196, 279)
 add("WindshieldRear", "window_rear_windshield", 94, 448, 189, 462)
+hide("TruckBed")

@@ -12,7 +12,6 @@
     "IGUI_NEV_Reason_NoSource": "附近没有充电设备",
     "IGUI_NEV_Reason_NoPower": "这里没有电",
     "IGUI_NEV_Reason_Full": "电池已充满",
-    "IGUI_NEV_Reason_FastDisabled": "沙盒选项已禁用快充",
     "IGUI_NEV_Reason_PortFar": "充电口离充电桩太远（充电口在车的%1）",
     "IGUI_NEV_Reason_PortFarNoSide": "充电口离充电桩太远",
     "IGUI_NEV_Reason_SourceBusy": "这台充电桩正在给别的车充电",

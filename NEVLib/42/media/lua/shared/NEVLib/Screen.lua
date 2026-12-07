@@ -18,7 +18,7 @@ require "NEVLib/Registry"
 require "NEVLib/Config"
 require "Vehicles/TimedActions/ISUninstallVehiclePart"
 
-local Util, Registry, Config = NEVLib.Util, NEVLib.Registry, NEVLib.Config
+local Util, Registry = NEVLib.Util, NEVLib.Registry
 local Screen = {}
 NEVLib.Screen = Screen
 
@@ -37,7 +37,7 @@ function Screen.drawKW(vehicle)
 end
 
 -- Part update. Vanilla Vehicles.Update.Radio copies the item's device values
--- (needed: InfotainmentTV relies on it) and, with the engine off, takes a
+-- (needed: the radio swap below relies on it) and, with the engine off, takes a
 -- fixed share of the battery per minute - meant for a 12 V battery, on a
 -- 51 kWh traction battery ~0.15 kW (VehicleUtils.chargeBattery even adds
 -- the delta twice). The screen's draw is Screen.KW in the battery update
@@ -83,9 +83,9 @@ function ISUninstallVehiclePart:complete()
 end
 
 ---------------------------------------------------------------------------
--- Sandbox "InfotainmentTV" (DESIGN 7.5, REVIEW D5): off -> the part holds a
--- radio-only item (NEVLib.InfotainmentScreenRadio, "car radio": FM channels, no
--- media) instead of the TV screen. The item is what counts: vanilla
+-- The screen is always the TV (DESIGN 7.5 revision 66 removed the sandbox switch "InfotainmentTV", REVIEW D5).
+-- A server that had it off holds a radio-only item (NEVLib.InfotainmentScreenRadio, "car radio": FM channels,
+-- no media) in the part; it is swapped back to the TV screen. The item is what counts: vanilla
 -- Vehicles.Update.Radio copies the installed item's device values onto the
 -- part on EVERY update ("kludge so pre-existing radios are updated"), so
 -- changing the part's DeviceData alone was undone at once (game test round
@@ -95,17 +95,6 @@ end
 
 Screen.TV_ITEM = "NEVLib.InfotainmentScreen"
 Screen.RADIO_ITEM = "NEVLib.InfotainmentScreenRadio"
-
--- Where a tape goes when the screen becomes a radio: usually nobody sits in
--- a car that is being loaded, so the glove box, else the trunk.
-local function tapeContainer(vehicle)
-    for _, id in ipairs({ "GloveBox", "TruckBed" }) do
-        local p = vehicle:getPartById(id)
-        local c = p and p:getItemContainer()
-        if c then return c end
-    end
-    return nil
-end
 
 -- Copy the device values vanilla copies (Vehicles.InstallComplete.Radio) so
 -- the window is right before the next part update does it anyway.
@@ -127,17 +116,9 @@ function Screen.apply(vehicle, part)
     local item = part:getInventoryItem()
     if not item then return false end
     local have = item:getFullType()
-    if have ~= Screen.TV_ITEM and have ~= Screen.RADIO_ITEM then return false end -- something else installed
-    local want = (Config.get("InfotainmentTV") ~= false) and Screen.TV_ITEM or Screen.RADIO_ITEM
-    if have == want then return false end
+    if have ~= Screen.RADIO_ITEM then return false end -- the TV already, or something else installed
+    local want = Screen.TV_ITEM
     local dd = part:getDeviceData()
-    if want == Screen.RADIO_ITEM and dd and dd:hasMedia() then
-        local c = tapeContainer(vehicle)
-        if not c then return false end -- never lose a tape: stay a TV for now
-        if dd:isPlayingMedia() then dd:StopPlayMedia() end
-        dd:removeMediaItem(c)
-        Util.log("SCREEN", { event = "tapeEjected", why = "radioOnly" })
-    end
     local new = instanceItem(want)
     if not new then return false end
     new:setCondition(item:getCondition())
@@ -155,7 +136,7 @@ function Screen.init(vehicle, part)
     if NEVLib.Parts then NEVLib.Parts.track(vehicle) end
 end
 
--- install "complete" of the screen part: vanilla first, then the sandbox value
+-- install "complete" of the screen part: vanilla first, then a car radio becomes the TV
 function Screen.installComplete(vehicle, part)
     local vanilla = Vehicles and Vehicles.InstallComplete and Vehicles.InstallComplete.Radio
     if vanilla then vanilla(vehicle, part) end

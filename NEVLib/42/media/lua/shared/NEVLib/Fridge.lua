@@ -41,7 +41,7 @@ Fridge.REOPEN = 0.15     -- a fridge switched off by low charge reopens here (DE
 Fridge.MODES = { "cool", "freeze", "heat" }
 Fridge.HEAT_TEMPERATURE = 1.5   -- hot food (> 1.3) stays hot; nothing cooks below 1.6 (Food.java:418-419)
 Fridge.FREEZE_MINUTES = 240     -- a powered vanilla freezer freezes in 4 hours (Food.java freezingTime +100 / 4 h)
-Fridge.OFF_CAR_HOURS = 24       -- default of the sandbox option FridgeOffCarHours (0 = no limit)
+Fridge.OFF_CAR_HOURS = 24       -- default of the sandbox option FridgeOffCarHours (1 - 720; an old save's 0 reads 720, Config)
 
 local function temperatureOf(mode)
     return mode == "heat" and Fridge.HEAT_TEMPERATURE or Fridge.TEMPERATURE

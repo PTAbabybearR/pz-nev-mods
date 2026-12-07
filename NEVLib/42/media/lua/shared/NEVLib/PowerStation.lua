@@ -10,11 +10,12 @@
 -- The timed actions (shared/NEVLib/PowerStationActions.lua) move energy in
 -- steps through PowerStation.chargeStep / toCarStep.
 require "NEVLib/Util"
+require "NEVLib/Config"
 require "NEVLib/Registry"
 require "NEVLib/Battery"
 require "NEVLib/Charging"
 
-local Util, Registry, Battery, Charging = NEVLib.Util, NEVLib.Registry, NEVLib.Battery, NEVLib.Charging
+local Util, Config, Registry, Battery, Charging = NEVLib.Util, NEVLib.Config, NEVLib.Registry, NEVLib.Battery, NEVLib.Charging
 local PowerStation = {}
 NEVLib.PowerStation = PowerStation
 
@@ -38,6 +39,15 @@ PowerStation.FUEL_L = 10              -- the petrol can it stands for: its times
 PowerStation.CAPACITY_KWH = 20
 PowerStation.CHARGE_MINUTES = PowerStation.FUEL_L * 50 / PowerStation.TICKS_PER_MINUTE     -- 2.77: empty -> full
 PowerStation.DISCHARGE_MINUTES = PowerStation.FUEL_L * 25 / PowerStation.TICKS_PER_MINUTE  -- 1.39: full -> into a car
+
+-- The two times above divided by the sandbox power station speed (DESIGN 10, revision 66; default 1).
+function PowerStation.chargeMinutes()
+    return PowerStation.CHARGE_MINUTES / Config.get("PowerStationSpeed")
+end
+
+function PowerStation.dischargeMinutes()
+    return PowerStation.DISCHARGE_MINUTES / Config.get("PowerStationSpeed")
+end
 PowerStation.SPAWN_MAX = 0.5          -- found with 0 - 50 % charge
 PowerStation.FULL_EPS = 0.001         -- kWh: "full" tolerance (stored in 1 / 100000 steps)
 PowerStation.STEP = 0.00001           -- drainable storage step (UseDelta of the station and the traction battery)
@@ -153,7 +163,7 @@ end
 -- Minutes to fill it from its current charge.
 function PowerStation.minutesToFull(item)
     local missing = PowerStation.CAPACITY_KWH - PowerStation.kwh(item)
-    return math.max(0, missing / PowerStation.CAPACITY_KWH * PowerStation.CHARGE_MINUTES)
+    return math.max(0, missing / PowerStation.CAPACITY_KWH * PowerStation.chargeMinutes())
 end
 
 -- Put up to `kwh` in, limited by room and a generator's fuel (it pays by the
@@ -204,7 +214,7 @@ function PowerStation.transferable(item, vehicle)
 end
 
 function PowerStation.minutesToGive(kwh)
-    return kwh / PowerStation.CAPACITY_KWH * PowerStation.DISCHARGE_MINUTES
+    return kwh / PowerStation.CAPACITY_KWH * PowerStation.dischargeMinutes()
 end
 
 -- Move up to `kwh` (station kWh) into the car's battery. The battery's
@@ -275,9 +285,9 @@ function PowerStation.chargeEnded(key)
     PowerStation.charging[key] = nil
 end
 
--- Charging power while an action runs: the full capacity in CHARGE_MINUTES.
+-- Charging power while an action runs: the full capacity in chargeMinutes().
 function PowerStation.chargeKW()
-    return PowerStation.CAPACITY_KWH / (PowerStation.CHARGE_MINUTES / 60)
+    return PowerStation.CAPACITY_KWH / (PowerStation.chargeMinutes() / 60)
 end
 
 -- Stations charging on `generator` and their fuel use in L/h.

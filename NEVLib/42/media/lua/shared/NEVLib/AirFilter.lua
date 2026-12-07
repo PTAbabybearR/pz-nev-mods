@@ -14,7 +14,7 @@ require "NEVLib/Util"
 require "NEVLib/Config"
 require "NEVLib/PowerSupply"
 
-local Config, PowerSupply = NEVLib.Config, NEVLib.PowerSupply
+local PowerSupply = NEVLib.PowerSupply
 local AirFilter = {}
 NEVLib.AirFilter = AirFilter
 
@@ -56,12 +56,12 @@ function AirFilter.unsealedPart(vehicle, cfg)
     return nil
 end
 
--- "on" | "unsealed" | "off" (sandbox off, or the vehicle has no filter).
+-- "on" | "unsealed" | "off" (the vehicle has no filter; the sandbox switch is gone, revision 66).
 -- NEVs: powered or not (UI-DESIGN 18 W12, user 2026-10-07; whether it should
 -- draw power is a v2 question), but only with a sealed cabin. Non-NEV
 -- vehicles that registered a power supply (PowerSupply) keep the powered rule.
 function AirFilter.state(vehicle)
-    if not vehicle or not Config.get("AirFilter") then return "off" end
+    if not vehicle then return "off" end
     local cfg = NEVLib.Registry and NEVLib.Registry.get(vehicle)
     if cfg then
         if cfg.airFilter == false then return "off" end
