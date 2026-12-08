@@ -251,17 +251,24 @@ function DashInfo.daily(vehicle, player)
     }
 end
 
--- Vehicle access badge (UI-DESIGN 19): "hacked" | "key" | "none". A key on
--- the player (phone-key style), a key left in the ignition or the easy-use
--- sandbox option = "key" - the same cases Power.driverCanPower accepts
--- (REVIEW 3.2-9: the car powered on with the key in the ignition while the
--- badge said "no key").
+-- Vehicle access badge (UI-DESIGN 19, 19.5): "hacked" | "ignition" | "key" | "none". A key left in the ignition =
+-- "ignition" (#423: the badge then takes it out on a click); a key on the player (phone-key style) or the easy-use
+-- sandbox option = "key". "ignition" and "key" are the cases Power.driverCanPower accepts (REVIEW 3.2-9: the car
+-- powered on with the key in the ignition while the badge said "no key"). Hacked first: Java leaves the ignition of
+-- a hotwired car alone (BaseVehicle.setKeysInIgnition), so a key there could not be taken out anyway.
 function DashInfo.access(vehicle, player)
     if vehicle:isHotwired() then return "hacked" end
-    if vehicle:isKeysInIgnition() then return "key" end
+    if vehicle:isKeysInIgnition() then return "ignition" end
     if SandboxVars and SandboxVars.VehicleEasyUse then return "key" end
     if player and player:getInventory():haveThisKeyId(vehicle:getKeyId()) ~= nil then return "key" end
     return "none"
+end
+
+-- #423 (UI-DESIGN 19.5): the key in the ignition can be taken out by `player` - the driver of a car that is not
+-- hacked, with the key in the ignition. Gates both ways in (the badge, the radial menu slice).
+function DashInfo.canTakeKey(vehicle, player)
+    return vehicle ~= nil and player ~= nil and vehicle:isDriver(player) and not vehicle:isHotwired()
+        and vehicle:isKeysInIgnition()
 end
 
 -- Range split for the tooltip (W6): battery km, fuel km (EREV), kWh / 100 km.

@@ -475,22 +475,28 @@ function Dashboard.drawBackground(self, L)
     end
 end
 
--- Access badge (UI-DESIGN 19): display only.
+-- Access badge (UI-DESIGN 19): display only - but for a key in the ignition, which a click takes out (#423, 19.5;
+-- the same action as the radial slice, Menu.takeKey).
 function Dashboard.drawBadge(self, L)
     local v = self.vehicle
     local a = DashInfo.access(v, self.character)
     local x, y = Dashboard.iconSlot(self, 1, 1)
     local size = Dashboard.ICON_SLOT * L.s
-    local name, col, tip
+    local name, col, tip, action
     if a == "hacked" then
         name, col, tip = "hacked", C.orange, T("IGUI_NEV_Dash_Hacked")
+    elseif a == "ignition" then
+        -- icon and colour as the user-draft K2 / 甲 (docs/design/ui/img/b-key-icon-draft.png; the user picks 12-09)
+        name, col, tip = "key_ignition", L.powered and C.ok or C.text, T("IGUI_NEV_Dash_AccessIgnition")
+        local player = self.character
+        if DashInfo.canTakeKey(v, player) then action = function() Menu.takeKey(player, v) end end
     elseif a == "key" then
         name, col, tip = "key", L.powered and C.ok or C.text, T("IGUI_NEV_Dash_AccessKey")
     else
         name, col, tip = "key_none", C.off, T("IGUI_NEV_Dash_AccessNone")
     end
     icon(self, name, x, y, size, col)
-    hit(self, x, y, size, size, nil, tip)
+    hit(self, x, y, size, size, action, tip)
 end
 
 -- Left card, first line: gear letter, speed, unit (one line, UI-DESIGN 23.1).

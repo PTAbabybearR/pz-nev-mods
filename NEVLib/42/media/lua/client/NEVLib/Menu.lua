@@ -31,6 +31,7 @@ require "NEVLib/ChargeAction"
 require "NEVLib/PowerStation"
 require "NEVLib/PowerStationActions"
 require "NEVLib/V2L"
+require "NEVLib/DashInfo"
 require "ISUI/ISModalDialog"
 
 local Util, Registry, State, Battery, Charging, Camping, Fridge, Net =
@@ -38,6 +39,7 @@ local Util, Registry, State, Battery, Charging, Camping, Fridge, Net =
 local EnergyMode = NEVLib.EnergyMode
 local PowerStation = NEVLib.PowerStation
 local V2L = NEVLib.V2L
+local DashInfo = NEVLib.DashInfo
 local Menu = {}
 NEVLib.Menu = Menu
 
@@ -88,6 +90,24 @@ function Menu.run(player, name, vehicle, args)
     return ok, reason
 end
 
+-- #423 (UI-DESIGN 19.5): take the key out of the ignition - the dashboard badge and the radial slice. As vanilla's
+-- dashboard click (ISVehicleDashboard:onClickKeys:556): nothing while paused, back to normal speed when fast-forwarding,
+-- then vanilla's client call setKeysInIgnition(false) (BaseVehicle:7808: the key back into the driver's inventory or
+-- key ring; in MP it also sends vanilla's "removeKeyFromIgnition", VehicleCommands:186). Not the server command alone:
+-- BaseVehicle.removeKeyFromIgnition does nothing outside a server, so in SP the key would stay. No engine check:
+-- vanilla's taking the key out is switching off, ours is not - the key is on the driver then and the car stays on.
+-- Sound: vanilla's DashPanel:keySound (:200) plays the take-out sound only when "key in or engine running" changes;
+-- a powered NEV has its engine running, so there nothing changes and nothing plays - we play it here then. Not when
+-- the engine is off: keySound plays it itself (no double sound).
+function Menu.takeKey(player, vehicle)
+    if not DashInfo.canTakeKey(vehicle, player) then return false end
+    if getGameSpeed() == 0 then return false end
+    if getGameSpeed() > 1 then setGameSpeed(1) end
+    vehicle:setKeysInIgnition(false)
+    if vehicle:isEngineRunning() or vehicle:isStarting() then player:playSound("VehicleRemoveIgnitionKey") end
+    return true
+end
+
 ---------------------------------------------------------------------------
 -- In-vehicle radial menu
 ---------------------------------------------------------------------------
@@ -131,6 +151,11 @@ function Menu.addRadialSlices(menu, player, vehicle)
             local c = slice.command
             menu:addSlice(slice.text, slice.texture, c[1], c[2], c[3], c[4], c[5], c[6], c[7])
         end
+    end
+    -- #423 (UI-DESIGN 19.5): the driver takes the key out of the ignition (the badge does the same; the only way
+    -- for a gamepad, which cannot click the dashboard, #421)
+    if DashInfo.canTakeKey(vehicle, player) then
+        menu:addSlice(T("IGUI_NEV_TakeKey"), icon("media/ui/NEVLib/key_ignition.png"), Menu.takeKey, player, vehicle)
     end
     if cfg.powertrain == "EREV" then
         -- opens the energy-mode submenu (UI-DESIGN 3.1; problem 5: no cycling)
