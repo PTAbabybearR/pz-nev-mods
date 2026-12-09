@@ -130,6 +130,10 @@ function Battery.create(vehicle, part)
     -- #422: the vanilla "easy use" sandbox option spawns cars with a full battery (Vehicles.Create.Battery)
     if SandboxVars and SandboxVars.VehicleEasyUse then
         soc = 1
+    elseif vehicle.isGoodCar and vehicle:isGoodCar() then
+        -- #469: a vanilla "good car" (rolled once per car from the "recently maintained vehicles" sandbox option,
+        -- about 30 % by default) spawns with 80-100 % charge, like Vehicles.Create.Battery
+        soc = ZombRandFloat and ZombRandFloat(0.8, 1) or 0.8
     elseif ZombRandFloat then
         soc = ZombRandFloat(lo, hi)
     end
