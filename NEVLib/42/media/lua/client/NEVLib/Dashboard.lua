@@ -411,7 +411,8 @@ function Dashboard.readings(self, L)
     r.kmh = tostring(math.floor(math.abs(v:getCurrentSpeedKmHour()) * BaseVehicle.getFakeSpeedModifier() + 0.5))
     r.soc, r.cap = Battery.getSoc(v), Battery.capacityKWh(v)
     if L.erev then r.fuelL, r.fuelCap = DashInfo.fuel(v) end
-    r.rangeKm = math.floor(DashInfo.rangeKm(v) + 0.5)
+    local km, unlimited = DashInfo.rangeKm(v)
+    r.rangeKm, r.rangeUnlimited = math.floor(km + 0.5), unlimited
     r.daily = L.blocks.daily and DashInfo.daily(v, self.character)
     r.charge = L.blocks.chargeInfo and DashInfo.charging(v)
     self.nevRead = r
@@ -701,23 +702,30 @@ function Dashboard.drawRange(self, L)
     local v = self.vehicle
     text(self, b.label, b.x, b.y, C.dim, UIFont.Small)
     local ny = b.y + L.hS
-    local km = Dashboard.readings(self, L).rangeKm
-    local rlevel = DashInfo.rangeLevel(km, Registry.get(v))
-    local kmText = tostring(km)
+    local rd = Dashboard.readings(self, L)
+    local km = rd.rangeKm
+    -- #467: vanilla gas consumption multiplier 0 with fuel in the tank: fuel does not limit the range
+    local unlimited = rd.rangeUnlimited
+    local rlevel = unlimited and "ok" or DashInfo.rangeLevel(km, Registry.get(v))
+    local kmText = unlimited and T("IGUI_NEV_Dash_RangeUnlimited") or tostring(km)
+    local unit = unlimited and "" or " km"
     local nw = textW(UIFont.Large, kmText)
     if rlevel ~= "crit" or blink() then
         text(self, kmText, b.x, ny, rlevel == "ok" and C.text or levelColor(rlevel), UIFont.Large)
-        text(self, " km", b.x + nw, ny + L.hL - L.hS, C.dim, UIFont.Small)
+        if unit ~= "" then text(self, unit, b.x + nw, ny + L.hL - L.hS, C.dim, UIFont.Small) end
     end
     local erev = L.erev
     local function tip()
-        local ev, fuelKm, per100 = DashInfo.rangeParts(v)
+        local ev, fuelKm, per100, fuelFree = DashInfo.rangeParts(v)
+        if erev and fuelFree then
+            return T("IGUI_NEV_Dash_RangeTipFreeFuel", tostring(math.floor(ev + 0.5)), string.format("%.1f", per100))
+        end
         if erev then
             return T("IGUI_NEV_Dash_RangeTip", tostring(math.floor(ev + 0.5)), tostring(math.floor(fuelKm + 0.5)), string.format("%.1f", per100))
         end
         return T("IGUI_NEV_Dash_RangeTipBEV", tostring(math.floor(ev + 0.5)), string.format("%.1f", per100))
     end
-    hit(self, b.x, ny, nw + textW(UIFont.Small, " km"), L.hL, nil, tip)
+    hit(self, b.x, ny, nw + (unit ~= "" and textW(UIFont.Small, unit) or 0), L.hL, nil, tip)
 end
 
 -- Charging: the time left (right card when powered, under the bars when off).

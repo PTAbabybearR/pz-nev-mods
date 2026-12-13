@@ -11,9 +11,10 @@ require "NEVLib/State"
 require "NEVLib/Battery"
 require "NEVLib/Powertrain"
 require "NEVLib/Charging"
+require "NEVLib/Power"
 
-local Util, Registry, State, Battery, Powertrain, Charging =
-    NEVLib.Util, NEVLib.Registry, NEVLib.State, NEVLib.Battery, NEVLib.Powertrain, NEVLib.Charging
+local Util, Registry, State, Battery, Powertrain, Charging, Power =
+    NEVLib.Util, NEVLib.Registry, NEVLib.State, NEVLib.Battery, NEVLib.Powertrain, NEVLib.Charging, NEVLib.Power
 local DashInfo = {}
 NEVLib.DashInfo = DashInfo
 
@@ -115,14 +116,22 @@ function DashInfo.fuel(vehicle)
 end
 
 -- One combined range figure (UI-DESIGN 2.3 (2)): battery + fuel for EREV,
--- battery only for BEV.
+-- battery only for BEV; the fuel part only while the range extender works (rangeFuel). Second value: true when fuel does not limit the range (EREV with fuel in the tank at the
+-- vanilla gas consumption multiplier 0, #467); the number is then the battery part only.
+-- Fuel the range estimate may count: the tank's fuel only while the range extender can burn it (installed,
+-- condition > 0: Power.rexAvailable); a missing or broken range extender leaves the battery part only (#467).
+function DashInfo.rangeFuel(vehicle)
+    if not Power.rexAvailable(vehicle) then return 0 end
+    return (DashInfo.fuel(vehicle))
+end
+
 function DashInfo.rangeKm(vehicle)
     local cfg = Registry.get(vehicle)
     local st = State.get(vehicle)
-    local fuel = DashInfo.fuel(vehicle)
-    local ev, total = Powertrain.rangeKm(cfg, Battery.getSoc(vehicle), Battery.capacityKWh(vehicle), st.kwhPerKm, fuel)
-    if cfg.powertrain == "EREV" then return total end
-    return ev
+    local fuel = DashInfo.rangeFuel(vehicle)
+    local ev, total, unlimited = Powertrain.rangeKm(cfg, Battery.getSoc(vehicle), Battery.capacityKWh(vehicle), st.kwhPerKm, fuel)
+    if cfg.powertrain == "EREV" then return total, unlimited == true end
+    return ev, false
 end
 
 -- Range extender light: nil (no range extender) | "idle" | "on" | "noFuel" | "broken"
@@ -271,14 +280,15 @@ function DashInfo.canTakeKey(vehicle, player)
         and vehicle:isKeysInIgnition()
 end
 
--- Range split for the tooltip (W6): battery km, fuel km (EREV), kWh / 100 km.
+-- Range split for the tooltip (W6): battery km, fuel km (EREV), kWh / 100 km, fuel unlimited (#467, see rangeKm).
 function DashInfo.rangeParts(vehicle)
     local cfg = Registry.get(vehicle)
     local st = State.get(vehicle)
-    local fuel = DashInfo.fuel(vehicle)
-    local ev, total = Powertrain.rangeKm(cfg, Battery.getSoc(vehicle), Battery.capacityKWh(vehicle), st.kwhPerKm, fuel)
+    local fuel = DashInfo.rangeFuel(vehicle)
+    local ev, total, unlimited = Powertrain.rangeKm(cfg, Battery.getSoc(vehicle), Battery.capacityKWh(vehicle), st.kwhPerKm, fuel)
     local per100 = (st.kwhPerKm or Powertrain.defaultKwhPerKm(cfg)) * 100
-    return ev, cfg.powertrain == "EREV" and math.max(0, total - ev) or 0, per100
+    local erev = cfg.powertrain == "EREV"
+    return ev, erev and math.max(0, total - ev) or 0, per100, erev and unlimited == true
 end
 
 return DashInfo

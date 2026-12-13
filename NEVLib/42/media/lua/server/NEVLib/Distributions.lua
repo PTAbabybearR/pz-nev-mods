@@ -86,35 +86,49 @@ Distributions.added = Distributions.apply(ProceduralDistributions and Procedural
     + Distributions.apply(SuburbsDistributions, Distributions.ADD_BAG)
     + Distributions.apply(ClutterTables, Distributions.ADD_CLUTTER)
 
--- Class modification manuals (DESIGN 9.1 revision 17, #215; user 10-16 Q3): found where the vanilla mechanics
--- magazines are (MechanicMag1-3: 31 container lists in 42.21, from car dealer desks 20 to living room shelves
--- 0.1), at MANUAL_RATIO of their weight there (the three share one weight in every list; should a game update
--- part them, the largest counts). Followed, not listed: a game update that moves the magazines moves the manuals.
+-- Class modification manuals (#555, DESIGN 9.1): automotive locations get a fixed weight.
+-- Elsewhere use the level 1 mechanics book or a quarter of the highest mechanics magazine weight.
+-- Reduce that weight by a further factor of four if the estimated chance per container reaches 10%.
 Distributions.MANUAL_RATIO = 1 / 4
 Distributions.MANUALS = { "NEVLib.Manual_SUV", "NEVLib.Manual_Pickup" }   -- Pickup: DESIGN 9.1 revision 21, #272
+local AUTOMOTIVE_MANUAL_WEIGHT = 5
+local AUTOMOTIVE_MANUAL_LISTS = {
+    MechanicShelfBooks = true, CarSupplyLiterature = true, BookstoreAutomotive = true,
+    ToolStoreBooks = true, GasStorageMechanics = true, CarDealerDesk = true, NolansDesk = true,
+}
+local BOOKS = { BookMechanic1 = true, ["Base.BookMechanic1"] = true }
 local MAGAZINES = { MechanicMag1 = true, MechanicMag2 = true, MechanicMag3 = true,
                     ["Base.MechanicMag1"] = true, ["Base.MechanicMag2"] = true, ["Base.MechanicMag3"] = true }
 
--- Adds every manual to every list of `lists` holding a magazine; returns the number of entries added. A manual
--- already in a list is not added again.
-function Distributions.followMagazines(lists, manuals)
+-- Adds each missing manual to the applicable procedural lists and returns the number of entries added.
+function Distributions.followMechanics(lists)
     local names = {}
     for name in pairs(lists or {}) do names[#names + 1] = name end
     Util.sort(names, function(a, b) return a < b end)
     local n = 0
     for _, name in ipairs(names) do
-        local items = type(lists[name]) == "table" and lists[name].items
+        local list = lists[name]
+        local items = type(list) == "table" and list.items
         if type(items) == "table" then
-            local mag, have = 0, {}
+            local book, mag, have = nil, 0, {}
             for i = 1, #items - 1, 2 do
-                if MAGAZINES[items[i]] then mag = math.max(mag, tonumber(items[i + 1]) or 0) end
-                have[items[i]] = true
+                local item, weight = items[i], tonumber(items[i + 1])
+                if BOOKS[item] and weight then book = math.max(book or 0, weight) end
+                if MAGAZINES[item] and weight then mag = math.max(mag, weight) end
+                have[item] = true
             end
-            if mag > 0 then
-                for _, m in ipairs(manuals or Distributions.MANUALS) do
+            local weight = book or mag * Distributions.MANUAL_RATIO
+            if AUTOMOTIVE_MANUAL_LISTS[name] then
+                weight = AUTOMOTIVE_MANUAL_WEIGHT
+            -- Keep a nominal 10% from falling below the threshold due to rounding.
+            elseif weight > 0 and (1 - (1 - weight / 100) ^ list.rolls) * 100 + 1e-9 >= 10 then
+                weight = weight / 4
+            end
+            if weight > 0 then
+                for _, m in ipairs(Distributions.MANUALS) do
                     if not have[m] then
                         table.insert(items, m)
-                        table.insert(items, mag * Distributions.MANUAL_RATIO)
+                        table.insert(items, weight)
                         n = n + 1
                     end
                 end
@@ -124,7 +138,7 @@ function Distributions.followMagazines(lists, manuals)
     return n
 end
 
-Distributions.manualsAdded = Distributions.followMagazines(ProceduralDistributions and ProceduralDistributions.list)
+Distributions.manualsAdded = Distributions.followMechanics(ProceduralDistributions and ProceduralDistributions.list)
 
 -- After the game fills a container with loot: power stations get their random
 -- 0 - 50 % charge (DESIGN 6.4). Returns how many were set.
@@ -223,6 +237,58 @@ function Distributions.onDistributionMerge()
 end
 Events.OnPostDistributionMerge.Add(Util.guard("vehicleLoot", Distributions.onDistributionMerge))
 
+-- BaseVehicle sets isCreated before filling loot. Remember new vehicles from SpawnStart through SpawnEnd.
+local newManualSpawns = setmetatable({}, { __mode = "k" })
+function Distributions.vehicleManualRoll()
+    return ZombRand(100)
+end
+
+local function rollManual(vehicle)
+    local data = vehicle:getModData()
+    if data.NEVManualRolled then return false end
+    data.NEVManualRolled = true
+    return Distributions.vehicleManualRoll() < 34
+end
+
+function Distributions.onVehicleContainerFilled(vehicle, container)
+    local spawn = newManualSpawns[vehicle]
+    if spawn and not spawn.firstContainer then
+        spawn.firstContainer = container
+        spawn.won = rollManual(vehicle)
+    end
+end
+
+local function onFillVehicleManual(_, _, container)
+    if not instanceof(container, "ItemContainer") then return end
+    local part = container:getVehiclePart()
+    local vehicle = part and part:getVehicle()
+    if vehicle then Distributions.onVehicleContainerFilled(vehicle, container) end
+end
+Events.OnFillContainer.Add(Util.guardKeep("Distributions.onFillVehicleManual", onFillVehicleManual))
+
+function Distributions.onSpawnEnd(vehicle)
+    local spawn = newManualSpawns[vehicle]
+    if not spawn then return end
+    newManualSpawns[vehicle] = nil
+    if not spawn.firstContainer then spawn.won = rollManual(vehicle) end
+    if not spawn.won then return end
+
+    -- Vanilla clears containers as it goes. Add the manual only after all containers have been filled.
+    local container = spawn.firstContainer
+    if spawn.loot.part then
+        local part = vehicle:getPartById(spawn.loot.part)
+        container = part and part:getItemContainer()
+    elseif not container then
+        -- Vanilla sometimes skips ordinary loot (e.g. junkyards); use the first container in part order.
+        for i = 0, vehicle:getPartCount() - 1 do
+            container = vehicle:getPartByIndex(i):getItemContainer()
+            if container then break end
+        end
+    end
+    if container then container:AddItem(spawn.loot.item) end
+end
+Events.OnSpawnVehicleEnd.Add(Util.guardKeep("Distributions.onSpawnEnd", Distributions.onSpawnEnd))
+
 -- Old saves (#439, DESIGN 10.1b): every createPhysics (each load, a chunk coming back) runs randomizeContainers,
 -- which empties and refills every container not yet searched (`explored`) and marks it searched. With no entry it
 -- returned first, so a car of ours saved before this version can still have unsearched containers - with the entry,
@@ -232,9 +298,24 @@ Events.OnPostDistributionMerge.Add(Util.guard("vehicleLoot", Distributions.onDis
 -- same. A new car (isCreated() false) is left to vanilla. Only where the containers are filled (single player, the
 -- server): a multiplayer client asks the server for a container's items only while it is unsearched
 -- (ISInventoryPage.checkExplored), so marking its copy would hide them. Returns the number of containers marked.
+-- #553 (F4: this ran over every part, about 70, on every load of every car - 75-94 us/s entering a lot of 30): once a
+-- pass has found every container searched, the car's part count is kept in its modData (saved with it) and later
+-- loads with the same count return before the parts. A save-game part added by a later version (DESIGN 10.1b, the
+-- L6 roof rack) changes the count, so that load walks the parts again and marks it as before. Nothing else makes a
+-- searched container unsearched on a car of ours (vanilla's softReset refills it in the same call, DESIGN 10.1b).
+Distributions.MARKED_KEY = "NEVLibLootMarked"   -- vehicle modData: the part count of the last full pass
 function Distributions.onSpawnStart(vehicle)
     if isClient and isClient() then return 0 end
-    if not (vehicle and vehicle:isCreated() and Registry.isNEV(vehicle)) then return 0 end
+    local cfg = Registry.get(vehicle)
+    if not cfg then return 0 end
+    if not vehicle:isCreated() then
+        if cfg.manualLoot then newManualSpawns[vehicle] = { loot = cfg.manualLoot } end
+        return 0
+    end
+    newManualSpawns[vehicle] = nil
+    local md = vehicle:getModData()
+    local count = vehicle:getPartCount()
+    if md[Distributions.MARKED_KEY] == count then return 0 end
     local n = 0
     for i = 0, vehicle:getPartCount() - 1 do
         local part = vehicle:getPartByIndex(i)
@@ -244,6 +325,7 @@ function Distributions.onSpawnStart(vehicle)
             n = n + 1
         end
     end
+    md[Distributions.MARKED_KEY] = count
     return n
 end
 Events.OnSpawnVehicleStart.Add(Util.guardKeep("Distributions.onSpawnStart", Distributions.onSpawnStart))

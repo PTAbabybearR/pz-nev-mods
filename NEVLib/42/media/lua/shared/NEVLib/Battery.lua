@@ -112,6 +112,31 @@ function Battery.isPowered(vehicle)
     return NEVLib.State.get(vehicle).camping == true
 end
 
+-- #467: the charge a car that is neither easy-use nor a "good car" spawns with follows the vanilla "initial gas" and
+-- "chance has gas" sandbox options (core charter 4.4: the traction battery's charge goes with the fuel). Effective level
+-- = InitialGas (1 very low .. 5 very high, 6 full) + (ChanceHasGas - 2) (1 low / 2 normal / 3 high), kept to 1..5;
+-- "full" ignores the chance. Vanilla's "low chance" leaves some tanks empty; an empty traction battery is a car that
+-- cannot move, so the chance moves the whole range one level instead. Level 2 ("low", what the most used vanilla
+-- presets -- Apocalypse, Six Months Later, ... -- set) is the car's registered initialSocMin..Max (20-80 %), so those
+-- worlds spawn exactly as before (user's choice on #467); the default "normal" and above give more, level 5 is full.
+Battery.SPAWN_SOC_LEVELS = {
+    { 0.10, 0.40 },
+    false,          -- the car's own initialSocMin / initialSocMax
+    { 0.40, 0.90 },
+    { 0.60, 1.00 },
+    { 1.00, 1.00 },
+}
+function Battery.spawnSocRange(cfg)
+    local Config = NEVLib.Config
+    local gas = math.floor(tonumber(Config.vanilla("InitialGas", 3)) or 3)
+    if gas >= 6 then return 1, 1 end
+    local chance = math.floor(tonumber(Config.vanilla("ChanceHasGas", 2)) or 2)
+    local level = math.max(1, math.min(5, gas + chance - 2))
+    local r = Battery.SPAWN_SOC_LEVELS[level]
+    if r then return r[1], r[2] end
+    return cfg.initialSocMin, cfg.initialSocMax
+end
+
 -- Part "create": one of the car's powertrain's three batteries at random (DESIGN 5.1 revision 17, like the vanilla
 -- gas tanks) with a random initial charge. Made here, not by VehicleUtils.createPartInventoryItem: that picks any
 -- entry of the part's itemType list, which also names the old batteries kept for old saves (never spawned).
@@ -125,7 +150,7 @@ function Battery.create(vehicle, part)
     end
     part:setRandomCondition(item)
     part:setInventoryItem(item)
-    local lo, hi = cfg.initialSocMin, cfg.initialSocMax
+    local lo, hi = Battery.spawnSocRange(cfg)   -- #467
     local soc = lo
     -- #422: the vanilla "easy use" sandbox option spawns cars with a full battery (Vehicles.Create.Battery)
     if SandboxVars and SandboxVars.VehicleEasyUse then

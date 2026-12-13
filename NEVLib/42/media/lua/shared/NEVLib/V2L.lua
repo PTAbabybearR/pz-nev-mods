@@ -426,10 +426,14 @@ function V2L.payBack(vehicle, gen, soc, capKWh, cutoff, rexSupplying, owedL)
     local tankL = 0
     if rest > V2L.PAID_EPS and rexSupplying then
         local cfg = Registry.get(vehicle)
-        local perL = cfg and tonumber(cfg.rexFuelKWhPerL) or 0
+        -- #467: at the vanilla gas consumption multiplier (Powertrain.fuelKWhPerL); nil = free fuel: paid, nothing burnt
+        local perL = 0
+        if cfg then perL = NEVLib.Powertrain.fuelKWhPerL(cfg) end
         local gas = vehicle:getPartById("GasTank")
         local have = (gas and gas:getInventoryItem()) and gas:getContainerContentAmount() or 0
-        if perL > 0 and have > 0 then
+        if perL == nil then
+            if have > 0 then rest = 0 end   -- like Powertrain.simulate: free, but only with fuel in the tank
+        elseif perL > 0 and have > 0 then
             tankL = math.min(rest / perL, have)
             gas:setContainerContentAmount(have - tankL, false, true)
             vehicle:transmitPartModData(gas)

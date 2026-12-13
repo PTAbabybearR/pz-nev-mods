@@ -30,7 +30,9 @@ Armor.SWEEP_MS = 250              -- real ms between checks of the known armoure
 --   { part = "NEVArmorWindowFrontLeft", protects = { "WindowFrontLeft" }, window = "WindowFrontLeft" }
 -- `window`: the protected window cannot be removed while this armour is on (the car script's requireUninstalled). It
 -- can be rolled down (#317, user 10-19; Q2's lock is gone): while it is down this armour stands aside - its models
--- are hidden (Armor.applyModels) and it guards nothing (Armor.check), so vanilla's isPassengerExposed applies.
+-- are hidden (Armor.applyModels) and it guards nothing (Armor.check).
+-- `meshWindow` (optional boolean, requires `window`): the mesh stays in place when the glass rolls down (#533).
+-- Fitted armour stays visible, still guards while it has condition left, and leaves the window open on install.
 -- `name` (optional): translation key of this car's name for the part, when the shared IGUI_VehiclePart<part> name does
 -- not fit it (the pickup's door plates use the part ids of the SUV's window grilles; #273, user 10-19). Used by the
 -- mechanics window (client/NEVLib/Mechanics.lua).
@@ -57,6 +59,14 @@ function Armor.validate(decl, hasPart)
             local listed = false
             for _, p in ipairs(a.protects or {}) do if p == a.window then listed = true end end
             if not listed then problems[#problems + 1] = where .. " window " .. tostring(a.window) .. " not protected" end
+        end
+        if a.meshWindow ~= nil then
+            if type(a.meshWindow) ~= "boolean" then
+                problems[#problems + 1] = where .. " meshWindow must be boolean"
+            end
+            if type(a.window) ~= "string" then
+                problems[#problems + 1] = where .. " meshWindow requires window"
+            end
         end
         if hasPart then
             if a.part and not hasPart(a.part) then problems[#problems + 1] = where .. " no part " .. a.part end
@@ -158,13 +168,17 @@ local function installed(vehicle, id)
     return nil
 end
 
--- Whether the window of an armour declaration entry (`window = <its id>`) is rolled down (#317): the armour then
--- stands aside. Entries without a window (bull bars, tire guards) and windows that do not open never are.
+-- Whether the glass of an armour declaration entry is rolled down.
 function Armor.windowDown(vehicle, a)
     if not a.window then return false end
     local w = vehicle:getPartById(a.window)
     local win = w and w:getWindow()
     return win ~= nil and win:isOpen() == true
+end
+
+-- Grilles move aside for rolled-down glass (#317). The door plate mesh stays in place (#533).
+local function windowArmourAside(vehicle, a)
+    return a.meshWindow ~= true and Armor.windowDown(vehicle, a)
 end
 
 -- Part id -> translation key of this car's own name for it (declaration `name`), or nil: the shared name applies.
@@ -227,8 +241,8 @@ function Armor.track(vehicle)
 end
 
 -- One check of one car (PARTS-DESIGN 6.3). Every protected part keeps a snapshot of the condition it should
--- have: unarmoured it follows the part; armoured (the first declared armour with condition left whose window, if it
--- has one, is not rolled down - #317), a loss is put
+-- have: unarmoured it follows the part; armoured (the first declared armour with condition left that has not
+-- moved aside for an open window), a loss is put
 -- back in full, a smashed window (`window` entries: the condition hit 0 and the item went, VehicleWindow.damage)
 -- gets a new item at its old condition, and a gain (repaired) moves the snapshot up. Other parts that lost
 -- their item (a headlight hit to 0, a hood taken off) are not put back: the snapshot is cleared and restarts
@@ -254,7 +268,7 @@ function Armor.check(vehicle)
             local guard, entry = nil, nil
             for _, a in ipairs(list) do
                 local ap = installed(vehicle, a.part)
-                if ap and ap:getCondition() > 0 and not Armor.windowDown(vehicle, a) then guard, entry = ap, a; break end
+                if ap and ap:getCondition() > 0 and not windowArmourAside(vehicle, a) then guard, entry = ap, a; break end
             end
             local lost = 0
             if guard == nil or snap == nil then
@@ -364,12 +378,22 @@ end
 local fromSave = setmetatable({}, { __mode = "k" })   -- vehicle -> true while a car read from a save is created
 Armor.fromSave = fromSave   -- tests
 
+-- #553: cars whose armour part inits of this createPhysics have already looked for fitted armour (Armor.init below);
+-- cleared at Start and End, so the next load - or an init outside one (VehiclePart.repair) - looks again.
+local initLooked = setmetatable({}, { __mode = "k" })
+
 function Armor.onSpawnStart(vehicle)
-    if vehicle then fromSave[vehicle] = vehicle:isCreated() or nil end
+    if vehicle then
+        fromSave[vehicle] = vehicle:isCreated() or nil
+        initLooked[vehicle] = nil
+    end
 end
 
 function Armor.onSpawnEnd(vehicle)
-    if vehicle then fromSave[vehicle] = nil end
+    if vehicle then
+        fromSave[vehicle] = nil
+        initLooked[vehicle] = nil
+    end
 end
 
 -- Spawn with the car at the model pack's chance (Registry key `armorSpawn` = { [part id] = 0..1 },
@@ -420,8 +444,8 @@ end
 
 -- Window armour (#317): the parts of the declaration entries with a `window` (the L6's grilles and windshield
 -- armour, the Cybertruck's door plates - any car, from its declaration). Their model over the window is bound to the
--- door, not the glass, so a rolled-down window would leave it standing over the gap: the WINDOW_MODEL shows while the
--- part is installed and the window is up. Other models of the part stay as vanilla shows them (with the item): the
+-- door, not the glass. The WINDOW_MODEL shows while fitted, except when a rolled-down window moves the armour aside.
+-- Other models of the part stay as vanilla shows them (with the item): the
 -- L6 rear grilles' "Quarter" piece sits on the body over the fixed quarter glass, which never rolls down. Vanilla
 -- shows every model again on each VehiclePart.setInventoryItem (load, multiplayer item sync), so the client
 -- re-applies whenever this changes (client/NEVLib/ArmorModels.lua).
@@ -443,7 +467,7 @@ local function windowArmour(vehicle)
 end
 
 local function windowArmourShown(vehicle, a)
-    return installed(vehicle, a.part) ~= nil and not Armor.windowDown(vehicle, a)
+    return installed(vehicle, a.part) ~= nil and not windowArmourAside(vehicle, a)
 end
 
 -- One string for what the car's bull bars and window armour should show (the client re-applies only when it changes).
@@ -481,19 +505,26 @@ function Armor.applyModels(vehicle)
     end
 end
 
+-- The part init of every armour part (13 a car) runs at each load (VehicleParts.initParts). #553 (F4): each one used
+-- to look over every declared piece for one fitted (Armor.track: about 26 Java calls), 13 times for a car without
+-- armour. The first init of a load looks (every declared piece, the Cybertruck's tonneau cover too, which has no init
+-- of its own); the later ones of the same load only when their own part has an item - nothing is installed between
+-- the inits of one initParts, so the answer is the same. An init outside a load (a repair) looks again.
 function Armor.init(vehicle, part)
-    Armor.track(vehicle)
+    if not tracked[vehicle] and (not initLooked[vehicle] or (part and part:getInventoryItem())) then
+        initLooked[vehicle] = true
+        Armor.track(vehicle)
+    end
     if NEVLib.Parts then NEVLib.Parts.track(vehicle) end   -- the loaded NEVs of the part-update kick (#253)
 end
 
--- Installed: track the car, and roll the guarded window up (an open window would leave the seat exposed,
--- AttackVehicleState.isPassengerExposed; the player may roll it down again afterwards, #317).
+-- Installed: track the car, and roll the guarded window up for grilles that move aside (#317).
 function Armor.installComplete(vehicle, part)
     local base = Vehicles and Vehicles.InstallComplete and Vehicles.InstallComplete.Default
     if base then base(vehicle, part) end   -- vanilla: the damage overlay
     Armor.track(vehicle)
     for _, a in ipairs(Armor.declOf(vehicle) or {}) do
-        if a.part == part:getId() and a.window then
+        if a.part == part:getId() and a.window and a.meshWindow ~= true then
             local w = vehicle:getPartById(a.window)
             local win = w and w:getWindow()
             if win and win:isOpen() then

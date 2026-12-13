@@ -161,7 +161,7 @@ function Parts.updateBattery(vehicle, part, elapsedMinutes)
         fuel, gas = fuelOf(vehicle)
         rex = { mode = st.mode, holdSoc = st.holdSoc, speed = speed,
                 wasOn = st.rexOn == true, fuelL = fuel, kw = Powertrain.rexOutputKW(cfg, st.mode),
-                fuelKWhPerL = cfg.rexFuelKWhPerL, healthy = rexHealthy(vehicle),
+                fuelKWhPerL = Powertrain.fuelKWhPerL(cfg), healthy = rexHealthy(vehicle),
                 allowed = running or camping or st.parkedRex == true or v2lOn,
                 floor = v2lOn and V2L.rexFloor(V2L.cutoff()) or nil }
     end

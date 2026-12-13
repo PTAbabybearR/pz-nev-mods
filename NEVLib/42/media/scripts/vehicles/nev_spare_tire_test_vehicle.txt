@@ -1,0 +1,40 @@
+module Base
+{
+    /* Debug fixture for #544. Has no spawn-zone entry or default NEV registration. */
+    vehicle NEVLibSpareTireTest
+    {
+        template! = SUV,
+        template = PassengerSeat4,
+        model
+        {
+            file = Vehicles_SUV,
+            scale = 1.82,
+            offset = 0.0 0.3022 0.0,
+        }
+        passenger FrontLeft
+        {
+            position inside
+            {
+                offset = 0.1758 -0.0989 0.1209,
+                rotate = 0.0 0.0 0.0,
+            }
+            position outside
+            {
+                offset = 0.6429 -0.467 0.2143,
+                rotate = 0.0 0.0 0.0,
+                area = SeatFrontLeft,
+            }
+        }
+        area SeatFrontLeft
+        {
+            xywh = 0.7088 0.1209 0.4725 0.4725,
+        }
+        template = NEVSpareTire,
+        part NEVSpareTire
+        {
+            area = TruckBed,
+            mechanicArea = Rear,
+            itemType = Base.OldTire;Base.NormalTire;Base.ModernTire,
+        }
+    }
+}

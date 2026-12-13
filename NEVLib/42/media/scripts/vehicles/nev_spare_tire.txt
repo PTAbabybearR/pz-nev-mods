@@ -1,0 +1,66 @@
+module Base
+{
+    /* M044. Set the part's area, mechanicArea and itemType in the vehicle script.
+       Copy the road tires' item list and specificItem setting.
+       In Register.lua, declare spareTire = { part = "NEVSpareTire", side = "Rear",
+       damageParts = { "TrunkDoor", "TruckBed" } }, using the model's body parts
+       that vanilla damages on the selected side. */
+    template vehicle NEVSpareTire
+    {
+        part NEVSpareTire
+        {
+            category = tire,
+            durability = 2,
+            table install
+            {
+                items
+                {
+                    1
+                    {
+                        type = Base.Jack,
+                        count = 1,
+                        keep = true,
+                    }
+                    2
+                    {
+                        tags = base:lugwrench,
+                        count = 1,
+                        keep = true,
+                        equip = primary,
+                    }
+                }
+                time = 400,
+                skills = Mechanics:1,
+                test = Vehicles.InstallTest.Default,
+                complete = NEVLib.SpareTire.installed,
+            }
+            table uninstall
+            {
+                items
+                {
+                    1
+                    {
+                        type = Base.Jack,
+                        count = 1,
+                        keep = true,
+                    }
+                    2
+                    {
+                        tags = base:lugwrench,
+                        count = 1,
+                        keep = true,
+                        equip = primary,
+                    }
+                }
+                time = 400,
+                skills = Mechanics:1,
+                test = Vehicles.UninstallTest.Default,
+                complete = NEVLib.SpareTire.uninstalled,
+            }
+            lua
+            {
+                create = NEVLib.SpareTire.create,
+            }
+        }
+    }
+}

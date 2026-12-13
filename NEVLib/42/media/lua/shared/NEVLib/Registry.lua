@@ -83,10 +83,14 @@ Registry.DEFAULTS = {
     -- one of several models per car on some parts, picked when the car is spawned (NEVLib/ModelVariants, #452):
     -- { { name = id, parts = { part id, ... }, models = { [model id] = weight }, legacy = model id } }
     modelVariants = false,
+    -- M044: one independent tire part, { part = id, side = "Front" | "Rear" | "Left" | "Right" }.
+    spareTire = false,
     -- the vanilla vehicle loot class whose tables the car's containers are filled from when it is first spawned
     -- (NEVLib/Distributions, #439, DESIGN 10.1b): a key of vanilla's VehicleDistributions[1] ("SUV", "PickUpTruck",
     -- ...). A string here; whether vanilla has the class is known only once the loot tables are loaded (checked there)
     vehicleLoot = "CarNormal",
+    -- Optional manual for a newly spawned car (#550): { item = full type, part = container part id }.
+    manualLoot = false,
     -- skins (paint part of the texture name) in the rare tier (NEVLib/Paint, #228, DESIGN 10.1a): together
     -- Paint.RARE_SHARE of the spawns; false = vanilla's even pick
     rarePaints = false,
@@ -167,6 +171,23 @@ end
 Registry.REQUIRED = { "powertrain", "massKg" }
 Registry.POWERTRAINS = { BEV = true, EREV = true }
 Registry.PORT_SIDES = { FrontLeft = true, FrontRight = true, RearLeft = true, RearRight = true }
+local spareTireSides = { Front = true, Rear = true, Left = true, Right = true }
+
+local function validSpareTire(spare)
+    if type(spare) ~= "table" or type(spare.part) ~= "string" or spare.part == ""
+            or type(spare.side) ~= "string" or not spareTireSides[spare.side]
+            or type(spare.damageParts) ~= "table" then return false end
+    local count = #spare.damageParts
+    for i, id in pairs(spare.damageParts) do
+        if type(i) ~= "number" or i < 1 or i > count or i ~= math.floor(i)
+                or type(id) ~= "string" or id == "" or id == spare.part then return false end
+    end
+    for i = 1, count do
+        if not spare.damageParts[i] then return false end
+    end
+    return count > 0
+end
+
 Registry.EXTRA_KEYS = { energyScale = true, seatUIScaleX = true, chargePortSide = true, gasTankL = true } -- defaults that are nil
 -- gasTankL (#393 round 2, DESIGN revision 56): an EREV's tank is a vanilla tank; the litres it holds on this car, by the
 -- size in the item's name (Base.<Small|Normal|Big>GasTank<n>). The library rewrites the fitted item's maxCapacity
@@ -232,6 +253,11 @@ function Registry.validate(full)
     if type(full.vehicleLoot) ~= "string" or full.vehicleLoot == "" then
         problems[#problems + 1] = "vehicleLoot " .. tostring(full.vehicleLoot) .. " (a vanilla vehicle loot class name)"
     end
+    local manual = full.manualLoot
+    if manual ~= false and (type(manual) ~= "table" or type(manual.item) ~= "string" or manual.item == ""
+        or (manual.part ~= nil and (type(manual.part) ~= "string" or manual.part == ""))) then
+        problems[#problems + 1] = "manualLoot (item full type and optional container part id)"
+    end
     for _, s in ipairs(Registry.validateSpawnOption(full.spawnOption)) do problems[#problems + 1] = s end
     if NEVLib.Spawns then
         for _, s in ipairs(NEVLib.Spawns.validate(full.spawn)) do problems[#problems + 1] = s end
@@ -281,6 +307,12 @@ function Registry.register(scriptName, cfg)
         full[k] = full[k] * full.energyScale
     end
     full.scriptName = scriptName
+    local spare = full.spareTire
+    if spare ~= false and not validSpareTire(spare) then
+        Util.log("WARN", { where = "Registry.register", model = scriptName,
+            problem = "spareTire requires part, side (Front/Rear/Left/Right) and damageParts (body part ids)" })
+        full.spareTire = false
+    end
     local problems = Registry.validate(full)
     if #problems > 0 then
         Util.log("ERROR", { where = "Registry.register", model = scriptName, problems = table.concat(problems, "; ") })

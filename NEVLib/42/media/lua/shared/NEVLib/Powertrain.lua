@@ -172,10 +172,31 @@ function Powertrain.rexNoisePercent(mode)
     return Config.get("RexNoiseHybrid")
 end
 
+-- #467: the vanilla "engine loudness to zombies" sandbox multiplier (SandboxVars.ZombieAttractionMultiplier, 0-100,
+-- default 1; vanilla multiplies the engine's loudness by it) scales the range extender's noise too (core charter 4.4).
+-- 0 = silent, like the vanilla engine. Capped at REX_MAX_RADIUS: at the multiplier's top (100) the radius would be
+-- 6000 tiles and addSound would sweep every loaded zombie each update; 300 is already past the loaded area.
+Powertrain.REX_MAX_RADIUS = 300
 function Powertrain.rexNoiseRadius(mode)
     local pct = Powertrain.rexNoisePercent(mode) or 0
     if pct <= 0 then return 0 end
-    return math.floor(Powertrain.REX_BASE_RADIUS * pct / 100 + 0.5)
+    local mult = tonumber(Config.vanilla("ZombieAttractionMultiplier", 1)) or 1
+    if mult <= 0 then return 0 end
+    return math.min(Powertrain.REX_MAX_RADIUS, math.floor(Powertrain.REX_BASE_RADIUS * pct / 100 * mult + 0.5))
+end
+
+-- #467: electricity per litre the range extender gets out of the tank: the library's one price E (cfg.rexFuelKWhPerL)
+-- divided by the vanilla "gas consumption" sandbox multiplier (SandboxVars.CarGasConsumption, 0-100, default 1), so
+-- the range extender burns fuel like a vanilla engine on that server (core charter 4.4; electricity itself follows our
+-- own consumption option, not this one). nil = fuel is free (multiplier 0, vanilla allows it): nothing is burnt.
+-- Used by every path that burns the car's tank for electricity: driving / parked top-up (Parts), the range estimate
+-- (rangeKm) and vehicle-to-load (V2L.payBack).
+function Powertrain.fuelKWhPerL(cfg)
+    local e = cfg and tonumber(cfg.rexFuelKWhPerL) or 0
+    if e <= 0 then return 0 end
+    local mult = tonumber(Config.vanilla("CarGasConsumption", 1)) or 1
+    if mult <= 0 then return nil end
+    return e / mult
 end
 
 function Powertrain.rexOutputKW(cfg, mode)
@@ -199,6 +220,7 @@ end
 --   chargeKWhMax,   -- nil = unlimited; else the most the charger can deliver
 --                   -- (a generator's fuel left, DESIGN 6.3)
 --   rex = nil | { mode, holdSoc, speed, wasOn, fuelL, kw, fuelKWhPerL, healthy, allowed, floor }
+--                 (fuelKWhPerL: Powertrain.fuelKWhPerL, nil = free fuel)
 --                 (floor: Powertrain.rexDecide, while powering the area)
 -- }
 -- returns { soc, rexOn, fuelUsedL, rexMinutes, campingExit, depleted, full,
@@ -229,7 +251,7 @@ function Powertrain.simulate(p)
         end
         if rexOn then
             local kw = rex.kw
-            local need = kw * dt / 60 / rex.fuelKWhPerL
+            local need = rex.fuelKWhPerL and kw * dt / 60 / rex.fuelKWhPerL or 0 -- nil: free fuel (#467)
             if need > fuel then
                 kw = kw * fuel / need
                 need = fuel
@@ -301,15 +323,20 @@ function Powertrain.updateKwhPerKm(prev, kwh, km, cfg)
 end
 
 -- km left on electricity, plus on fuel through the range extender.
+-- Returns ev, total, fuelUnlimited. #467: fuel km at the vanilla gas consumption multiplier; at multiplier 0 the
+-- range extender burns nothing, so with fuel in the tank the fuel does not limit the range: fuelUnlimited = true and
+-- total = ev (callers show "no limit" instead of a number). An empty tank is battery range only, as always.
 function Powertrain.rangeKm(cfg, soc, capKWh, kwhPerKm, fuelL)
     local per = kwhPerKm or Powertrain.defaultKwhPerKm(cfg)
-    if per <= 0 then return 0, 0 end
+    if per <= 0 then return 0, 0, false end
     local ev = soc * capKWh / per
     local fuelKm = 0
     if cfg.powertrain == "EREV" and fuelL and fuelL > 0 then
-        fuelKm = fuelL * cfg.rexFuelKWhPerL / per
+        local perL = Powertrain.fuelKWhPerL(cfg)
+        if not perL then return ev, ev, true end
+        fuelKm = fuelL * perL / per
     end
-    return ev, ev + fuelKm
+    return ev, ev + fuelKm, false
 end
 
 return Powertrain
