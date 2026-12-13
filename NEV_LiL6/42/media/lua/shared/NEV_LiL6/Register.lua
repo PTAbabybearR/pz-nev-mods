@@ -89,4 +89,5 @@ NEVLib.Registry.register("Base.NEV_LiL6", {
     -- some new cars get one of the class's 11 themed (Specific) tables instead. Fridge, rear middle seat and roof
     -- rack: the library's (empty / copied), not set here
     vehicleLoot = "SUV",
+    manualLoot = { item = "NEVLib.Manual_SUV", part = "GloveBox" },
 })
