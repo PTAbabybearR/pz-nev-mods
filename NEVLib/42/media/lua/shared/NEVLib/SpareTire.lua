@@ -65,6 +65,27 @@ function SpareTire.checkDamage(vehicle)
     entry.fitted = fitted
 end
 
+local damageTick = Util.guardKeep("SpareTire.damage", function()
+    for vehicle in pairs(tracked) do
+        if vehicle:isRemovedFromWorld() then
+            tracked[vehicle] = nil
+        else
+            SpareTire.checkDamage(vehicle)
+        end
+    end
+end)
+local ticking = false
+
+-- Only the authoritative side (server or single player) ever tracks a vehicle, so register
+-- the per-tick check on the first tracked vehicle; MP clients never pay for an idle tick.
+local function track(vehicle, entry)
+    tracked[vehicle] = entry
+    if not ticking then
+        ticking = true
+        Events.OnTick.Add(damageTick)
+    end
+end
+
 local function provision(vehicle, part)
     -- Vehicles.Create.Tire calls this same helper before inflating the road tire.
     -- It picks the item tier and rolls its condition using the original zone and sandbox rules.
@@ -128,18 +149,9 @@ Events.OnSpawnVehicleEnd.Add(Util.guardKeep("SpareTire.validatePart", function(v
             end
             if fitted then data[PROVISIONED] = true end
         end
-        tracked[vehicle] = { part = part, fitted = fitted, sources = sources }
+        track(vehicle, { part = part, fitted = fitted, sources = sources })
     end
 end))
 
-Events.OnTick.Add(Util.guardKeep("SpareTire.damage", function()
-    for vehicle in pairs(tracked) do
-        if vehicle:isRemovedFromWorld() then
-            tracked[vehicle] = nil
-        else
-            SpareTire.checkDamage(vehicle)
-        end
-    end
-end))
 
 return SpareTire
