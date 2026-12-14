@@ -126,13 +126,22 @@ module Base
     model NEV_Cybertruck_SeatFL
     {
         mesh = vehicles/NEV_Cybertruck|CT_seat_fl,
-        shader = vehicle_norandom_multiuv_noreflect,
+        texture = Vehicles/nev_cybertruck_interior,
+        shader = vehiclewheel,
         scale = 0.000494505495,
     }
     model NEV_Cybertruck_SeatFR
     {
         mesh = vehicles/NEV_Cybertruck|CT_seat_fr,
-        shader = vehicle_norandom_multiuv_noreflect,
+        texture = Vehicles/nev_cybertruck_interior,
+        shader = vehiclewheel,
+        scale = 0.000494505495,
+    }
+    model NEV_Cybertruck_Interior
+    {
+        mesh = vehicles/NEV_Cybertruck|CT_interior,
+        texture = Vehicles/nev_cybertruck_interior,
+        shader = vehiclewheel,
         scale = 0.000494505495,
     }
     model NEV_Cybertruck_WheelL

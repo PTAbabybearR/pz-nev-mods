@@ -28,6 +28,14 @@ local function add(part, img, x, y, x2, y2)
     entry.vehicles[PREFIX] = { x = x, y = y, x2 = x2, y2 = y2 }
 end
 
+-- #419: a part of this car that vanilla's global PartList has an entry for is drawn for every car
+-- (ISVehicleMechanics:919-944), with the global image unless the car's own PartList has an entry;
+-- the parts this car does not draw get one that draws nothing (DESIGN 13.5-21). Only parts whose
+-- global entry has no hit rect of its own (no click spot either); the list shows their condition.
+local function hide(part)
+    car.PartList[part] = { multipleImg = true, img = {} }
+end
+
 add("Battery", "battery", 30, 19, 69, 53)
 add("BrakeFrontLeft", "brake_front_left", 22, 152, 54, 181)
 add("BrakeFrontRight", "brake_front_right", 233, 152, 265, 181)
@@ -46,10 +54,10 @@ add("NEVArmorWindowFrontRight", "armor_window_front_right", 210, 224, 220, 282)
 add("NEVArmorWindowRearLeft", "armor_window_rear_left", 62, 291, 72, 346)
 add("NEVArmorWindowRearRight", "armor_window_rear_right", 210, 291, 220, 346)
 add("NEVArmorWindshield", "armor_windshield", 78, 146, 204, 270)
-add("NEVArmorWindshieldRear", "armor_windshield_rear", 88, 261, 194, 349)
+add("NEVArmorWindshieldRear", "armor_windshield_rear", 88, 265, 194, 349)
 add("NEVBullbarFront", "bullbar_front", 90, 108, 193, 117)
 add("NEVBullbarRear", "bullbar_rear", 90, 483, 193, 492)
-add("NEVRoofRack", "roofrack", 94, 263, 189, 366)
+add("NEVRoofRack", "roofrack", 94, 270, 189, 366)
 add("SuspensionFrontLeft", "suspension_front_left", 29, 110, 44, 139)
 add("SuspensionFrontRight", "suspension_front_right", 240, 110, 255, 139)
 add("SuspensionRearLeft", "suspension_rear_left", 29, 345, 44, 374)
@@ -64,4 +72,5 @@ add("WindowFrontRight", "window_front_right", 196, 224, 206, 282)
 add("WindowRearLeft", "window_rear_left", 76, 291, 86, 346)
 add("WindowRearRight", "window_rear_right", 196, 291, 206, 346)
 add("Windshield", "window_windshield", 88, 155, 195, 263)
-add("WindshieldRear", "window_rear_windshield", 97, 270, 186, 342)
+add("WindshieldRear", "window_rear_windshield", 97, 274, 186, 342)
+hide("TruckBed")

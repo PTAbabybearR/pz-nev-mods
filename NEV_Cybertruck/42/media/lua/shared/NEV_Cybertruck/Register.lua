@@ -50,19 +50,19 @@ NEVLib.Registry.register("Base.NEV_Cybertruck", {
     rarePaints = { "stealth_black", "dark_grey", "abyss_blue", "forest_green", "tactical_green", "crimson_red",
                    "copper_tint", "rose_gold" },
     -- armour add-ons (DESIGN 9.1 revision 21, #273; docs/design/parts/pickup-armor-design.md 4 / 5): the pickup class items
-    -- (NEVLib.Pickup_*, normal / Fine), one layer. What a hit costs is the library's rule (NEVLib.Armor.cost). `window`: that
-    -- window is locked shut while the plate is on and is put back when a hit smashes it. The rear bull bar has no GasTank to
+    -- (NEVLib.Pickup_*, normal / Fine), one layer. What a hit costs is the library's rule (NEVLib.Armor.cost). Door plates
+    -- keep their mesh over the window when the glass rolls down (#533). The rear bull bar has no GasTank to
     -- guard (BEV). Tire guards: the tire's condition is put back, the guard pays (design 5.3). `name`: the door plates
     -- reuse the SUV grilles' part ids, so the mechanics window and the window notice take this car's name (user 10-19)
     armor = {
         { part = "NEVArmorWindowFrontLeft", protects = { "WindowFrontLeft" }, window = "WindowFrontLeft",
-          name = "IGUI_NEV_PartDoorArmorFrontLeft" },
+          meshWindow = true, name = "IGUI_NEV_PartDoorArmorFrontLeft" },
         { part = "NEVArmorWindowFrontRight", protects = { "WindowFrontRight" }, window = "WindowFrontRight",
-          name = "IGUI_NEV_PartDoorArmorFrontRight" },
+          meshWindow = true, name = "IGUI_NEV_PartDoorArmorFrontRight" },
         { part = "NEVArmorWindowRearLeft", protects = { "WindowRearLeft" }, window = "WindowRearLeft",
-          name = "IGUI_NEV_PartDoorArmorRearLeft" },
+          meshWindow = true, name = "IGUI_NEV_PartDoorArmorRearLeft" },
         { part = "NEVArmorWindowRearRight", protects = { "WindowRearRight" }, window = "WindowRearRight",
-          name = "IGUI_NEV_PartDoorArmorRearRight" },
+          meshWindow = true, name = "IGUI_NEV_PartDoorArmorRearRight" },
         { part = "NEVArmorWindshield", protects = { "Windshield" }, window = "Windshield" },
         { part = "NEVArmorWindshieldRear", protects = { "WindshieldRear" }, window = "WindshieldRear" },
         { part = "NEVBullbarFront", protects = { "EngineDoor", "Engine", "HeadlightLeft", "HeadlightRight" } },
@@ -77,4 +77,9 @@ NEVLib.Registry.register("Base.NEV_Cybertruck", {
     -- spawning (DESIGN 10.1): the library's base share in every ordinary-car zone, more in good / medium like the
     -- L6 (v1.0.1, user 2026-10-21: "照抄 L6 的 8% / 4%")
     spawn = { good = 0.08, medium = 0.04 },
+    -- loot in the containers of a newly spawned car (#462, M045, DESIGN 10.1b): vanilla's pickup class (Normal =
+    -- NormalHeavy: the bed rolls TrunkHeavy once, now and then a NormalTire2 spare, which this car takes; about 8 % one
+    -- of its 14 themed rooms). The front trunk NEVFrunk gets the trunk clutter only, added by the library (#439)
+    vehicleLoot = "PickUpTruck",
+    manualLoot = { item = "NEVLib.Manual_Pickup", part = "GloveBox" },
 })

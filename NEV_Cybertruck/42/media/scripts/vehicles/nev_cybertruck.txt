@@ -576,6 +576,10 @@ module Base
            car's mechanicType 2 makes it Base.GloveBox2 (specificItem not set), as before. */
         part GloveBox
         {
+            model Interior
+            {
+                file = NEV_Cybertruck_Interior,
+            }
             mechanicArea = Interior,
             area = SeatFrontRight,
             itemType = Base.GloveBox,
@@ -863,14 +867,15 @@ module Base
         /* BEGIN armour add-ons (#273; DESIGN 9.1 revision 21, docs/design/parts/pickup-armor-design.md 4 / 5): the library's
            pickup class items (NEVLib.Pickup_*, normal;Fine - the normal grade first, NEVLib.Armor.createNormal; the roof rack has
            one grade). Car models nev_cybertruck_options_models.txt (docs/vehicles/cybertruck/art/armor-record-c4.md).
-           Install order (pickup-armor-design 4.2 / 4.3 / 5.3): a door plate needs its door and window and locks both; a bull bar
-           needs the frunk lid / tailgate its upper block hangs on and locks it (user 10-18, "按照你的推荐做"); a tire guard needs
-           its tire and locks it. requireUninstalled names ONE part (vanilla Vehicles.UninstallTest.Default: getPartById of the whole
+           A door plate needs its door and window and locks both; a tire guard needs its tire and locks it.
+           A bull bar needs its frunk lid or tailgate installed when fitted. Neither bar locks its lid: the frunk lid
+           (#530) and the tailgate (#531) come off with the bar on (Cybertruck charter 6).
+           requireUninstalled names ONE part (vanilla Vehicles.UninstallTest.Default: getPartById of the whole
            value), and a part block here would replace the template's: so the door keeps the vanilla template's lock (window first)
            and the window is locked by the plate - with a plate on, neither comes off.
-           A bull bar is one part with two models: Default = the upper block on the hood / tailgate bone (parent = EngineDoor /
-           TrunkDoor: drawn by that door's animation player), Lower = the fixed lower block (static). No Cat model (no cat-ear
-           easter egg for the pickup class, design 4.3); NEVLib.Armor.applyModels shows Default and leaves Lower to the engine.
+           Each bull bar is one part with two models. At the front, Default is fixed to the body and DefaultTrunk swings with
+           EngineDoor. At the rear, Default is fixed and DefaultTrunk swings with TrunkDoor (as the L6 rear bar).
+           NEVLib.Armor.applyModels hides DefaultTrunk when the lid or tailgate is removed. The pickup class has no Cat model (pickup-armor-design 4.3).
            After the template and wildcard lines, so the locks merge last. */
         part NEVArmorWindowFrontLeft
         {
@@ -1210,11 +1215,11 @@ module Base
         {
             model Default
             {
-                file = NEV_Cybertruck_OptBullbarFront,
-            }
-            model Lower
-            {
                 file = NEV_Cybertruck_OptBullbarFrontLower,
+            }
+            model DefaultTrunk
+            {
+                file = NEV_Cybertruck_OptBullbarFront,
             }
             parent = EngineDoor,
             area = Engine,
@@ -1270,11 +1275,11 @@ module Base
         {
             model Default
             {
-                file = NEV_Cybertruck_OptBullbarRear,
-            }
-            model Lower
-            {
                 file = NEV_Cybertruck_OptBullbarRearLower,
+            }
+            model DefaultTrunk
+            {
+                file = NEV_Cybertruck_OptBullbarRear,
             }
             parent = TrunkDoor,
             area = TruckBed,
@@ -1652,20 +1657,6 @@ module Base
                 requireUninstalled = NEVArmorWindshieldRear,
             }
         }
-        part EngineDoor
-        {
-            table uninstall
-            {
-                requireUninstalled = NEVBullbarFront,
-            }
-        }
-        part TrunkDoor
-        {
-            table uninstall
-            {
-                requireUninstalled = NEVBullbarRear,
-            }
-        }
         part TireFrontLeft
         {
             table uninstall
@@ -1746,7 +1737,7 @@ module Base
             }
             position inside
             {
-                offset = 0.1879 -0.0148 0.456,
+                offset = 0.1879 -0.0632 0.3838,
                 rotate = 0.0 0.0 0.0,
             }
             position outside
@@ -1767,7 +1758,7 @@ module Base
             }
             position inside
             {
-                offset = -0.1879 -0.0148 0.456,
+                offset = -0.1879 -0.0632 0.3838,
                 rotate = 0.0 0.0 0.0,
             }
             position outside
@@ -1788,7 +1779,7 @@ module Base
             }
             position inside
             {
-                offset = 0.2398 0.0169 -0.0187,
+                offset = 0.2398 -0.0445 -0.1591,
                 rotate = 0.0 0.0 0.0,
             }
             position outside
@@ -1809,7 +1800,7 @@ module Base
             }
             position inside
             {
-                offset = -0.2398 0.0169 -0.0187,
+                offset = -0.2398 -0.0445 -0.1591,
                 rotate = 0.0 0.0 0.0,
             }
             position outside
@@ -1827,7 +1818,7 @@ module Base
             area = SeatRearLeft,
             position inside
             {
-                offset = 0.0 0.0169 -0.0187,
+                offset = 0.0 -0.0445 -0.1591,
                 rotate = 0.0 0.0 0.0,
             }
             position outside
