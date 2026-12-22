@@ -46,7 +46,7 @@ add("DoorFrontRight", "door_front_right", 204, 209, 214, 282)
 add("DoorRearLeft", "door_rear_left", 68, 281, 78, 347)
 add("DoorRearRight", "door_rear_right", 204, 281, 214, 347)
 add("Engine", "engine", 96, 21, 137, 52)
-add("EngineDoor", "hood", 80, 118, 203, 146)
+add("EngineDoor", "hood", 80, 118, 203, 128)
 add("HeadlightLeft", "headlight_left", 68, 117, 78, 128)
 add("HeadlightRight", "headlight_right", 204, 117, 214, 128)
 add("NEVArmorWindowFrontLeft", "armor_window_front_left", 62, 224, 72, 282)
@@ -57,7 +57,12 @@ add("NEVArmorWindshield", "armor_windshield", 78, 146, 204, 270)
 add("NEVArmorWindshieldRear", "armor_windshield_rear", 88, 265, 194, 349)
 add("NEVBullbarFront", "bullbar_front", 90, 108, 193, 117)
 add("NEVBullbarRear", "bullbar_rear", 90, 483, 193, 492)
+add("NEVFrunk", "frunk", 87, 128, 195, 146)
 add("NEVRoofRack", "roofrack", 94, 270, 189, 366)
+add("NEVTireGuardFrontLeft", "tire_guard_front_left", 13, 228, 60, 234)
+add("NEVTireGuardFrontRight", "tire_guard_front_right", 224, 228, 271, 234)
+add("NEVTireGuardRearLeft", "tire_guard_rear_left", 13, 463, 60, 469)
+add("NEVTireGuardRearRight", "tire_guard_rear_right", 224, 463, 271, 469)
 add("SuspensionFrontLeft", "suspension_front_left", 29, 110, 44, 139)
 add("SuspensionFrontRight", "suspension_front_right", 240, 110, 255, 139)
 add("SuspensionRearLeft", "suspension_rear_left", 29, 345, 44, 374)
@@ -74,3 +79,31 @@ add("WindowRearRight", "window_rear_right", 196, 291, 206, 346)
 add("Windshield", "window_windshield", 88, 155, 195, 263)
 add("WindshieldRear", "window_rear_windshield", 97, 274, 186, 342)
 hide("TruckBed")
+
+-- #534: these parts are drawn only while installed. Vanilla draws a part that has an install table
+-- and no item in the zero-condition colour, blinking (ISVehicleMechanics:923-939); for them the car's
+-- PartList entry is swapped, each frame before the overlay is drawn, for one that draws nothing while
+-- the part has no item. The hit rect stays in the global entry (isMouseOverPart reads it, :977-999),
+-- so the empty spot still clicks for installing (core charter: every part keeps a click spot).
+require "Vehicles/ISUI/ISVehicleMechanics"
+local INSTALLED_ONLY = {
+    NEVTireGuardFrontLeft = car.PartList["NEVTireGuardFrontLeft"],
+    NEVTireGuardFrontRight = car.PartList["NEVTireGuardFrontRight"],
+    NEVTireGuardRearLeft = car.PartList["NEVTireGuardRearLeft"],
+    NEVTireGuardRearRight = car.PartList["NEVTireGuardRearRight"],
+}
+local NOTHING = { multipleImg = true, img = {} }
+local renderCarOverlay = ISVehicleMechanics.renderCarOverlay
+function ISVehicleMechanics:renderCarOverlay(...)
+    local v = self.vehicle
+    local s = v and v:getScript()
+    local name = v and v:getScriptName()
+    if s and s:getCarMechanicsOverlay() then name = s:getCarMechanicsOverlay() end
+    if name and ISCarMechanicsOverlay.CarList[name] == car then
+        for id, draw in pairs(INSTALLED_ONLY) do
+            local part = v:getPartById(id)
+            car.PartList[id] = (part and part:getInventoryItem()) and draw or NOTHING
+        end
+    end
+    return renderCarOverlay(self, ...)
+end

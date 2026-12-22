@@ -45,10 +45,10 @@ NEVLib.Registry.register("Base.NEV_Cybertruck", {
     -- the tonneau cover (part TonneauCover, a child of the tailgate, no item of its own) is drawn whenever the
     -- tailgate is fitted; it slides into the front of the bed as the tailgate opens (trunk_open, #249, user 10-17)
     hideWhenOpen = { { door = "TrunkDoor", model = "Default", part = "TonneauCover", showOpen = true } },
-    -- the 8 Tesla wraps are the rare tier, stainless the ordinary one (DESIGN 10.1a, #228, user 10-16): stainless
-    -- 90 %, each wrap 1.25 % (skins in nev_cybertruck.txt, CT-TEX 8.1)
+    -- the 10 Tesla wraps are the rare tier, stainless the ordinary one (DESIGN 10.1a, #228, D33): stainless
+    -- 90 %, each wrap 1 % (skins in nev_cybertruck.txt, charter-plan 3.3)
     rarePaints = { "stealth_black", "dark_grey", "abyss_blue", "forest_green", "tactical_green", "crimson_red",
-                   "copper_tint", "rose_gold" },
+                   "copper_tint", "rose_gold", "ceramic_white", "slip_grey" },
     -- armour add-ons (DESIGN 9.1 revision 21, #273; docs/design/parts/pickup-armor-design.md 4 / 5): the pickup class items
     -- (NEVLib.Pickup_*, normal / Fine), one layer. What a hit costs is the library's rule (NEVLib.Armor.cost). Door plates
     -- keep their mesh over the window when the glass rolls down (#533). The rear bull bar has no GasTank to

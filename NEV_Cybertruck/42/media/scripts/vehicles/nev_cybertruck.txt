@@ -25,7 +25,7 @@ module Base
         /* DESIGN 5.5 off-road ruler: full-time AWD with front and rear lockers = the locker tier, grass / road
            1.66 like part-time / low-range 4WD (#242, user 10-16); measured 1.696 at 0.975 (tools/perf_rulers.py) */
         offRoadEfficiency = 0.975,
-        /* stainless + 8 Tesla wrap colours, one picked per new car: stainless 90 %, the wraps the rare tier (Register.lua rarePaints, DESIGN 10.1a) */
+        /* stainless + 10 Tesla wrap colours, one picked per new car: stainless 90 %, the wraps the rare tier (Register.lua rarePaints, DESIGN 10.1a) */
         skin
         {
             texture = Vehicles/nev_cybertruck_shell_stainless,
@@ -61,6 +61,14 @@ module Base
         skin
         {
             texture = Vehicles/nev_cybertruck_shell_rose_gold,
+        }
+        skin
+        {
+            texture = Vehicles/nev_cybertruck_shell_ceramic_white,
+        }
+        skin
+        {
+            texture = Vehicles/nev_cybertruck_shell_slip_grey,
         }
         textureMask = Vehicles/nev_cybertruck_mask,
         textureLights = Vehicles/nev_cybertruck_lights,
