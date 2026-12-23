@@ -80,6 +80,8 @@ Registry.DEFAULTS = {
     spawnOption = false,
     -- part models hidden while a door is open (NEVLib/HideWhenOpen, #238): { { door = id, model = id, part = id? } }
     hideWhenOpen = false,
+    -- the car's burnt wreck: a vehicle script with "Burnt" in its name, put in vanilla's burnt car table (NEVLib/Spawns)
+    burnt = false,
     -- one of several models per car on some parts, picked when the car is spawned (NEVLib/ModelVariants, #452):
     -- { { name = id, parts = { part id, ... }, models = { [model id] = weight }, legacy = model id } }
     modelVariants = false,
@@ -94,6 +96,9 @@ Registry.DEFAULTS = {
     -- skins (paint part of the texture name) in the rare tier (NEVLib/Paint, #228, DESIGN 10.1a): together
     -- Paint.RARE_SHARE of the spawns; false = vanilla's even pick
     rarePaints = false,
+    -- the driver's screen this car uses (#438): a name registered with NEVLib.DashSkin (client); false = the library's
+    -- own dashboard (NEVLib/Dashboard)
+    dashSkin = false,
 }
 
 -- Energy scale (docs/design/energy/energy-balance-design.md, user 2026-10-08): model packs keep
@@ -259,6 +264,9 @@ function Registry.validate(full)
         problems[#problems + 1] = "manualLoot (item full type and optional container part id)"
     end
     for _, s in ipairs(Registry.validateSpawnOption(full.spawnOption)) do problems[#problems + 1] = s end
+    if full.burnt ~= false and (type(full.burnt) ~= "string" or not string.find(full.burnt, "Burnt", 1, true)) then
+        problems[#problems + 1] = "burnt " .. tostring(full.burnt) .. " (a vehicle script name with Burnt in it)"
+    end
     if NEVLib.Spawns then
         for _, s in ipairs(NEVLib.Spawns.validate(full.spawn)) do problems[#problems + 1] = s end
     end

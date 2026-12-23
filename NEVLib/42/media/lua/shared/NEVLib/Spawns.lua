@@ -68,6 +68,26 @@ function Spawns.enabled(model)
     return not (type(t) == "table" and t[key] == false)
 end
 
+-- The burnt wrecks (vanilla's normalburnt table, picked where a zone spawns burnt cars): each car's gets BASE of it.
+local function applyBurnt(mult, vzd, names, on)
+    local t = vzd.normalburnt and vzd.normalburnt.vehicles
+    if not t then return end
+    local ours, n, others = {}, 0, 0
+    for _, name in ipairs(names) do
+        local b = Registry.getByName(name).burnt
+        if b then
+            t[b] = nil
+            if on[name] and mult > 0 then ours[b] = true; n = n + 1 end
+        end
+    end
+    for _, def in pairs(t) do
+        if type(def) == "table" and type(def.spawnChance) == "number" then others = others + def.spawnChance end
+    end
+    if n == 0 or others <= 0 then return end
+    local total = math.min(n * Spawns.BASE * mult, Spawns.CAP)
+    for b in pairs(ours) do t[b] = { index = -1, spawnChance = others * total / n / (1 - total) } end
+end
+
 -- Write every registered NEV into the zone tables of `vzd` (VehicleZoneDistribution) at `mult`.
 -- A car switched off (Spawns.enabled) gets no weight and does not count towards CAP.
 -- Returns { [zone] = { [script] = weight } } for the log and the tests.
@@ -84,6 +104,7 @@ function Spawns.apply(mult, vzd)
         nev[n] = true
         on[n] = Spawns.enabled(Registry.getByName(n))
     end
+    applyBurnt(mult, vzd, names, on)
     local done = {}                           -- the traffic jam tables are one table
     for _, zone in ipairs(Spawns.ZONES) do
         local t = vzd[zone] and vzd[zone].vehicles

@@ -10,7 +10,8 @@
 -- add-ons, so after vanilla's repair a part of ours that was empty before:
 --   - an armour add-on (create = NEVLib.Armor.create): empty again;
 --   - any other library part (battery, fridge, range extender): emptied and made again by its own create, i.e.
---     what a new car gets, then repaired by vanilla (condition 100, full charge).
+--     what a new car gets, then repaired by vanilla (condition 100, full charge). The spare tire goes through
+--     SpareTire.refill instead: its create only answers while a new car spawns (#453).
 -- A part that already had an item is left to vanilla (a fitted Fine guard stays Fine, at condition 100).
 -- Hooked on the Java methods through their class metatables, so every Lua caller is covered: the server command
 -- "vehicle"/"repair" and "repairPart" (debug spawner, mechanics window cheat, admin), the debug scenarios.
@@ -24,6 +25,7 @@ NEVLib.Repair = Repair
 local Registry = NEVLib.Registry
 
 local ARMOUR_CREATE = "NEVLib.Armor.create"
+local REMAKE = { ["NEVLib.SpareTire.create"] = "NEVLib.SpareTire.refill" }
 
 -- the library's create function name of a part, or nil for a vanilla part
 function Repair.libCreate(part)
@@ -58,11 +60,12 @@ function Repair.after(vehicle, parts, partRepair)
             local fn = Repair.libCreate(p)
             p:setInventoryItem(nil)
             if fn ~= ARMOUR_CREATE then
-                local create = resolve(fn)
+                local create = resolve(REMAKE[fn] or fn)
                 if create then create(vehicle, p) end
                 if p:getInventoryItem() then partRepair(p) end
             end
             vehicle:transmitPartItem(p)
+            if REMAKE[fn] and isServer() then vehicle:transmitPartModData(p) end
             local init = resolve(p:getLuaFunction("init"))
             if init then init(vehicle, p) end
         end

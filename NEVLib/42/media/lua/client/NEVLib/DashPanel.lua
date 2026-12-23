@@ -5,7 +5,8 @@
 
 -- NEV Lib: our own dashboard panel (docs/design/ui/dashboard-design.md 25, #339). An ISPanel of its own, not
 -- vanilla's ISVehicleDashboard class or instance: a mod that replaces that class can neither remove nor overdraw it.
--- NEVLib/DashRoute decides when it is shown; NEVLib/Dashboard lays it out and draws it.
+-- NEVLib/DashRoute decides when it is shown; the car's look (NEVLib/DashSkin: NEVLib/Dashboard unless its model pack has
+-- its own, #438) lays it out and draws it.
 -- The vanilla icons the NEV dashboard keeps (door lock, lights, radio / screen, heater, trunk, cruise) are this
 -- panel's own children. Their state, colours, clicks, the ignition key sound and the damage flicker follow the same
 -- rules as vanilla ISVehicleDashboard.lua (line numbers below are that file's, 42.21), written here, not copied
@@ -14,8 +15,9 @@ require "ISUI/ISPanel"
 require "ISUI/ISImage"
 require "NEVLib/Util"
 require "NEVLib/Dashboard"
+require "NEVLib/DashSkin"
 
-local Util, Dashboard = NEVLib.Util, NEVLib.Dashboard
+local Util, Dashboard, DashSkin = NEVLib.Util, NEVLib.Dashboard, NEVLib.DashSkin
 
 local Panel = ISPanel:derive("NEVDashboardPanel")
 NEVLib.DashPanel = Panel
@@ -100,7 +102,20 @@ end
 
 -- Vanilla's ISPlayerDataObject:onResolutionChange (:253-254) calls the slot's onResolutionChange directly: an error
 -- in our layout must not break the resolution change (review round 6, advice 1)
-local applyLayout = Util.guardKeep("dashboardLayout", function(self) Dashboard.applyLayout(self) end)
+local applyLayout = Util.guardKeep("dashboardLayout", function(self) self.nevSkin.applyLayout(self) end)
+
+Panel.ICON_FIELDS = { "doorTex", "lightsTex", "radioTex", "heaterTex", "trunkTex", "speedregulatorTex" }
+
+-- The look of the car just bound. The vanilla icons are only for a look that uses them (skin.icons).
+function Panel:useSkin(skin)
+    local before = self.nevSkin
+    if before == skin then return end
+    if before and before.close then before.close(self) end
+    self.nevSkin, self.nevOuter = skin, nil
+    for _, name in ipairs(Panel.ICON_FIELDS) do
+        if self[name] then self[name]:setVisible(skin.icons == true) end
+    end
+end
 
 function Panel:bind(vehicle)
     if self.vehicle ~= vehicle then
@@ -108,14 +123,16 @@ function Panel:bind(vehicle)
         self.nevLastSpeed, self.nevRegenUntil, self.nevDamage = nil, nil, nil
     end
     self.vehicle = vehicle
+    self:useSkin(DashSkin.of(vehicle))
     applyLayout(self)
 end
 
 -- The icons' tooltips are their own windows (ISImage:updateTooltip): put away with the panel, or one stays on
 -- screen after the player gets out (T-3).
 function Panel:unbind()
-    self.vehicle, self.nevHits = nil, nil
-    for _, name in ipairs({ "doorTex", "lightsTex", "radioTex", "heaterTex", "trunkTex", "speedregulatorTex" }) do
+    if self.nevSkin and self.nevSkin.close then self.nevSkin.close(self) end
+    self.vehicle, self.nevHits, self.nevOuter = nil, nil, nil
+    for _, name in ipairs(Panel.ICON_FIELDS) do
         local img = self[name]
         if img then
             img.mouseover = false
@@ -306,13 +323,14 @@ end
 
 -- core: keeps drawing after an error (REVIEW 3.3-15)
 local prerenderPanel = Util.guardKeep("dashboardPrerender", function(self)
-    Dashboard.drawFrame(self)
+    local skin = self.nevSkin
+    skin.drawFrame(self)
     self:checkDamage()
-    self:updateIcons()
+    if skin.icons then self:updateIcons() end
     self:keySound()
 end)
 
-local renderPanel = Util.guardKeep("dashboardRender", Dashboard.drawContents)
+local renderPanel = Util.guardKeep("dashboardRender", function(self) self.nevSkin.drawContents(self) end)
 
 -- Drawn only while bound to the car its player sits in. Otherwise the car went away (deleted, teleported) without
 -- an event: nothing drawn, and DashRoute sorts it out next tick (25.5 table 4).
@@ -332,8 +350,15 @@ function Panel:render()
     if current(self) then renderPanel(self) end
 end
 
+-- The place other mods read (AutoDrive puts its bar above it): a look that draws above the panel too reports the frame
+-- round everything in nevOuter = { x, y, w, h }. Our own layout sets positions, it does not read these.
+function Panel:getX() return self.nevOuter and self.nevOuter.x or ISPanel.getX(self) end
+function Panel:getY() return self.nevOuter and self.nevOuter.y or ISPanel.getY(self) end
+function Panel:getWidth() return self.nevOuter and self.nevOuter.w or ISPanel.getWidth(self) end
+function Panel:getHeight() return self.nevOuter and self.nevOuter.h or ISPanel.getHeight(self) end
+
 function Panel:onMouseDown(x, y)
-    if self.vehicle and Dashboard.click(self, x, y) then return true end
+    if self.vehicle and self.nevSkin.click(self, x, y) then return true end
     return ISPanel.onMouseDown(self, x, y)
 end
 

@@ -8,16 +8,19 @@
 -- with the flowing charge animation, percent and minutes left. Drawn above
 -- the charge port when the model has one, else above the car. Hidden while
 -- the player drives that car (the dashboard shows it there), and while the
--- 3D view mod Viewpoint is on (#234 Q2, UI-DESIGN 27).
+-- 3D view mod Viewpoint is on (#234 Q2, UI-DESIGN 27). The same bar in blue for a car being refuelled (NEVLib/Refuel,
+-- #438), below the charging one when both show.
 require "NEVLib/Util"
 require "NEVLib/Registry"
 require "NEVLib/State"
 require "NEVLib/Battery"
 require "NEVLib/DashInfo"
+require "NEVLib/DashSkin"
 require "NEVLib/Nearby"
+require "NEVLib/Refuel"
 
-local Util, Registry, State, Battery, DashInfo, Nearby =
-    NEVLib.Util, NEVLib.Registry, NEVLib.State, NEVLib.Battery, NEVLib.DashInfo, NEVLib.Nearby
+local Util, Registry, State, Battery, DashInfo, Nearby, Refuel =
+    NEVLib.Util, NEVLib.Registry, NEVLib.State, NEVLib.Battery, NEVLib.DashInfo, NEVLib.Nearby, NEVLib.Refuel
 local ChargeUI = {}
 NEVLib.ChargeUI = ChargeUI
 
@@ -112,11 +115,12 @@ Nearby.onScan(Util.guard("chargeUIScan", function(found, player)   -- its own na
     tracked = list
 end))
 
-local whiteTex, plugTex = nil, nil
+local whiteTex, plugTex, fuelTex = nil, nil, nil
 local function textures()
     if whiteTex == nil then whiteTex = getTexture("media/ui/NEVLib/white.png") or false end
     if plugTex == nil then plugTex = getTexture("media/ui/NEVLib/plug.png") or false end
-    return whiteTex or nil, plugTex or nil
+    if fuelTex == nil then fuelTex = getTexture("media/ui/NEVLib/fuel.png") or false end
+    return whiteTex or nil, plugTex or nil, fuelTex or nil
 end
 
 -- SpriteRenderer.render(Texture, x, y, w, h, r, g, b, a, Consumer): the
@@ -126,13 +130,30 @@ local function box(tex, x, y, w, h, c, a)
     getRenderer():render(tex, x, y, w, h, c.r, c.g, c.b, a or 1, nil)
 end
 
--- Draws one indicator centred on screen point (sx, sy).
+-- The charging indicator centred on screen point (sx, sy); the refuelling one. Both return the height drawn, or nil.
 function ChargeUI.drawAt(vehicle, sx, sy)
-    local white, plug = textures()
-    if not white then return end
     local label = ChargeUI.label(vehicle)
     if not label then return end
     local soc = Util.clamp(Battery.getSoc(vehicle), 0, 1)
+    local level = DashInfo.socLevel(soc)
+    local _, plug = textures()
+    return ChargeUI.drawBar(plug, soc, level == "ok" and C.ok or C[level], label, C.charge, sx, sy, true)
+end
+
+function ChargeUI.drawFuelAt(vehicle, sx, sy)
+    local r = Refuel.of(vehicle)
+    if not r or r.cap <= 0 then return end
+    local frac = Util.clamp(r.litres / r.cap, 0, 1)
+    local label = string.format("%d%%  %s", math.floor(frac * 100 + 0.5),
+        Util.text("IGUI_NEV_Cockpit_Litres", string.format("%.1f", r.litres), string.format("%.0f", r.cap)))
+    local _, _, fuel = textures()
+    return ChargeUI.drawBar(fuel, frac, C.fuelBlue, label, C.fuelText, sx, sy, false)
+end
+
+-- One bar: icon, level, label; flowing = the light that walks the empty part.
+function ChargeUI.drawBar(iconTex, soc, color, label, labelColor, sx, sy, flowing)
+    local white = textures()
+    if not white then return end
     local tm = getTextManager()
     local z = ChargeUI.sizes(ChargeUI.optionScale())
     local font = z.font
@@ -145,20 +166,20 @@ function ChargeUI.drawAt(vehicle, sx, sy)
     local x0, y0 = math.floor(sx - total / 2), math.floor(sy - h / 2)
     box(white, x0, y0, total, h, C.panel, 0.8)
     local x = x0 + pad
-    if plug then box(plug, x, y0 + (h - isz) / 2, isz, isz, C.text) end
+    if iconTex then box(iconTex, x, y0 + (h - isz) / 2, isz, isz, C.text) end
     x = x + isz + gap
     local by = y0 + (h - bh) / 2
     box(white, x, by, bw, bh, C.track)
-    local level = DashInfo.socLevel(soc)
-    box(white, x, by, bw * soc, bh, level == "ok" and C.ok or C[level])
-    if soc < 1 then
+    box(white, x, by, bw * soc, bh, color)
+    if flowing and soc < 1 then
         local span = bw * (1 - soc)
         local blockW = math.max(3, math.min(span, bw * 0.15))
         local phase = (ChargeUI.clock % 1500) / 1500 -- kahlua-mod-ok: operands never negative
         box(white, x + bw * soc + (span - blockW) * phase, by, blockW, bh, C.charge, 0.75)
     end
     x = x + bw + gap
-    tm:DrawString(font, x, y0 + (h - th) / 2, label, C.charge.r, C.charge.g, C.charge.b, 1)
+    tm:DrawString(font, x, y0 + (h - th) / 2, label, labelColor.r, labelColor.g, labelColor.b, 1)
+    return h
 end
 
 -- animation clock (ms), advanced per drawn frame like vanilla UI animation
@@ -166,7 +187,8 @@ ChargeUI.clock = 0
 
 local function draw()
     -- nothing charging around (the usual case): no Java call at all; the clock only moves the drawn animation (#327)
-    if tracked[1] == nil then return end
+    local fuelling = Refuel.list()
+    if tracked[1] == nil and fuelling[1] == nil then return end
     local player = getPlayer()
     if not player then return end
     -- before the clock: in 3D nothing is drawn and the animation does not move (UI-DESIGN 27.3-2)
@@ -176,6 +198,7 @@ local function draw()
     ChargeUI.clock = ChargeUI.clock + dt
     local num = player:getPlayerNum()
     local inside = player:getVehicle()
+    local below = {}   -- vehicle -> the height of its charging bar
     for _, v in ipairs(tracked) do
         -- the driver sees the dashboard instead; passengers have no dashboard
         -- (vanilla shows it to the driver only), so they keep this bar (X5)
@@ -184,7 +207,18 @@ local function draw()
             local wx, wy, wz = ChargeUI.anchor(v)
             local sx = isoToScreenX(num, wx, wy, wz + ChargeUI.HEIGHT)
             local sy = isoToScreenY(num, wx, wy, wz + ChargeUI.HEIGHT)
-            ChargeUI.drawAt(v, sx, sy)
+            below[v] = ChargeUI.drawAt(v, sx, sy)
+        end
+    end
+    local px, py, r = player:getX(), player:getY(), ChargeUI.RADIUS
+    for _, v in ipairs(fuelling) do
+        -- as above: the driver sees it on the screen, if the car's look shows it there
+        local driving = v == inside and v:isDriver(player) and NEVLib.DashSkin.of(v).showsRefuel
+        if not driving and math.abs(v:getX() - px) <= r and math.abs(v:getY() - py) <= r then
+            local wx, wy, wz = ChargeUI.anchor(v)
+            local sx = isoToScreenX(num, wx, wy, wz + ChargeUI.HEIGHT)
+            local sy = isoToScreenY(num, wx, wy, wz + ChargeUI.HEIGHT)
+            ChargeUI.drawFuelAt(v, sx, sy + (below[v] and below[v] + 4 or 0))
         end
     end
 end

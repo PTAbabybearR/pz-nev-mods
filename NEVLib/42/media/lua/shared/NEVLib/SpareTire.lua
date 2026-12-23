@@ -101,6 +101,12 @@ end
 
 function SpareTire.create(vehicle, part)
     if not spawning[vehicle] or vehicle:getModData()[PROVISIONED] then return end
+    SpareTire.refill(vehicle, part)
+end
+
+-- "Repair vehicle" / "repair part" on an empty spare (NEVLib/Repair): a new one, as vanilla's repair does for the
+-- road tires. create() cannot do it: it only answers while a new car spawns.
+function SpareTire.refill(vehicle, part)
     local cfg = Registry.get(vehicle)
     if not cfg or not cfg.spareTire or cfg.spareTire.part ~= part:getId() then return end
     if not declaredPart(vehicle, cfg) or not damageSources(vehicle, cfg) then return end

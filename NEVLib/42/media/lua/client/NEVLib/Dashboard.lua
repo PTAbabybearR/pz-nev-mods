@@ -34,7 +34,7 @@ require "NEVLib/Menu"
 
 local Util, Registry, State, Battery, Fridge, AirFilter, DashInfo, EnergyMode, Menu =
     NEVLib.Util, NEVLib.Registry, NEVLib.State, NEVLib.Battery, NEVLib.Fridge, NEVLib.AirFilter, NEVLib.DashInfo, NEVLib.EnergyMode, NEVLib.Menu
-local Dashboard = {}
+local Dashboard = { icons = true }   -- icons: this look uses the panel's vanilla icons (NEVLib/DashSkin)
 NEVLib.Dashboard = Dashboard
 
 local T = Util.text
@@ -374,7 +374,14 @@ local function levelColor(level) return C[level] or C.ok end
 -- Not the wall clock: in game getTimestampMs()-based blinking and the charge
 -- flow stood still (round 4, X2 / Q3).
 Dashboard.clock = 0
-function Dashboard.tick()
+local ticked = {}               -- players whose panel has drawn in this frame: two panels (split screen) move it once
+function Dashboard.tick(playerNum)
+    local n = playerNum or 0
+    if ticked.any and not ticked[n] then
+        ticked[n] = true
+        return
+    end
+    ticked = { any = true, [n] = true }
     local dt = UIManager and UIManager.getMillisSinceLastRender and UIManager.getMillisSinceLastRender() or 16
     if type(dt) ~= "number" or dt < 0 or dt > 1000 then dt = 16 end
     Dashboard.clock = Dashboard.clock + dt
@@ -596,13 +603,9 @@ function Dashboard.drawPorts(self, L)
     end
 end
 
-function Dashboard.drawBars(self, L)
-    local b = L.blocks.bars
-    if not b then return end
+-- Whether to show energy coming back now; called once a frame.
+function Dashboard.regen(self)
     local v = self.vehicle
-    local rd = Dashboard.readings(self, L)
-    local soc, cap = rd.soc, rd.cap
-    local slevel = DashInfo.socLevel(soc)
     -- frame-to-frame speed changes are tiny and noisy: hold the indication briefly
     local speed = v:getCurrentSpeedKmHour()
     local now = Dashboard.clock
@@ -612,10 +615,20 @@ function Dashboard.drawBars(self, L)
         self.nevRegenUntil = 0
     end
     self.nevLastSpeed = speed
+    return (self.nevRegenUntil or 0) > now
+end
+
+function Dashboard.drawBars(self, L)
+    local b = L.blocks.bars
+    if not b then return end
+    local v = self.vehicle
+    local rd = Dashboard.readings(self, L)
+    local soc, cap = rd.soc, rd.cap
+    local slevel = DashInfo.socLevel(soc)
     Dashboard.drawBar(self, L, b.y, {
         frac = soc, iconName = "plug", side = DashInfo.chargePortSide(v),
         color = slevel == "ok" and C.ok or levelColor(slevel),
-        regen = (self.nevRegenUntil or 0) > now, charging = State.get(v).charge ~= nil,   -- = DashInfo.charging(v) ~= nil
+        regen = Dashboard.regen(self), charging = State.get(v).charge ~= nil,   -- = DashInfo.charging(v) ~= nil
         tip = batteryTip(rd),
     })
     if not L.erev then return end
@@ -792,8 +805,13 @@ function Dashboard.drawTooltip(self, L)
     if not tip or tip == "" then return end
     local s = L.s
     local pad = 5 * s
-    local tw = textW(UIFont.Small, tip) + pad * 2
-    local th = L.hS + pad * 2
+    local lines, widest = {}, 0
+    for line in string.gmatch(tip, "[^\n]+") do
+        lines[#lines + 1] = line
+        widest = math.max(widest, textW(UIFont.Small, line))
+    end
+    local tw = widest + pad * 2
+    local th = L.hS * #lines + pad * 2
     local x, y = mx + 14 * s, my - th - 6 * s
     local ax, ay = self:getAbsoluteX(), self:getAbsoluteY()
     local sw = getCore():getScreenWidth()
@@ -802,7 +820,7 @@ function Dashboard.drawTooltip(self, L)
     if ay + y < 0 then y = my + 20 * s end
     rect(self, x, y, tw, th, C.panel, 0.95)
     self:drawRectBorder(x, y, tw, th, 0.9, C.accent.r, C.accent.g, C.accent.b)
-    text(self, tip, x + pad, y + pad, C.text, UIFont.Small)
+    for i, line in ipairs(lines) do text(self, line, x + pad, y + pad + (i - 1) * L.hS, C.text, UIFont.Small) end
 end
 
 function Dashboard.hitAt(self, x, y)
@@ -835,7 +853,7 @@ end
 -- prerender: the panel background and cards; powered / charging change the
 -- panel size, so follow it (re-measured on change)
 function Dashboard.drawFrame(self)
-    Dashboard.tick()
+    Dashboard.tick(self.playerNum)
     Dashboard.applyScreenButton(self)
     local L = Dashboard.measureCached(self)
     if L.W ~= self:getWidth() or L.H ~= self:getHeight() then Dashboard.applySize(self, L) end
@@ -866,6 +884,7 @@ end
 -- action is guarded: the handler's own return value must not depend on the
 -- guard (Util.guard passes up to three values through, but nil after an error).
 local runAction = Util.guard("dashboardClick", function(action) action() end)
+Dashboard.runAction = runAction
 
 function Dashboard.click(self, x, y)
     if not isNEV(self) then return false end

@@ -86,6 +86,8 @@ DashInfo.COLORS = {
     warn = { r = 1.00, g = 0.78, b = 0.20 },
     crit = { r = 1.00, g = 0.30, b = 0.28 },
     fuel = { r = 0.95, g = 0.72, b = 0.30 },
+    fuelBlue = { r = 0.298, g = 0.545, b = 1.00 }, -- #438: fuel on the new screens and the refuelling bar
+    fuelText = { r = 0.61, g = 0.75, b = 1.00 },
     regen = { r = 0.31, g = 0.85, b = 1.00 }, -- cyan blue: clearly not the battery green (W3)
     charge = { r = 0.62, g = 0.95, b = 1.00 },
     accent = { r = 0.49, g = 0.88, b = 0.76 }, -- style B accent (UI-DESIGN 20)

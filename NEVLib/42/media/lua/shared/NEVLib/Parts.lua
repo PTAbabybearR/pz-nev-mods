@@ -370,7 +370,7 @@ end
 -- one (CarController:288) and gets slower - known.
 -- The drive top speed (DESIGN 5.5, #368 C4, user 2026-10-28 "both agreed"): the script maxSpeed is 130 (the steering
 -- of the user's reference car, Mustang UBC: the clamp and, off the throttle, the wheel rate). While the throttle is down
--- going forward the runtime top speed is the car's driveMaxKmh (90): the force cut-off (CarController:600-613), the gear
+-- going forward the runtime top speed is the car's driveMaxKmh (L6 102.6, Cybertruck 90): the force cut-off (CarController:600-613), the gear
 -- (control_ForwardNew: getMaxSpeed / gearRatioCount), 0-100 and the top speed (about 110) stay what they were. Braking,
 -- coasting and reversing run on 130: the wheel turns as quickly as the Mustang's. isGasPedalPressed on the client is the
 -- controller's isGas || isGasR of the last update (CarController:942); a car rolling back is reversing. The empty-battery
@@ -447,12 +447,12 @@ end
 --
 -- The tank is a vanilla tank (#393 round 2, DESIGN revision 56: the user 11-17, "no car-specific parts", 10-14). Its
 -- capacity is the item's own maxCapacity (whole litres, saved with the item; vanilla's createPartInventoryItem
--- rewrites it per part too), so the car's gasTankL (Register.lua: Small / Normal / Big = 4 / 5 / 6 for the L6) is
+-- rewrites it per part too), so the car's gasTankL (Register.lua: Small / Normal / Big = 3 / 4 / 5 for the L6) is
 -- written on the fitted item at every point a tank can arrive: spawn (createGasTank), install (installGasTank =
 -- install.complete), load (Parts.track, a parked car runs no part update) and, for paths that skip install.complete
 -- (VehiclePart.repair, another mod's setInventoryItem), the tank's part update. Uninstall (uninstallGasTank) puts
 -- the item's script value back. Missing one point = a 55-75 L tank on the car (about 12 x the range).
--- Fuel: spawn / load / update keep the share of the tank (65 L full -> 5 L full); install drops what does not fit
+-- Fuel: spawn / load / update keep the share of the tank (65 L full -> 4 L full); install drops what does not fit
 -- (the user 11-17: a fuller vanilla tank put on the L6 loses the rest). Server only (single player: here); the item
 -- and the fuel go to clients with transmitPartItem / transmitPartModData. Not re-installed after the change (the
 -- fridge is, Parts.migrateFridge): setInventoryItem would pour the item's stale itemCapacity back into the part.
@@ -526,8 +526,8 @@ end
 -- A worn tank leaks as vanilla's does (#470; core charter 2.4 "EREV as vanilla"): Vehicles.Update.GasTank (42.21
 -- Vehicles.lua:489-494), while the engine runs (= powered on for us, the range extender on or not, as a vanilla car
 -- idling) with fuel in the tank, a tank under condition 70 loses 0.01 L when ZombRand(condition x 2) == 0, once per
--- part update. The litres are scaled by this tank's share of vanilla's capacity of the item (5 / 65 for the L6
--- normal tank: about 0.0008 L), as the fuel is on spawn and load (#393 "scale"): the share lost is vanilla's, not
+-- part update. The litres are scaled by this tank's share of vanilla's capacity of the item (4 / 65 for the L6
+-- normal tank: about 0.0006 L), as the fuel is on spawn and load (#393 "scale"): the share lost is vanilla's, not
 -- about 13 x it (#470 E1, by the recommendation; the user may overrule). Server only (single player: here); sent to
 -- clients the way vanilla sends its own use (only when the shown litres change: VehicleUtils.compareFloats with
 -- 2 decimals under 0.5 L, else 1), so a slow leak is not a packet per tick.
