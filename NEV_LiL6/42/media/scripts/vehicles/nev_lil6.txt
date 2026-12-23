@@ -24,7 +24,9 @@ module Base
            so those two stay L6 items below. */
         mechanicType = 2,
         engineRepairLevel = 5,
-        playerDamageProtection = 1.3,
+        /* crash damage to the people in the car, smaller = safer (#455): vanilla spans 0.8-1.4; the real car's rating is
+           the top one (first generation, C-NCAP 5 stars) -> 0.8. 1.3 before: the vanilla SUV's */
+        playerDamageProtection = 0.8,
         /* DESIGN 5.5 off-road ruler: full-time AWD without low range = half way between 2WD and low-range 4WD,
            grass / road 1.845; this single-speed car reaches it at 0.87 (measured 1.83, tools/perf_rulers.py) */
         offRoadEfficiency = 0.87,
@@ -91,16 +93,15 @@ module Base
         physicsChassisShape = 0.9692 0.6374 2.4404,
         /* box branch: only the spawn height and the shadow (VehicleScript, #368 C3 offset list); the reference car's ratio */
         centerOfMassOffset = 0.0 0.1568 0.0,
-        /* DESIGN 5.5 (revision 43, #368 C4; handling-rulers-design.md 16.2): calibrated on 0-100 - target 7.5 s
-           (user 10-26: 6-8 s), measured 7.38-7.43 s at mass 756 (#368 C4 self check;
-           tools/perf_rulers.py accel). Saved with the car: new cars only (7050 before #368) */
-        engineForce = 5400,
+        /* DESIGN 5.5 (revision 67, #455): the quantile ruler - real 0-100 5.4 s -> game 0-60 2.71 s, force 7755 at mass
+           756 (tools/perf_rulers.py targets). Saved with the car: new cars only (5400 before #455, 7050 before #368) */
+        engineForce = 7755,
         gearRatioCount = 1,
         engineRPMType = NEVLib_EV,
         /* DESIGN 5.5 (#368 C4, user 2026-10-28 "both agreed"): 130 for every NEV - the steering of the user's reference
            car (Mustang UBC: clamp 0.3 + 0.6 x (1 - speed / 130), wheel rate 1 - speed / runtime top speed). The speed the
-           car reaches is the ruler's: Register.lua driveMaxKmh 90 is set as the runtime top speed while the throttle is
-           down (NEVLib Parts.applyLimp) -> game about 109.8. Read from the script on load */
+           car reaches is the ruler's: Register.lua driveMaxKmh 102.6 is set as the runtime top speed while the throttle is
+           down (NEVLib Parts.applyLimp) -> game about 122.4. Read from the script on load */
         maxSpeed = 130.0,
         /* DESIGN 5.5 reverse (#368 C4): the Mustang's 30 (vanilla default 40) - reverse holds at about 20 km/h
            (CarController:744-748: speed x 1.5 against -maxSpeedReverse). Read from the script on load */
@@ -230,10 +231,19 @@ module Base
            Owned by session C; agreed with session A (docs/archive/m2-old-body/M2-V3-DESIGN.md). */
         part DoorFrontLeft
         {
-            model Default
+            model White
             {
                 file = NEV_LiL6_DoorFL,
             }
+            model Brown
+            {
+                file = NEV_LiL6_DoorFL_Brown,
+            }
+            model Orange
+            {
+                file = NEV_LiL6_DoorFL_Orange,
+            }
+            setAllModelsVisible = false,
             anim Open
             {
                 anim = door_fl_open,
@@ -259,10 +269,19 @@ module Base
         }
         part DoorFrontRight
         {
-            model Default
+            model White
             {
                 file = NEV_LiL6_DoorFR,
             }
+            model Brown
+            {
+                file = NEV_LiL6_DoorFR_Brown,
+            }
+            model Orange
+            {
+                file = NEV_LiL6_DoorFR_Orange,
+            }
+            setAllModelsVisible = false,
             anim Open
             {
                 anim = door_fr_open,
@@ -288,10 +307,19 @@ module Base
         }
         part DoorRearLeft
         {
-            model Default
+            model White
             {
                 file = NEV_LiL6_DoorRL,
             }
+            model Brown
+            {
+                file = NEV_LiL6_DoorRL_Brown,
+            }
+            model Orange
+            {
+                file = NEV_LiL6_DoorRL_Orange,
+            }
+            setAllModelsVisible = false,
             anim Open
             {
                 anim = door_rl_open,
@@ -317,10 +345,19 @@ module Base
         }
         part DoorRearRight
         {
-            model Default
+            model White
             {
                 file = NEV_LiL6_DoorRR,
             }
+            model Brown
+            {
+                file = NEV_LiL6_DoorRR_Brown,
+            }
+            model Orange
+            {
+                file = NEV_LiL6_DoorRR_Orange,
+            }
+            setAllModelsVisible = false,
             anim Open
             {
                 anim = door_rr_open,
@@ -483,38 +520,83 @@ module Base
         }
         part SeatFrontLeft
         {
-            model Default
+            model White
             {
                 file = NEV_LiL6_SeatFL,
             }
+            model Brown
+            {
+                file = NEV_LiL6_SeatFL_Brown,
+            }
+            model Orange
+            {
+                file = NEV_LiL6_SeatFL_Orange,
+            }
+            setAllModelsVisible = false,
         }
         part SeatFrontRight
         {
-            model Default
+            model White
             {
                 file = NEV_LiL6_SeatFR,
             }
+            model Brown
+            {
+                file = NEV_LiL6_SeatFR_Brown,
+            }
+            model Orange
+            {
+                file = NEV_LiL6_SeatFR_Orange,
+            }
+            setAllModelsVisible = false,
         }
         part SeatRearLeft
         {
-            model Default
+            model White
             {
                 file = NEV_LiL6_SeatRL,
             }
+            model Brown
+            {
+                file = NEV_LiL6_SeatRL_Brown,
+            }
+            model Orange
+            {
+                file = NEV_LiL6_SeatRL_Orange,
+            }
+            setAllModelsVisible = false,
         }
         part SeatRearRight
         {
-            model Default
+            model White
             {
                 file = NEV_LiL6_SeatRR,
             }
+            model Brown
+            {
+                file = NEV_LiL6_SeatRR_Brown,
+            }
+            model Orange
+            {
+                file = NEV_LiL6_SeatRR_Orange,
+            }
+            setAllModelsVisible = false,
         }
         part NEVSeatRearMiddle
         {
-            model Default
+            model White
             {
                 file = NEV_LiL6_SeatRM,
             }
+            model Brown
+            {
+                file = NEV_LiL6_SeatRM_Brown,
+            }
+            model Orange
+            {
+                file = NEV_LiL6_SeatRM_Orange,
+            }
+            setAllModelsVisible = false,
             category = seat,
             itemType = Base.NormalCarSeat,
             mechanicRequireKey = true,
@@ -570,31 +652,83 @@ module Base
         }
         part TireFrontLeft
         {
-            model InflatedTirePlusWheel
+            model Silver20
             {
                 file = NEV_LiL6_WheelL,
             }
+            model Black20
+            {
+                file = NEV_LiL6_WheelL_20Black,
+            }
+            model Silver21
+            {
+                file = NEV_LiL6_WheelL_21Silver,
+            }
+            model Black21
+            {
+                file = NEV_LiL6_WheelL_21Black,
+            }
+            setAllModelsVisible = false,
         }
         part TireFrontRight
         {
-            model InflatedTirePlusWheel
+            model Silver20
             {
                 file = NEV_LiL6_WheelR,
             }
+            model Black20
+            {
+                file = NEV_LiL6_WheelR_20Black,
+            }
+            model Silver21
+            {
+                file = NEV_LiL6_WheelR_21Silver,
+            }
+            model Black21
+            {
+                file = NEV_LiL6_WheelR_21Black,
+            }
+            setAllModelsVisible = false,
         }
         part TireRearLeft
         {
-            model InflatedTirePlusWheel
+            model Silver20
             {
                 file = NEV_LiL6_WheelL,
             }
+            model Black20
+            {
+                file = NEV_LiL6_WheelL_20Black,
+            }
+            model Silver21
+            {
+                file = NEV_LiL6_WheelL_21Silver,
+            }
+            model Black21
+            {
+                file = NEV_LiL6_WheelL_21Black,
+            }
+            setAllModelsVisible = false,
         }
         part TireRearRight
         {
-            model InflatedTirePlusWheel
+            model Silver20
             {
                 file = NEV_LiL6_WheelR,
             }
+            model Black20
+            {
+                file = NEV_LiL6_WheelR_20Black,
+            }
+            model Silver21
+            {
+                file = NEV_LiL6_WheelR_21Silver,
+            }
+            model Black21
+            {
+                file = NEV_LiL6_WheelR_21Black,
+            }
+            setAllModelsVisible = false,
         }
         /* END C: visual part lines */
         /* Glove box: vanilla's GloveBox template written out here instead of "template = GloveBox", so the part
@@ -603,6 +737,21 @@ module Base
            glove box too (vehicle_*_template.txt). Saved cars match parts by id (VehicleParts.setScript). */
         part GloveBox
         {
+            /* the fixed cabin (dash, console, pillars): this part cannot be taken off, so the cabin always shows. One of
+               three interiors per car, shared with the doors and seats (Register.lua modelVariants "cabin") */
+            model White
+            {
+                file = NEV_LiL6_Cabin_White,
+            }
+            model Brown
+            {
+                file = NEV_LiL6_Cabin_Brown,
+            }
+            model Orange
+            {
+                file = NEV_LiL6_Cabin_Orange,
+            }
+            setAllModelsVisible = false,
             mechanicArea = Interior,
             area = SeatFrontRight,
             /* keeps the SUV's 10 (a type-1 glove box holds 3) */
@@ -801,7 +950,7 @@ module Base
             area = GasTank,
             category = gastank,
             /* vanilla's type-2 small / normal / big tanks (the mechanicType digit is added by the engine), held at
-               4 / 5 / 6 L on the L6 (#393 round 2, DESIGN revision 56: 1 L = E kWh; Register.lua gasTankL): the
+               3 / 4 / 5 L on the L6 (#442; #393 round 2, DESIGN revision 56: 1 L = E kWh; Register.lua gasTankL): the
                library writes the fitted item's capacity at create / init / install / load / update and puts it back at
                uninstall (NEVLib.Parts.fitGasTank) */
             itemType = Base.SmallGasTank;Base.NormalGasTank;Base.BigGasTank,
@@ -811,7 +960,7 @@ module Base
             {
                 test = Vehicles.ContainerAccess.GasTank,
                 contentType = Gasoline,
-                /* #393: off - vanilla getNumberByCondition floors the capacity at 5, so 4 L would read 5 L and 5 L never shrinks */
+                /* #393: off - vanilla getNumberByCondition floors the capacity at 5, so 3 / 4 L would read 5 L and 5 L never shrinks */
                 conditionAffectsCapacity = false,
             }
             lua
@@ -1834,6 +1983,18 @@ module Base
             }
         }
         /* END armour add-ons */
+        /* the spare under the trunk floor (charter D42; NEVLib/SpareTire, Register.lua spareTire): the road tires' items */
+        template = NEVSpareTire,
+        part NEVSpareTire
+        {
+            model Default
+            {
+                file = NEV_LiL6_Spare,
+            }
+            area = TruckBed,
+            mechanicArea = Back,
+            itemType = Base.OldTire;Base.NormalTire;Base.ModernTire,
+        }
         attachment trailer
         {
             offset = 0.0 -0.3002 -1.2421,
@@ -1850,29 +2011,31 @@ module Base
         /* own collision (B1: the SUVCollision template's boxes are for the 3.82 m body).
            Generated from vanilla template_suv_collision.txt through art/common/legacy_m2/lil6_stretch.py:
            axis-aligned boxes map both ends, the sloped ones (windshield / tailgate) move their
-           centre and grow by the local stretch. check_lil6 keeps them on the body. */
+           centre and grow by the local stretch.
+            V2.9 (#453): the body sits 0.0861 lower than the old one, so the tops came down by that; the underside
+            stays where the loaded roll was verified (DESIGN 188-191, M_pass). */
         useChassisPhysicsCollision = false,
         physics box
         {
-            offset = 0.0 0.267 -0.0011,
-            extents = 0.9862 0.3679 2.4456,
+            offset = 0.0 0.2240 -0.0011,
+            extents = 0.9862 0.2818 2.4456,
             rotate = 0.0 0.0 0.0,
         }
         physics box
         {
-            offset = 0.0 0.5084 0.8832,
+            offset = 0.0 0.4223 0.8832,
             extents = 0.9197 0.1149 0.601,
             rotate = 0.0 0.0 0.0,
         }
         physics box
         {
-            offset = 0.0 0.6414 -0.2031,
+            offset = 0.0 0.5553 -0.2031,
             extents = 0.9539 0.3809 1.5644,
             rotate = 0.0 0.0 0.0,
         }
         physics box
         {
-            offset = 0.0 0.6072 -1.0966,
+            offset = 0.0 0.5211 -1.0966,
             extents = 0.8619 0.3125 0.2184,
             rotate = 0.0 0.0 0.0,
         }
@@ -1887,7 +2050,7 @@ module Base
             }
             position inside
             {
-                offset = 0.183 -0.0048 0.1268,
+                offset = 0.2107 -0.1151 0.0606,
                 rotate = 0.0 0.0 0.0,
             }
             position outside
@@ -1908,7 +2071,7 @@ module Base
             }
             position inside
             {
-                offset = -0.183 -0.0048 0.1268,
+                offset = -0.2107 -0.1151 0.0606,
                 rotate = 0.0 0.0 0.0,
             }
             position outside
@@ -1929,7 +2092,7 @@ module Base
             }
             position inside
             {
-                offset = 0.2126 0.0101 -0.3281,
+                offset = 0.2107 -0.0280 -0.4389,
                 rotate = 0.0 0.0 0.0,
             }
             position outside
@@ -1950,7 +2113,7 @@ module Base
             }
             position inside
             {
-                offset = -0.2126 0.0101 -0.3281,
+                offset = -0.2107 -0.0280 -0.4389,
                 rotate = 0.0 0.0 0.0,
             }
             position outside
@@ -1968,7 +2131,7 @@ module Base
             area = SeatRearLeft,
             position inside
             {
-                offset = 0.0 0.0101 -0.3281,
+                offset = 0.0000 -0.0280 -0.4389,
                 rotate = 0.0 0.0 0.0,
             }
             position outside
@@ -2020,6 +2183,66 @@ module Base
         }
         shadowExtents = 0.9692 2.4404,
         shadowOffset = 0.0 0.0,
+    }
+
+    /* The burnt wreck the map spawns (charter 7; vanilla SUVBurnt's layout): no parts, the four wheels are in the mesh. */
+    vehicle NEV_LiL6Burnt
+    {
+        neverSpawnKey = true,
+        model
+        {
+            file = NEV_LiL6Burnt,
+            scale = 1.82,
+            offset = 0.0 0.4995 0.0,
+        }
+        skin
+        {
+            texture = Vehicles/nev_lil6_burnt,
+        }
+        extents = 0.9692 0.6374 2.4404,
+        mass = 500,
+        centerOfMassOffset = 0.0 0.3187 0.0,
+        shadowExtents = 0.9692 2.4404,
+        shadowOffset = 0.0 0.0,
+        physicsChassisShape = 0.9692 0.6374 2.4404,
+        attachment trailer
+        {
+            offset = 0.0 -0.4995 -1.2421,
+            rotate = 0.0 0.0 0.0,
+        }
+        attachment trailerfront
+        {
+            offset = 0.0 -0.4995 1.2477,
+            rotate = 0.0 0.0 0.0,
+        }
+        crawlThroughWheel FrontLeft
+        {
+            front = true,
+            offset = 0.4193 -0.3626 0.745,
+            radius = 0.15,
+            width = 0.2,
+        }
+        crawlThroughWheel FrontRight
+        {
+            front = true,
+            offset = -0.4193 -0.3626 0.745,
+            radius = 0.15,
+            width = 0.2,
+        }
+        crawlThroughWheel RearLeft
+        {
+            front = false,
+            offset = 0.4213 -0.3626 -0.699,
+            radius = 0.15,
+            width = 0.2,
+        }
+        crawlThroughWheel RearRight
+        {
+            front = false,
+            offset = -0.4213 -0.3626 -0.699,
+            radius = 0.15,
+            width = 0.2,
+        }
     }
 
     model NEV_LiL6

@@ -9,6 +9,7 @@
 require "NEVLib/Registry"
 require "NEVLib/Armor"   -- before register: the armour declaration is validated there
 require "NEVLib/Util"
+require "NEVLib/ModelVariants" -- before register: the variants are validated there
 require "NEVLib/Spawns" -- before register: the spawn declaration is validated there
 
 -- The v1.0-v1.2 L6 battery (51 kWh): old saves keep it in the car and it keeps working; never spawned or made
@@ -18,9 +19,9 @@ NEVLib.Registry.registerBatteryItem("NEV_LiL6.TractionBattery", 51)
 NEVLib.Registry.register("Base.NEV_LiL6", {
     powertrain = "EREV",            -- the library's EREV batteries; the draw is solved on the middle one (50 kWh)
     massKg = 2520,
-    -- top speed while driving on the throttle (DESIGN 5.5, #368 C4): the ruler's 90 cap (game about 109.8); the
-    -- script maxSpeed 130 is the steering reference only
-    driveMaxKmh = 90,
+    -- top speed while driving on the throttle (DESIGN 5.5, #368 C4; #455): the quantile ruler, real 200 km/h -> the
+    -- engine's own limit (game 122.4); the script maxSpeed 130 is the steering reference only
+    driveMaxKmh = 102.6,
     -- drive power P(v) = idle + a*v + b*v^2, the real car: about 8.6 kW at
     -- 60 km/h. In game x the library's energy scale (tools/balance_model.py solves it so the middle EREV
     -- battery runs the real car's range x the car's factor, CLTC 300 km x 3.2 = 960 km: #393 D5)
@@ -29,16 +30,13 @@ NEVLib.Registry.register("Base.NEV_LiL6", {
     driveB = 0.0009,
     heaterKW = 1.0,
     -- range extender: about the 60 km/h draw (scaled the same), so hybrid
-    -- mode on the road roughly holds the charge; the normal 5 L tank (153 kWh) = about 3 batteries
+    -- mode on the road roughly holds the charge; the normal 4 L tank (122 kWh) = about 2.5 batteries
     rexKW = 8.6,
     -- fuel: the library's one price, 1 L = E = 30.6 kWh (#393 D9; a pack may not set rexFuelKWhPerL); the tank is a
-    -- vanilla type-2 tank held at 4 / 5 / 6 L (#393 D9, DESIGN revisions 51 / 56). The tank is sized by the range
-    -- ruler (DESIGN 5.1 revision 51, #393 D3-D5: real range x the car's factor), not by the real car's tank (50 L;
-    -- it does not enter, #442; "the real 50 L" (B4) was replaced 10-14, vehicle-class-design.md 8c): the fuel leg
-    -- CLTC (1250 - 300) km x 3.2 = 3040 km at the game draw of about 5.2 kWh/100 km at 60 km/h (balance_model) =
-    -- about 158 kWh / 30.6 kWh per L = 5.2 L for the normal tank, small / big in the vanilla type-2 ratio
-    -- 55 : 65 : 75 (4.4 / 6.0), whole litres; so the EV share stays about the real car's CLTC 300 / 1250
-    gasTankL = { Small = 4, Normal = 5, Big = 6 },
+    -- vanilla type-2 tank held at 3 / 4 / 5 L (DESIGN revision 56; #442, user 12-06): the earlier 4 / 5 / 6 L stood
+    -- for a 65 L normal tank; the real car's is 50 L, so x 50 / 65 = 3.08 / 3.85 / 4.62, whole litres (the engine's
+    -- MaxCapacity is an int). Older saves: the fuel keeps its share of the tank (NEVLib.Parts.fitGasTank "scale")
+    gasTankL = { Small = 3, Normal = 4, Big = 5 },
     rexFuelPriorityFactor = 1.5,
     fridge = true,
     -- fridgeKW: the library's (1/6 of a vanilla fridge, DESIGN 5.3)
@@ -89,5 +87,19 @@ NEVLib.Registry.register("Base.NEV_LiL6", {
     -- some new cars get one of the class's 11 themed (Specific) tables instead. Fridge, rear middle seat and roof
     -- rack: the library's (empty / copied), not set here
     vehicleLoot = "SUV",
+    -- looks picked once per car when it spawns and kept in the save (NEVLib/ModelVariants; charter D28, D37); a car from
+    -- before this shows `legacy`. Entry names are save keys: never rename. One interior for the dash, doors and seats;
+    -- one wheel for all four (the wheel stays with the car, whatever tire is fitted)
+    modelVariants = {
+        { name = "cabin", parts = { "GloveBox", "DoorFrontLeft", "DoorFrontRight", "DoorRearLeft", "DoorRearRight",
+                                    "SeatFrontLeft", "SeatFrontRight", "SeatRearLeft", "SeatRearRight", "NEVSeatRearMiddle" },
+          models = { White = 1, Brown = 1, Orange = 1 }, legacy = "White" },
+        { name = "wheel", parts = { "TireFrontLeft", "TireFrontRight", "TireRearLeft", "TireRearRight" },
+          models = { Silver20 = 70, Black20 = 10, Silver21 = 10, Black21 = 10 }, legacy = "Silver20" },
+    },
+    -- the spare under the trunk floor (charter D42)
+    spareTire = { part = "NEVSpareTire", side = "Rear", damageParts = { "TrunkDoor", "TruckBed" } },
+    burnt = "Base.NEV_LiL6Burnt",  -- the wreck in vanilla's burnt car table (NEVLib/Spawns)
+    dashSkin = "NEV_LiL6",    -- its own screen and head-up display (client/NEV_LiL6/Screen.lua, #438)
     manualLoot = { item = "NEVLib.Manual_SUV", part = "GloveBox" },
 })
