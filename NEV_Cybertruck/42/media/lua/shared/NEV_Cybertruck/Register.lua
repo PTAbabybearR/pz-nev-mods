@@ -15,6 +15,7 @@ require "NEVLib/Spawns"         -- likewise the spawn declaration (v1.0.1)
 require "NEVLib/Util"
 
 NEVLib.Registry.register("Base.NEV_Cybertruck", {
+    dashSkin = "NEV_Cybertruck",    -- the centre screen (#438): client/NEV_Cybertruck/Screen.lua
     powertrain = "BEV",             -- the library's BEV batteries (75 / 100 / 125 kWh); the draw is solved on 100
     massKg = 3009,                  -- owner's manual, Premium All-Wheel Drive All Season (curb mass)
     -- top speed while driving on the throttle (DESIGN 5.5, #368 C4): the ruler's 90 cap (game about 109.8); the
