@@ -42,6 +42,9 @@ option NEVLib.V2LCutoff
 option NEVLib.ZombieWakeRadius
 {type = integer, min = 0, max = 50, default = 15, page = NEVLib, translation = NEV_ZombieWakeRadius,}
 
+option NEVLib.DashSize
+{type = enum, numValues = 2, default = 1, page = NEVLib, translation = NEV_DashSize, valueTranslation = NEV_DashSize,}
+
 option NEVLib.FastChargeTime
 {type = double, min = 0.1, max = 50.0, default = 2.0, page = NEVLib, translation = NEV_FastChargeTime,}
 

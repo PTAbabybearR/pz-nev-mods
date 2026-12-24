@@ -12,7 +12,7 @@ NEVLib.Util = Util
 
 Util.LOG_PREFIX = "[NEV]"
 
-local function sortKeys(keys)
+function Util.sortKeys(keys)
     -- insertion sort: Kahlua's table.sort is a recursive quicksort that can
     -- overflow on sorted input; these lists are tiny
     for i = 2, #keys do
@@ -45,7 +45,7 @@ end
 function Util.formatLog(tag, fields)
     local keys = {}
     for k in pairs(fields or {}) do keys[#keys + 1] = k end
-    sortKeys(keys)
+    Util.sortKeys(keys)
     local parts = { Util.LOG_PREFIX, tag }
     for _, k in ipairs(keys) do
         local v = fields[k]

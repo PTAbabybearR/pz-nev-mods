@@ -26,6 +26,7 @@ Config.DEFAULTS = {
     GeneratorFuelFactor = 1.0, -- x the fuel per kWh charged on generator power (DESIGN 6.3, #393)
     FridgeOffCarHours = 24,   -- the fridge works this long after power-off (DESIGN 7.1 revision 15, C5)
     V2LCutoff = 20,           -- vehicle-to-load stops at this charge, % (#180, v2l-design.md 3.6)
+    DashSize = 1,             -- the driver's screen: 1 = default, 2 = small (NEVLib/DashSkin)
     ZombieWakeRadius = 15,    -- asleep in an NEV: a zombie this many tiles away wakes the player (DESIGN 11, #182)
 }
 
@@ -49,6 +50,7 @@ Config.RANGES = {
     FridgeOffCarHours = { 1, 720 },
     V2LCutoff = { 15, 80 },
     ZombieWakeRadius = { 1, 50 },
+    DashSize = { 1, 2 },
 }
 
 -- Options whose sandbox-options.txt minimum stays 0 one more y version (DESIGN 10 "clamping", result 3 fallback;

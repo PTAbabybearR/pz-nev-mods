@@ -188,14 +188,16 @@ local function flat(t, depth)
     if depth > 3 then return "{...}" end
     local keys = {}
     for k in pairs(t) do keys[#keys + 1] = tostring(k) end
-    Util.sort(keys, function(a, b) return a < b end)
-    local parts = {}
-    for _, k in ipairs(keys) do
+    -- The 1 s power checks build this key twice per seated player (#580).
+    -- Sort strings directly and reuse the sorted array for the flattened values.
+    Util.sortKeys(keys)
+    for i, k in ipairs(keys) do
         local v = t[k]
         if v == nil then v = t[tonumber(k)] end
-        parts[#parts + 1] = k .. "=" .. flat(v, depth + 1)
+        local value = type(v) == "table" and flat(v, depth + 1) or tostring(v)
+        keys[i] = k .. "=" .. value
     end
-    return "{" .. table.concat(parts, ",") .. "}"
+    return "{" .. table.concat(keys, ",") .. "}"
 end
 function Net.stateKey(vehicle)
     return flat(vehicle:getModData()[State.KEY], 0)

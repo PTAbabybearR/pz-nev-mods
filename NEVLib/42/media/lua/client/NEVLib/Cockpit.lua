@@ -46,6 +46,7 @@ Cockpit.PART_BAD = 20          -- %: a tip names the part
 Cockpit.PART_OK, Cockpit.PART_WARN = 60, 25   -- %: green from, yellow from (red below)
 Cockpit.NEAR_FAR, Cockpit.NEAR_CLOSE = 10, 4  -- squares: a zombie starts to show, shows brightest
 Cockpit.CAR_HALF_LEN, Cockpit.CAR_HALF_WID = 1.7, 0.7   -- squares, about: which side of the car a zombie is on
+Cockpit.MOVE_KMH, Cockpit.STOP_MS = 2, 2000   -- Cockpit.behind
 Cockpit.POWER_FULL = 2         -- the arc's end = this x the draw at the car's top speed
 
 ---------------------------------------------------------------------------
@@ -71,13 +72,19 @@ function Cockpit.tyres(vehicle)
     return out
 end
 
+-- "open" | "closed" | "none" (not fitted, or this car has none): a door, the tailgate, the bonnet.
+function Cockpit.door(vehicle, id)
+    local part = vehicle:getPartById(id)
+    local door = part and part:getInventoryItem() and part:getDoor()
+    if not door then return "none" end
+    return door:isOpen() and "open" or "closed"
+end
+
 -- { [part id] = true } of the doors and the tailgate standing open.
 function Cockpit.open(vehicle)
     local out = {}
     for _, id in ipairs(Cockpit.DOORS) do
-        local part = vehicle:getPartById(id)
-        local door = part and part:getInventoryItem() and part:getDoor()
-        if door and door:isOpen() then out[id] = true end
+        if Cockpit.door(vehicle, id) == "open" then out[id] = true end
     end
     return out
 end
@@ -312,10 +319,19 @@ local function badParts(parts)
     return bad
 end
 
+-- The texts, and beside each what it is about: { key, part = part id or nil } (a look may leave out what it shows
+-- in another way).
 function Cockpit.tips(r)
     local v = r.vehicle
-    local out = {}
-    local function add(key, ...) out[#out + 1] = T("IGUI_NEV_Cockpit_Tip_" .. key, ...) end
+    local out, about = {}, {}
+    local function add(key, ...)
+        out[#out + 1] = T("IGUI_NEV_Cockpit_Tip_" .. key, ...)
+        about[#out] = { key = key }
+    end
+    local function addPart(key, id)
+        add(key, Cockpit.partName(v, id))
+        about[#out].part = id
+    end
     if r.access == "none" and not r.running then add("NoKey") end
     if r.running and r.limpKmh then add("Limp", tostring(r.limpKmh)) end
     -- limited: the tip above says it; charging: the screen's left side does
@@ -324,16 +340,16 @@ function Cockpit.tips(r)
     end
     if r.powered then
         for _, id in ipairs(Cockpit.DOORS) do
-            if r.open[id] then add("Open", Cockpit.partName(v, id)) end
+            if r.open[id] then addPart("Open", id) end
         end
     end
-    for _, e in ipairs(badParts(r.parts)) do add("Bad", Cockpit.partName(v, e.id)) end
+    for _, e in ipairs(badParts(r.parts)) do addPart("Bad", e.id) end
     for _, t in ipairs(r.tyres) do
-        if t.level == "low" then add("TyreLow", Cockpit.partName(v, t.id)) end
-        if t.level == "none" then add("TyreNone", Cockpit.partName(v, t.id)) end
+        if t.level == "low" then addPart("TyreLow", t.id) end
+        if t.level == "none" then addPart("TyreNone", t.id) end
     end
     if r.erev and r.fuelL <= 0 then add("NoFuel") end
-    return out
+    return out, about
 end
 
 ---------------------------------------------------------------------------
@@ -381,16 +397,28 @@ function Cockpit.read(panel)
         local core = getCore()
         r.clock = DashInfo.clockText(getGameTime():getTimeOfDay(), core:getOptionClock24Hour())
         r.temp = DashInfo.tempText((DashInfo.temperatures(v, panel.character)), core:getOptionDisplayAsCelsius())
-        r.snowing = getClimateManager():isSnowing()
+        local climate = getClimateManager()
+        r.snowing = climate:getPrecipitationIntensity() > 0 and climate:getPrecipitationIsSnow()
     end
-    r.tips = Cockpit.tips(r)
+    r.tips, r.tipAbout = Cockpit.tips(r)
     panel.nevRead = r
     return r
 end
 
+-- Which way the look shows the car: true = from behind. From MOVE_KMH on, until it has stood still for STOP_MS.
+-- The check view (panel.nevCheck) ends when the car moves.
+function Cockpit.behind(panel, r)
+    local now = Dashboard.clock
+    local kmh = math.abs(r.vehicle:getCurrentSpeedKmHour())
+    if kmh > (panel.nevRear and DashInfo.MOVING_KMH or Cockpit.MOVE_KMH) then panel.nevMovedAt = now end
+    if kmh > DashInfo.MOVING_KMH then panel.nevCheck = nil end
+    return r.running and not r.charge and panel.nevMovedAt ~= nil and now - panel.nevMovedAt < Cockpit.STOP_MS
+end
+
 ---------------------------------------------------------------------------
 -- The power arc (4): -1 (winning back) .. 1; the energy the library books, smoothed. The root spreads the low end:
--- cruising and pulling away differ by far more than the arc is long.
+-- cruising and pulling away differ by far more than the arc is long. Slowing down off the pedal it shows only what
+-- comes back: driving is booked by game time, so the sum of both would stay a draw in any real braking.
 ---------------------------------------------------------------------------
 
 -- What going from v1 to v2 over `hours` books (as Parts.updateBattery): winning back only off the pedal.
@@ -404,7 +432,8 @@ end
 
 function Cockpit.powerFrac(cfg, v1, v2, hours, gas)
     if hours <= 0 then return 0 end
-    local kw = Cockpit.driveKWh(cfg, v1, v2, hours, gas) / hours
+    local back = gas and 0 or Powertrain.regenKWh(cfg, v1, v2)
+    local kw = (back > 0 and -back or Cockpit.driveKWh(cfg, v1, v2, hours, gas)) / hours
     local full = Powertrain.driveKW(cfg, cfg.driveMaxKmh or 100) * Cockpit.POWER_FULL
     if full <= 0 then return 0 end
     local k = Util.clamp(kw / full, -1, 1)
@@ -484,6 +513,20 @@ Cockpit.BUTTONS = {
 
 function Cockpit.button(panel, name) return Cockpit.BUTTONS[name](panel, panel.vehicle) end
 
+-- The key: { icon, state = "hacked" | "warn" | "on" (powered on) | "off", tip, action = takes it out of the ignition }
+local KEYS = {
+    hacked = { "hacked", "hacked", "IGUI_NEV_Dash_Hacked" }, ignition = { "key_in", nil, "IGUI_NEV_Dash_AccessIgnition" },
+    key = { "key", nil, "IGUI_NEV_Dash_AccessKey" }, none = { "key_none", "warn", "IGUI_NEV_Dash_AccessNone" },
+}
+function Cockpit.key(panel, r)
+    local k, v, player = KEYS[r.access], r.vehicle, panel.character
+    local action = nil
+    if r.access == "ignition" and DashInfo.canTakeKey(v, player) then
+        action = function() Menu.takeKey(player, v) end
+    end
+    return { icon = k[1], state = k[2] or (r.running and "on" or "off"), tip = T(k[3]), action = action }
+end
+
 -- What the buttons, the energy modes, the gear and the cruise ring show is live, not every READ_MS (design 8-5):
 -- true when any of it is not as it was at the last call. For a look that keeps its drawing between readings.
 function Cockpit.changed(panel)
@@ -512,6 +555,9 @@ function Cockpit.changed(panel)
     local cruise = v:isRegulator()
     look(11, cruise)
     look(12, cruise and v:getRegulatorSpeed())
+    local radio = v:getPartById("Radio")
+    local dd = radio and radio:getInventoryItem() and radio:getDeviceData()
+    look(13, dd and dd:getIsTurnedOn() == true)
     return diff
 end
 
@@ -531,6 +577,7 @@ end
 -- The panel let go of its car.
 function Cockpit.close(panel)
     panel.nevTrip, panel.nevPower, panel.nevRead, panel.nevLive = nil, nil, nil, nil
+    panel.nevCheck, panel.nevRear, panel.nevMovedAt, panel.nevPicture = nil, nil, nil, nil
 end
 
 return Cockpit

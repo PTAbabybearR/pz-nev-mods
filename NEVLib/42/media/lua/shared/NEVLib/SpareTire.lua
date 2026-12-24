@@ -44,33 +44,41 @@ end
 -- B42 applies crash damage directly in Java. Each model names the body parts that indicate
 -- a hit on its declared side. Use the largest loss since the last tick so that a hit
 -- affecting several parts only charges the spare once, at the original damage scale.
-function SpareTire.checkDamage(vehicle)
-    local entry = tracked[vehicle]
-    if not entry then return end
+local function checkDamage(entry)
     local spare = entry.part
     local fitted = spare:getInventoryItem()
     local loss = 0
-    for _, source in ipairs(entry.sources) do
-        local item = source.part:getInventoryItem()
-        local condition = source.part:getCondition()
+    local sources = entry.sources
+    for i = 1, #sources do
+        local source = sources[i]
+        local part = source.part
+        local item = part:getInventoryItem()
+        local condition = part:getCondition()
         -- Replacing a body part with a more worn one is maintenance, not damage.
-        if item == source.item or (not item and condition == 0) then
+        -- Most cars have no new damage on this tick (#580). Still refresh the
+        -- item identities so a later hit is distinguished from a replacement.
+        if condition < source.condition and (item == source.item or (not item and condition == 0)) then
             loss = math.max(loss, source.condition - condition)
         end
         source.item, source.condition = item, condition
     end
-    if fitted and fitted == entry.fitted and spare:getCondition() > 0 and loss > 0 then
+    if loss > 0 and fitted and fitted == entry.fitted and spare:getCondition() > 0 then
         spare:damage(loss)
     end
     entry.fitted = fitted
 end
 
+function SpareTire.checkDamage(vehicle)
+    local entry = tracked[vehicle]
+    if entry then checkDamage(entry) end
+end
+
 local damageTick = Util.guardKeep("SpareTire.damage", function()
-    for vehicle in pairs(tracked) do
+    for vehicle, entry in pairs(tracked) do
         if vehicle:isRemovedFromWorld() then
             tracked[vehicle] = nil
         else
-            SpareTire.checkDamage(vehicle)
+            checkDamage(entry)
         end
     end
 end)

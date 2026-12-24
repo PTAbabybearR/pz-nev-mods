@@ -350,8 +350,9 @@ local function depthSlow(body, fr, px, py, pz, early, lim)
         local d = t0 < t1 and t1 - t0 or 0
         if k == 0 then
             if early and d <= lim then return d end  -- the bound: the ray misses the body or only grazes it
-        else
+        elseif d > 0 then
             s = s + d
+            if early and s > lim then return s end
         end
     end
     return s
@@ -380,8 +381,8 @@ end
 
 -- How much of the body (in ray steps; times fr.dlen = engine units) the ray from the local point (px, py, pz) toward
 -- the camera crosses: the boxes do not overlap and lie inside their bound, so the lengths add up and the sum is never
--- more than the bound's. early: when the bound's is TAU or less (not hidden whatever the boxes say), that is returned
--- at once. Along the ray t = (plane - p) * r for each axis, the same as through's (plane - p) / d.
+-- more than the bound's. early: return as soon as the bound or the accumulated length settles the TAU test;
+-- without early, return the full depth. Along the ray t = (plane - p) * r for each axis, as in through.
 function ChargeGun.depthLocal(body, fr, px, py, pz, early)
     if not fr.rec then
         fr.rx = fr.dx ~= 0 and 1 / fr.dx or nil
@@ -394,19 +395,33 @@ function ChargeGun.depthLocal(body, fr, px, py, pz, early)
     if not (rx and ry and rz) then return depthSlow(body, fr, px, py, pz, early, lim) end
     local tb = fr.tbody == body and fr.tb or planes(body, fr)
     local X, Y, Z = px * rx, py * ry, pz * rz
+    -- Find the ray's interval inside the bound once, before walking the slabs.
+    local enter, out = tb[3] - Y, tb[4] - Y
+    if enter < 0 then enter = 0 end
+    if enter >= out then return 0 end
+    local a = tb[1] - X
+    if a > enter then enter = a end
+    a = tb[2] - X
+    if a < out then out = a end
+    if enter >= out then return 0 end
+    a = tb[5] - Z
+    if a > enter then enter = a end
+    a = tb[6] - Z
+    if a < out then out = a end
+    if enter >= out then return 0 end
+    if early and out - enter <= lim then return out - enter end
     local s = 0
-    local out = huge                                 -- where the ray leaves the bound (once the bound is done)
-    -- y (up) first: the boxes are horizontal slabs and the ray toward the camera rises, so a box below the point
-    -- is left on its first test. The boxes go bottom up (G-OCC-PTS): with the ray rising (ry > 0, a car on its
-    -- wheels) a box the ray reaches only after leaving the bound ends the loop, the ones above it come later still.
+    -- The boxes go bottom up (G-OCC-PTS): with the ray rising (ry > 0, a car on its wheels), a box the ray
+    -- reaches only after leaving the bound ends the loop. The ones above it come later still.
     local rising = ry > 0
-    for j = 0, 6 * #body.boxes, 6 do
+    for j = 6, 6 * #body.boxes, 6 do
         local t1 = tb[j + 4] - Y
-        local d = 0
-        if t1 > 0 then
+        -- A slab the ray leaves before entering the bound cannot contribute any length either.
+        if t1 > enter then
             local t0 = tb[j + 3] - Y
             if rising and t0 >= out then break end
-            if t0 < 0 then t0 = 0 end
+            if t0 < enter then t0 = enter end
+            if t1 > out then t1 = out end
             local a = tb[j + 1] - X
             if a > t0 then t0 = a end
             a = tb[j + 2] - X
@@ -416,15 +431,12 @@ function ChargeGun.depthLocal(body, fr, px, py, pz, early)
                 if a > t0 then t0 = a end
                 a = tb[j + 6] - Z
                 if a < t1 then t1 = a end
-                if t0 < t1 then d = t1 - t0 end
+                if t0 < t1 then
+                    s = s + (t1 - t0)
+                    -- Each contribution is nonnegative; the hidden test is already decided.
+                    if early and s > lim then return s end
+                end
             end
-        end
-        if j == 0 then
-            if d <= 0 then return 0 end              -- the ray misses the bound: no body on it
-            if early and d <= lim then return d end  -- the bound: the ray only grazes the body
-            out = t1
-        else
-            s = s + d
         end
     end
     return s

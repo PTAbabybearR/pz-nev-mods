@@ -357,9 +357,29 @@ function Panel:getY() return self.nevOuter and self.nevOuter.y or ISPanel.getY(s
 function Panel:getWidth() return self.nevOuter and self.nevOuter.w or ISPanel.getWidth(self) end
 function Panel:getHeight() return self.nevOuter and self.nevOuter.h or ISPanel.getHeight(self) end
 
+-- A look that is no full rectangle (skin.contains) leaves the mouse beside it to the game. Each click is judged by its
+-- own place: the game deals with the buttons before the move of the same frame (UIManager.update). false = not ours.
+local function inside(self, x, y)
+    local contains = self.nevSkin and self.nevSkin.contains
+    return contains == nil or contains(self, x, y)
+end
+
 function Panel:onMouseDown(x, y)
+    if not inside(self, x, y) then return false end
+    self:setWantMouseEvents(true)       -- the answer below; the last move may have been beside it
     if self.vehicle and self.nevSkin.click(self, x, y) then return true end
     return ISPanel.onMouseDown(self, x, y)
 end
+
+-- Moves: the game reads the panel's "consume mouse events" after this call; what is under the mouse in the world is
+-- picked only when nothing took the move.
+function Panel:onMouseMove(dx, dy)
+    self:setWantMouseEvents(inside(self, self:getMouseX(), self:getMouseY()))
+    return ISPanel.onMouseMove(self, dx, dy)
+end
+
+function Panel:onMouseUp(x, y) return inside(self, x, y) end
+function Panel:onRightMouseDown(x, y) return inside(self, x, y) end
+function Panel:onRightMouseUp(x, y) return inside(self, x, y) end
 
 return Panel

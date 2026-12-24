@@ -12,10 +12,14 @@
 --   drawFrame(panel)      prerender: the background; follows a changed size
 --   drawContents(panel)   render: everything else, and the panel's hit areas (nevHits)
 --   click(panel, x, y)    true = consumed
+--   contains(panel, x, y) optional, for a look that is no full rectangle: false = beside it, the mouse is the game's
 --   close(panel)          optional: the car was unbound, or the panel changes to another look
 --   showsRefuel           true: the driver sees refuelling on it (else the bar above the car, NEVLib/ChargeUI)
 --   trip                  true: this trip is counted (NEVLib/Cockpit)
+--   small                 the same look for the sandbox option "Dashboard size: small", about as large as vanilla's
+--                         dashboard. Every look has one: the same functions with other measures (panel.nevSkin has them)
 --   icons                 true: uses the panel's vanilla icons (else they are hidden)
+require "NEVLib/Config"
 require "NEVLib/Registry"
 require "NEVLib/Dashboard"
 
@@ -28,7 +32,8 @@ function DashSkin.register(name, skin) skins[name] = skin end
 
 function DashSkin.of(vehicle)
     local cfg = NEVLib.Registry.get(vehicle)
-    return cfg and cfg.dashSkin and skins[cfg.dashSkin] or NEVLib.Dashboard
+    local skin = cfg and cfg.dashSkin and skins[cfg.dashSkin] or NEVLib.Dashboard
+    return NEVLib.Config.get("DashSize") == 2 and skin.small or skin
 end
 
 return DashSkin
