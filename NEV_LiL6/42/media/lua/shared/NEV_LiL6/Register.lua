@@ -11,6 +11,7 @@ require "NEVLib/Armor"   -- before register: the armour declaration is validated
 require "NEVLib/Util"
 require "NEVLib/ModelVariants" -- before register: the variants are validated there
 require "NEVLib/Spawns" -- before register: the spawn declaration is validated there
+require "NEVLib/CabinView" -- before register: the cabin view is validated there
 
 -- The first L6 battery (51 kWh): old saves keep it in the car and it keeps working; never spawned or made
 -- (new cars take the library's EREV batteries, 37.5 / 50 / 62.5 kWh).
@@ -99,6 +100,8 @@ NEVLib.Registry.register("Base.NEV_LiL6", {
     },
     -- the spare under the trunk floor
     spareTire = { part = "NEVSpareTire", side = "Rear", damageParts = { "TrunkDoor", "TruckBed" } },
+    -- see-through glass: the lit screen, and the roof and quarter panes that cannot be taken out (NEVLib/CabinView)
+    cabinView = { screen = "Lit", fixed = { { part = "PassengerCompartment", model = "Glass" } } },
     burnt = "Base.NEV_LiL6Burnt",  -- the wreck in vanilla's burnt car table (NEVLib/Spawns)
     dashSkin = "NEV_LiL6",    -- its own screen and head-up display (client/NEV_LiL6/Screen.lua)
     manualLoot = { item = "NEVLib.Manual_SUV", part = "GloveBox" },

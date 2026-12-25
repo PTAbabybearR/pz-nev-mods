@@ -9,7 +9,7 @@ module Base
     model NEV_LiL6_DoorFL
     {
         mesh = vehicles/NEV_LiL6|LiL6_door_fl,
-        shader = vehicle_multiuv_noreflect,
+        shader = vehicle_nev_multiuv,
         static = false,
         boneWeight = door_fl_bone 1.0,
         scale = 0.000494505495,
@@ -17,7 +17,7 @@ module Base
     model NEV_LiL6_DoorFL_Brown
     {
         mesh = vehicles/NEV_LiL6_DoorBrown|LiL6_door_fl,
-        shader = vehicle_multiuv_noreflect,
+        shader = vehicle_nev_multiuv,
         static = false,
         boneWeight = door_fl_bone 1.0,
         scale = 0.000494505495,
@@ -25,7 +25,7 @@ module Base
     model NEV_LiL6_DoorFL_Orange
     {
         mesh = vehicles/NEV_LiL6_DoorOrange|LiL6_door_fl,
-        shader = vehicle_multiuv_noreflect,
+        shader = vehicle_nev_multiuv,
         static = false,
         boneWeight = door_fl_bone 1.0,
         scale = 0.000494505495,
@@ -33,7 +33,7 @@ module Base
     model NEV_LiL6_DoorFR
     {
         mesh = vehicles/NEV_LiL6|LiL6_door_fr,
-        shader = vehicle_multiuv_noreflect,
+        shader = vehicle_nev_multiuv,
         static = false,
         boneWeight = door_fr_bone 1.0,
         scale = 0.000494505495,
@@ -41,7 +41,7 @@ module Base
     model NEV_LiL6_DoorFR_Brown
     {
         mesh = vehicles/NEV_LiL6_DoorBrown|LiL6_door_fr,
-        shader = vehicle_multiuv_noreflect,
+        shader = vehicle_nev_multiuv,
         static = false,
         boneWeight = door_fr_bone 1.0,
         scale = 0.000494505495,
@@ -49,7 +49,7 @@ module Base
     model NEV_LiL6_DoorFR_Orange
     {
         mesh = vehicles/NEV_LiL6_DoorOrange|LiL6_door_fr,
-        shader = vehicle_multiuv_noreflect,
+        shader = vehicle_nev_multiuv,
         static = false,
         boneWeight = door_fr_bone 1.0,
         scale = 0.000494505495,
@@ -57,7 +57,7 @@ module Base
     model NEV_LiL6_DoorRL
     {
         mesh = vehicles/NEV_LiL6|LiL6_door_rl,
-        shader = vehicle_multiuv_noreflect,
+        shader = vehicle_nev_multiuv,
         static = false,
         boneWeight = door_rl_bone 1.0,
         scale = 0.000494505495,
@@ -65,7 +65,7 @@ module Base
     model NEV_LiL6_DoorRL_Brown
     {
         mesh = vehicles/NEV_LiL6_DoorBrown|LiL6_door_rl,
-        shader = vehicle_multiuv_noreflect,
+        shader = vehicle_nev_multiuv,
         static = false,
         boneWeight = door_rl_bone 1.0,
         scale = 0.000494505495,
@@ -73,7 +73,7 @@ module Base
     model NEV_LiL6_DoorRL_Orange
     {
         mesh = vehicles/NEV_LiL6_DoorOrange|LiL6_door_rl,
-        shader = vehicle_multiuv_noreflect,
+        shader = vehicle_nev_multiuv,
         static = false,
         boneWeight = door_rl_bone 1.0,
         scale = 0.000494505495,
@@ -81,7 +81,7 @@ module Base
     model NEV_LiL6_DoorRR
     {
         mesh = vehicles/NEV_LiL6|LiL6_door_rr,
-        shader = vehicle_multiuv_noreflect,
+        shader = vehicle_nev_multiuv,
         static = false,
         boneWeight = door_rr_bone 1.0,
         scale = 0.000494505495,
@@ -89,7 +89,7 @@ module Base
     model NEV_LiL6_DoorRR_Brown
     {
         mesh = vehicles/NEV_LiL6_DoorBrown|LiL6_door_rr,
-        shader = vehicle_multiuv_noreflect,
+        shader = vehicle_nev_multiuv,
         static = false,
         boneWeight = door_rr_bone 1.0,
         scale = 0.000494505495,
@@ -97,7 +97,7 @@ module Base
     model NEV_LiL6_DoorRR_Orange
     {
         mesh = vehicles/NEV_LiL6_DoorOrange|LiL6_door_rr,
-        shader = vehicle_multiuv_noreflect,
+        shader = vehicle_nev_multiuv,
         static = false,
         boneWeight = door_rr_bone 1.0,
         scale = 0.000494505495,
@@ -105,7 +105,7 @@ module Base
     model NEV_LiL6_WindowFL
     {
         mesh = vehicles/NEV_LiL6|LiL6_window_fl,
-        shader = vehicle_multiuv_noreflect,
+        shader = vehicle_nev_multiuv,
         static = false,
         boneWeight = window_fl_bone 1.0,
         scale = 0.000494505495,
@@ -113,7 +113,7 @@ module Base
     model NEV_LiL6_WindowFR
     {
         mesh = vehicles/NEV_LiL6|LiL6_window_fr,
-        shader = vehicle_multiuv_noreflect,
+        shader = vehicle_nev_multiuv,
         static = false,
         boneWeight = window_fr_bone 1.0,
         scale = 0.000494505495,
@@ -121,7 +121,7 @@ module Base
     model NEV_LiL6_WindowRL
     {
         mesh = vehicles/NEV_LiL6|LiL6_window_rl,
-        shader = vehicle_multiuv_noreflect,
+        shader = vehicle_nev_multiuv,
         static = false,
         boneWeight = window_rl_bone 1.0,
         scale = 0.000494505495,
@@ -129,7 +129,7 @@ module Base
     model NEV_LiL6_WindowRR
     {
         mesh = vehicles/NEV_LiL6|LiL6_window_rr,
-        shader = vehicle_multiuv_noreflect,
+        shader = vehicle_nev_multiuv,
         static = false,
         boneWeight = window_rr_bone 1.0,
         scale = 0.000494505495,
@@ -137,7 +137,7 @@ module Base
     model NEV_LiL6_Hood
     {
         mesh = vehicles/NEV_LiL6|LiL6_hood,
-        shader = vehicle_multiuv_noreflect,
+        shader = vehicle_nev_multiuv,
         static = false,
         boneWeight = hood_bone 1.0,
         scale = 0.000494505495,
@@ -145,7 +145,7 @@ module Base
     model NEV_LiL6_Tailgate
     {
         mesh = vehicles/NEV_LiL6|LiL6_tailgate,
-        shader = vehicle_multiuv_noreflect,
+        shader = vehicle_nev_multiuv,
         static = false,
         boneWeight = trunk_bone 1.0,
         scale = 0.000494505495,
@@ -153,13 +153,13 @@ module Base
     model NEV_LiL6_Windshield
     {
         mesh = vehicles/NEV_LiL6|LiL6_windshield,
-        shader = vehicle_norandom_multiuv_noreflect,
+        shader = vehicle_nev_multiuv,
         scale = 0.000494505495,
     }
     model NEV_LiL6_WindshieldRear
     {
         mesh = vehicles/NEV_LiL6|LiL6_windshield_rear,
-        shader = vehicle_multiuv_noreflect,
+        shader = vehicle_nev_multiuv,
         static = false,
         boneWeight = trunk_bone 1.0,
         scale = 0.000494505495,
@@ -414,6 +414,21 @@ module Base
         mesh = vehicles/NEV_LiL6Burnt|LiL6_burnt,
         texture = Vehicles/nev_lil6_burnt,
         shader = vehiclewheel,
+        scale = 0.000494505495,
+    }
+    model NEV_LiL6_FixedGlass
+    {
+        mesh = vehicles/NEV_LiL6_GlassScreen|LiL6_fixed_glass,
+        shader = vehicle_nev_multiuv,
+        static = true,
+        scale = 0.000494505495,
+    }
+    model NEV_LiL6_Screen
+    {
+        mesh = vehicles/NEV_LiL6_GlassScreen|LiL6_screen,
+        texture = Vehicles/nev_lil6_screen,
+        shader = vehicle_nev_screen,
+        static = true,
         scale = 0.000494505495,
     }
 }

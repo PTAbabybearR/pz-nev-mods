@@ -427,6 +427,7 @@ module Base
                 animate = false,
             }
         }
+        /* NEVRelease on the four windows: a clip that does not exist, on purpose (NEVLib/CabinView RELEASE_ANIM) */
         part WindowFrontLeft
         {
             model Default
@@ -437,6 +438,10 @@ module Base
             {
                 anim = window_fl_open,
                 animate = false,
+            }
+            anim NEVRelease
+            {
+                anim = nev_none,
             }
             window
             {
@@ -454,6 +459,10 @@ module Base
                 anim = window_fr_open,
                 animate = false,
             }
+            anim NEVRelease
+            {
+                anim = nev_none,
+            }
             window
             {
                 openable = true,
@@ -470,6 +479,10 @@ module Base
                 anim = window_rl_open,
                 animate = false,
             }
+            anim NEVRelease
+            {
+                anim = nev_none,
+            }
             window
             {
                 openable = true,
@@ -485,6 +498,10 @@ module Base
             {
                 anim = window_rr_open,
                 animate = false,
+            }
+            anim NEVRelease
+            {
+                anim = nev_none,
             }
             window
             {
@@ -762,6 +779,12 @@ module Base
         }
         part Radio
         {
+            model Lit
+            {
+                file = NEV_LiL6_Screen,
+            }
+            /* NEVLib/CabinViewModels shows it while the car has power */
+            setAllModelsVisible = false,
             /* infotainment screen instead of a radio;
                part id stays "Radio" so the vanilla dashboard button and
                device menu keep working */
@@ -1085,6 +1108,10 @@ module Base
         }
         part PassengerCompartment
         {
+            model Glass
+            {
+                file = NEV_LiL6_FixedGlass,
+            }
             category = nodisplay,
             lua
             {
@@ -2027,6 +2054,7 @@ module Base
         }
         passenger FrontLeft
         {
+            showPassenger = true,
             hasRoof = true,
             switchSeat RearMiddle
             {
@@ -2048,6 +2076,7 @@ module Base
         }
         passenger FrontRight
         {
+            showPassenger = true,
             hasRoof = true,
             switchSeat RearMiddle
             {
@@ -2069,6 +2098,7 @@ module Base
         }
         passenger RearLeft
         {
+            showPassenger = true,
             hasRoof = true,
             switchSeat RearMiddle
             {
@@ -2090,6 +2120,7 @@ module Base
         }
         passenger RearRight
         {
+            showPassenger = true,
             hasRoof = true,
             switchSeat RearMiddle
             {
@@ -2111,6 +2142,7 @@ module Base
         }
         passenger RearMiddle
         {
+            showPassenger = true,
             /* 5th seat (L6 is a five-seater); in and out through the rear left door */
             hasRoof = true,
             door = DoorRearLeft,
@@ -2234,7 +2266,7 @@ module Base
     model NEV_LiL6
     {
         mesh = vehicles/NEV_LiL6|LiL6_body,
-        shader = vehicle_norandom_multiuv_noreflect,
+        shader = vehicle_nev_multiuv,
         invertX = false,
         scale = 0.000494505495,
     }

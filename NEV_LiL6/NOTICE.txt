@@ -33,6 +33,9 @@ they are not licensed under the Mozilla Public License or LICENSE-ART.txt:
   - The range extender repair action (NEVLib: RexRepairAction.lua,
     NEVRepairRangeExtenderAction:complete()) is the body of the game's
     ISRepairEngine:complete() (ISRepairEngine.lua) for our part.
+  - The vehicle shaders (NEVLib: vehicle_nev_multiuv, vehicle_nev_screen) are
+    built on the game's vehicle_multiuv_noreflect: the uniforms, the zone,
+    rust, damage, blood, lamp and tint steps and the vertex transforms.
 No other game asset (model, texture, sound, decompiled code) is included.
 Where the mods show game images or models (for example vanilla icons), they
 load them from the game.

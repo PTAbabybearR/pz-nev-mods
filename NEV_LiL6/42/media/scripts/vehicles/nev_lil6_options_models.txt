@@ -10,7 +10,7 @@ module Base
     model NEV_LiL6_OptWindowFL
     {
         mesh = vehicles/NEV_LiL6_Options|LiL6_opt_window_fl,
-        shader = vehicle_multiuv_noreflect,
+        shader = vehicle_nev_multiuv,
         static = false,
         boneWeight = door_fl_bone 1.0,
         scale = 0.000494505495,
@@ -18,7 +18,7 @@ module Base
     model NEV_LiL6_OptWindowFR
     {
         mesh = vehicles/NEV_LiL6_Options|LiL6_opt_window_fr,
-        shader = vehicle_multiuv_noreflect,
+        shader = vehicle_nev_multiuv,
         static = false,
         boneWeight = door_fr_bone 1.0,
         scale = 0.000494505495,
@@ -26,7 +26,7 @@ module Base
     model NEV_LiL6_OptWindowRL
     {
         mesh = vehicles/NEV_LiL6_Options|LiL6_opt_window_rl,
-        shader = vehicle_multiuv_noreflect,
+        shader = vehicle_nev_multiuv,
         static = false,
         boneWeight = door_rl_bone 1.0,
         scale = 0.000494505495,
@@ -34,7 +34,7 @@ module Base
     model NEV_LiL6_OptWindowRR
     {
         mesh = vehicles/NEV_LiL6_Options|LiL6_opt_window_rr,
-        shader = vehicle_multiuv_noreflect,
+        shader = vehicle_nev_multiuv,
         static = false,
         boneWeight = door_rr_bone 1.0,
         scale = 0.000494505495,
@@ -42,19 +42,19 @@ module Base
     model NEV_LiL6_OptWindowRLQuarter
     {
         mesh = vehicles/NEV_LiL6_Options|LiL6_opt_window_rl_quarter,
-        shader = vehicle_norandom_multiuv_noreflect,
+        shader = vehicle_nev_multiuv,
         scale = 0.000494505495,
     }
     model NEV_LiL6_OptWindowRRQuarter
     {
         mesh = vehicles/NEV_LiL6_Options|LiL6_opt_window_rr_quarter,
-        shader = vehicle_norandom_multiuv_noreflect,
+        shader = vehicle_nev_multiuv,
         scale = 0.000494505495,
     }
     model NEV_LiL6_OptWindshieldRear
     {
         mesh = vehicles/NEV_LiL6_Options|LiL6_opt_windshield_rear,
-        shader = vehicle_multiuv_noreflect,
+        shader = vehicle_nev_multiuv,
         static = false,
         boneWeight = trunk_bone 1.0,
         scale = 0.000494505495,
@@ -97,7 +97,7 @@ module Base
     model NEV_LiL6_OptBullbarRearTrunk
     {
         mesh = vehicles/NEV_LiL6_Options|LiL6_opt_bullbar_rear_trunk,
-        shader = vehicle_multiuv_noreflect,
+        shader = vehicle_nev_multiuv,
         static = false,
         boneWeight = trunk_bone 1.0,
         scale = 0.000494505495,
@@ -105,7 +105,7 @@ module Base
     model NEV_LiL6_OptBullbarRearTrunkCat
     {
         mesh = vehicles/NEV_LiL6_Options|LiL6_opt_bullbar_rear_trunk_cat,
-        shader = vehicle_multiuv_noreflect,
+        shader = vehicle_nev_multiuv,
         static = false,
         boneWeight = trunk_bone 1.0,
         scale = 0.000494505495,
