@@ -3,9 +3,9 @@
 -- License, v. 2.0. If a copy of the MPL was not distributed with this
 -- file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
--- NEV Lib: what a driver's screen shows beyond NEVLib/DashInfo, and what its buttons do (#438,
--- docs/design/ui/l6-screen-hud-design.md 3-4). No drawing here: a car's look (NEVLib/DashSkin) asks for the readings and
--- the buttons. Client only, from values the client already has: no network messages, nothing saved.
+-- NEV Lib: what a driver's screen shows beyond NEVLib/DashInfo, and what its buttons do. No drawing here: a car's
+-- look (NEVLib/DashSkin) asks for the readings and the buttons. Client only, from values the client already has: no
+-- network messages, nothing saved.
 require "NEVLib/Util"
 require "NEVLib/Registry"
 require "NEVLib/State"
@@ -90,7 +90,7 @@ function Cockpit.open(vehicle)
 end
 
 ---------------------------------------------------------------------------
--- Part conditions (3.6)
+-- Part conditions
 ---------------------------------------------------------------------------
 
 Cockpit.OUTER = { "^Door", "^Window", "^Windshield", "^EngineDoor", "^TrunkDoor", "^Headlight", "^Tire" }
@@ -160,7 +160,7 @@ function Cockpit.parts(vehicle)
 end
 
 ---------------------------------------------------------------------------
--- Zombies near the car (3.7): the pedestrian monitor's last scan, so powered cars and mapped squares only
+-- Zombies near the car: the pedestrian monitor's last scan, so powered cars and mapped squares only
 ---------------------------------------------------------------------------
 
 local origin, ahead = nil, nil
@@ -305,7 +305,7 @@ Schedule.every("cockpitTrip", Cockpit.READ_MS, function()
 end)
 
 ---------------------------------------------------------------------------
--- Tips, the most pressing first (3.2)
+-- Tips, the most pressing first
 ---------------------------------------------------------------------------
 
 local function badParts(parts)
@@ -416,7 +416,7 @@ function Cockpit.behind(panel, r)
 end
 
 ---------------------------------------------------------------------------
--- The power arc (4): -1 (winning back) .. 1; the energy the library books, smoothed. The root spreads the low end:
+-- The power arc: -1 (winning back) .. 1; the energy the library books, smoothed. The root spreads the low end:
 -- cruising and pulling away differ by far more than the arc is long. Slowing down off the pedal it shows only what
 -- comes back: driving is booked by game time, so the sum of both would stay a draw in any real braking.
 ---------------------------------------------------------------------------
@@ -527,7 +527,7 @@ function Cockpit.key(panel, r)
     return { icon = k[1], state = k[2] or (r.running and "on" or "off"), tip = T(k[3]), action = action }
 end
 
--- What the buttons, the energy modes, the gear and the cruise ring show is live, not every READ_MS (design 8-5):
+-- What the buttons, the energy modes, the gear and the cruise ring show is live, not every READ_MS:
 -- true when any of it is not as it was at the last call. For a look that keeps its drawing between readings.
 function Cockpit.changed(panel)
     local v = panel.vehicle

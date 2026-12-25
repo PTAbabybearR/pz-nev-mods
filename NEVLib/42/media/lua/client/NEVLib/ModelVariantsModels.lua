@@ -3,12 +3,12 @@
 -- License, v. 2.0. If a copy of the MPL was not distributed with this
 -- file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
--- NEV Lib: the client's safety net for the picked models (shared/NEVLib/ModelVariants.lua, GitHub #452). Spawn,
+-- NEV Lib: the client's safety net for the picked models (shared/NEVLib/ModelVariants.lua). Spawn,
 -- load, install, uninstall and a blown tire are handled where they happen (OnSpawnVehicleEnd,
 -- NEVLib/ModelVariantsHooks), and a multiplayer client takes over the server's visible-model list. A part
 -- item changed some other way (another mod, the debug menus) gets no Lua event on the client, so the NEVs around the
 -- player that declare modelVariants are looked at with the shared scan (NEVLib.Nearby, every 500 ms; the
--- NEVLib/ArmorModels and NEVLib/HideWhenOpenModels way, #327): a car entering the list is applied once in full, then
+-- NEVLib/ArmorModels and NEVLib/HideWhenOpenModels way): a car entering the list is applied once in full, then
 -- only when the item object of one of its declared parts that take an item changed.
 require "NEVLib/Util"
 require "NEVLib/ModelVariants"
@@ -48,7 +48,7 @@ end
 Nearby.onScan(Util.guardKeep("modelVariantsScan", function(found)
     local inList = {}
     for _, v in ipairs(found) do
-        local cfg = Nearby.cfg(v)                        -- the scan read it (#327 5-6)
+        local cfg = Nearby.cfg(v)                        -- the scan read it
         local decl = cfg and cfg.modelVariants
         if decl then
             inList[v] = true

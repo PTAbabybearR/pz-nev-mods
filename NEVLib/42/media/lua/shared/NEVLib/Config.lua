@@ -3,7 +3,7 @@
 -- License, v. 2.0. If a copy of the MPL was not distributed with this
 -- file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
--- NEV Lib: sandbox options (DESIGN 10) with defaults. Everything reads options
+-- NEV Lib: sandbox options with defaults. Everything reads options
 -- through here so tests can inject values and a missing page never errors.
 require "NEVLib/Util"
 
@@ -11,28 +11,27 @@ local Config = {}
 NEVLib.Config = Config
 
 Config.DEFAULTS = {
-    SpawnRate = 1.0,          -- NEV spawn rate multiplier, 0 = none (per-car switches: DESIGN 10.1)
+    SpawnRate = 1.0,          -- NEV spawn rate multiplier, 0 = none (each car has its own switch too)
     EnergyUse = 1.0,          -- driving / idle consumption multiplier
     Regen = 1.0,              -- regenerative braking multiplier
-    FastChargeSpeed = 1.0,    -- fast charge speed, larger = faster (DESIGN 6.2 / 10, revision 66)
+    FastChargeSpeed = 1.0,    -- fast charge speed, larger = faster
     SlowChargeSpeed = 1.0,    -- home charger speed, larger = faster
     PowerStationSpeed = 1.0,  -- portable power station charge / discharge speed, larger = faster
-    ArmorWear = 1.0,          -- x the armor points one hit costs (DESIGN 9.1)
-    FastChargeTime = 2.0,     -- old (revision 13 - 65): fast charge = vanilla full refuel x this; read once more, see below
-    SlowChargeHours = 7.0,    -- old (I-235 - revision 65): home charger hours for the BEV reference; read once more, see below
+    ArmorWear = 1.0,          -- x the armor points one hit costs
+    FastChargeTime = 2.0,     -- old: fast charge = vanilla full refuel x this; read once more, see below
+    SlowChargeHours = 7.0,    -- old: home charger hours for the BEV reference; read once more, see below
     RexNoiseHybrid = 40,      -- range extender noise, % of vanilla engine (hybrid / EV-priority hold)
     RexNoiseFuel = 80,        -- range extender noise, % of vanilla engine (fuel priority)
     AccessoryEnergyUse = 1.0, -- fridge / camping consumption multiplier
-    GeneratorFuelFactor = 1.0, -- x the fuel per kWh charged on generator power (DESIGN 6.3, #393)
-    FridgeOffCarHours = 24,   -- the fridge works this long after power-off (DESIGN 7.1 revision 15, C5)
-    V2LCutoff = 20,           -- vehicle-to-load stops at this charge, % (#180, v2l-design.md 3.6)
+    GeneratorFuelFactor = 1.0, -- x the fuel per kWh charged on generator power
+    FridgeOffCarHours = 24,   -- the fridge works this long after power-off
+    V2LCutoff = 20,           -- vehicle-to-load stops at this charge, %
     DashSize = 1,             -- the driver's screen: 1 = default, 2 = small (NEVLib/DashSkin)
-    ZombieWakeRadius = 15,    -- asleep in an NEV: a zombie this many tiles away wakes the player (DESIGN 11, #182)
+    ZombieWakeRadius = 15,    -- asleep in an NEV: a zombie this many tiles away wakes the player
 }
 
--- min / max of every numeric option, the same as sandbox-options.txt (L1 checks the two agree; the txt minimum of
--- the TXT_ZERO_MIN options below is 0 for one more y version).
--- Config.get clamps to these, overrides included (DESIGN 10 "clamping", revision 66).
+-- min / max of every numeric option, the same as sandbox-options.txt (a unit test checks the two agree; the txt
+-- minimum of the TXT_ZERO_MIN options below is 0). Config.get clamps to these, overrides included.
 Config.RANGES = {
     SpawnRate = { 0.0, 10.0 },
     EnergyUse = { 0.1, 10.0 },
@@ -53,19 +52,18 @@ Config.RANGES = {
     DashSize = { 1, 2 },
 }
 
--- Options whose sandbox-options.txt minimum stays 0 one more y version (DESIGN 10 "clamping", result 3 fallback;
--- user 12-07 "b"): an old save's 0 must reach Lua - the engine replaces a value below the txt minimum with the
--- default when it loads a save (#429 live probe A) - and is clamped here to the RANGES minimum. Raise the txt
--- minimum to RANGES and drop the name from this list in the next y version.
+-- Options whose sandbox-options.txt minimum stays 0: an old save's 0 must reach Lua - the engine replaces a value
+-- below the txt minimum with the default when it loads a save - and is clamped here to the RANGES minimum. Raising
+-- the txt minimum to RANGES (and dropping the name from this list) gives such a save the default instead.
 Config.TXT_ZERO_MIN = {
     Regen = true, RexNoiseHybrid = true, RexNoiseFuel = true, AccessoryEnergyUse = true,
     GeneratorFuelFactor = true, FridgeOffCarHours = true, ZombieWakeRadius = true,
 }
 
--- Old saves: before revision 66 the fridge's 0 meant "no limit"; it reads as the maximum.
+-- Old saves: the fridge's 0 once meant "no limit"; it reads as the maximum.
 Config.FRIDGE_OLD_ZERO = 720
 
--- Old charge options, kept one version (DESIGN 10 "old options"): new speed -> old option, old default, base.
+-- Old charge options, still read for old saves: new speed -> old option, old default, base.
 -- Speed of an old value = base / old value; get(old name) returns base / effective speed.
 Config.OLD_CHARGE = {
     FastChargeSpeed = { old = "FastChargeTime", base = 2.0 },

@@ -3,7 +3,7 @@
 -- License, v. 2.0. If a copy of the MPL was not distributed with this
 -- file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
--- NEV Lib: the looks of the driver's screen (#438, docs/design/ui/l6-screen-hud-design.md 8). What there is to show and
+-- NEV Lib: the looks of the driver's screen. What there is to show and
 -- what a click does come from the library (NEVLib/DashInfo, NEVLib/Cockpit); how it looks goes with the car. A model
 -- pack registers its look here and names it in its Registry entry (dashSkin); a car without one keeps the library's
 -- dashboard (NEVLib/Dashboard).

@@ -11,15 +11,11 @@ module NEVLib
         Base
     }
 
-    /* Home charger as a vanilla Moveable (DESIGN 6.1 v1.10, user 2026-10-07):
+    /* Home charger as a vanilla Moveable:
        placed with the vanilla furniture cursor ("Place"; drag with the
        mouse held to turn it through the four facings of tileset
-       nev_charger_01, art/items/gen_tiles.py - R is the pick-up mode's
-       "next object", round 4 game test),
-       picked up again with a screwdriver. The tiles name this item in
-       CustomItem, like the vanilla radio (appliances_radio_01 /
-       Base.RadioBlack). The M1 / v1.9 world-item charger NEVLib.HomeCharger
-       was never released and is gone (REVIEW 3.3-13). */
+       nev_charger_01; R is the pick-up mode's "next object"), picked up again with a screwdriver. The tiles name this
+       item in CustomItem, like the vanilla radio (appliances_radio_01 / Base.RadioBlack). */
     item HomeCharger2
     {
         DisplayCategory = VehicleMaintenance,
@@ -31,12 +27,11 @@ module NEVLib
         WorldStaticModel = NEV_HomeCharger,
     }
 
-    /* Portable power station (DESIGN 6.4 / 5.3): a vanilla petrol can's worth
+    /* Portable power station: a vanilla petrol can's worth
        of energy (10 L x 3.06 = 30.6 kWh) in a drainable item
        (NEVLib.PowerStation), found with 0 - 50 % charge (set in
        OnFillContainer: an item script OnCreate cannot, the factory refills
-       drainables after it), loot only. Weight 11.6 = a full PetrolCan
-       (user 2026-10-10: "it does what the petrol can does"), one hand. */
+       drainables after it), loot only. Weight 11.6 = a full PetrolCan, one hand. */
     item PortablePowerStation
     {
         DisplayCategory = Electronics,
@@ -51,13 +46,13 @@ module NEVLib
         WorldStaticModel = NEV_PowerStation,
     }
 
-    /* Infotainment screen (docs/design/cabin/tv-design.md, user decision 2026-10-07):
+    /* Infotainment screen:
        goes into the vanilla "Radio" part of every NEV instead of a radio.
        Device properties copied from vanilla TvBlack, so the part becomes a
        television that plays VHS tapes (AcceptMediaType 1); the vanilla
        Vehicles.Create / Update / InstallComplete.Radio copy them onto the
        part's DeviceData. Powered by the car (UsesBattery = false).
-       Ground model and icon: our own (#416, art/items/gen_parts.py, user 11-27 picked A). */
+       Ground model and icon: our own. */
     item InfotainmentScreen
     {
         DisplayCategory = Communications,
@@ -83,11 +78,9 @@ module NEVLib
         WorldStaticModel = NEV_InfotainmentScreen,
     }
 
-    /* What the sandbox switch InfotainmentTV put in when off (DESIGN 7.5; the
-       switch was removed in revision 66, #429 - frozen ID, kept so those cars
-       load): the same screen as a car radio, FM only, no media (vanilla
-       RadioBlack channels). NEVLib.Screen swaps it back to the TV screen;
-       vanilla Vehicles.Update.Radio copies these values. */
+    /* What the former sandbox switch InfotainmentTV put in when off (the item id is kept so old saves with it load):
+       the same screen as a car radio, FM only, no media (vanilla RadioBlack channels). NEVLib.Screen swaps it back to
+       the TV screen; vanilla Vehicles.Update.Radio copies these values. */
     item InfotainmentScreenRadio
     {
         DisplayCategory = Communications,
@@ -112,10 +105,10 @@ module NEVLib
         WorldStaticModel = NEV_InfotainmentScreen,
     }
 
-    /* Range extender unit for the NEVRangeExtender part (DESIGN 3.1 / 9).
+    /* Range extender unit for the NEVRangeExtender part.
        Condition drops while it runs (NEVLib.Parts.updateRangeExtender).
        Weight 25, carried in both hands like the vanilla generator
-       (base:heavyitem + RequiresEquippedBothHands; M1 issue 14). */
+       (base:heavyitem + RequiresEquippedBothHands). */
     item RangeExtender
     {
         DisplayCategory = VehicleMaintenance,
@@ -130,12 +123,12 @@ module NEVLib
         WorldStaticModel = NEV_RangeExtender,
     }
 
-    /* Traction batteries (DESIGN 5.1 / 9 revision 17, #215): three powertrains x low / mid / high; the capacity
+    /* Traction batteries: three powertrains x low / mid / high; the capacity
        belongs to the item (NEVLib.Registry.BATTERY_KINDS: BEV 75 / 100 / 125, EREV 37.5 / 50 / 62.5, PHEV
        15 / 20 / 25 kWh) and every NEV of that powertrain takes all three. Occupies the vanilla "Battery" part; must
-       be drainable for BaseVehicle.getBatteryCharge() (DESIGN 3.1). No base:carbattery tag: vanilla battery
-       chargers / recipes must not take it. Weight = capacity x 0.8, rounded, at most 40 (NEVLib.Battery.itemWeight;
-       tools/balance_model.py checks the scripts against it), carried in both hands like the vanilla generator. */
+       be drainable for BaseVehicle.getBatteryCharge(). No base:carbattery tag: vanilla battery
+       chargers / recipes must not take it. Weight = capacity x 0.8, rounded, at most 40 (NEVLib.Battery.itemWeight),
+       carried in both hands like the vanilla generator. */
 
     item TractionBatteryBEV_Low
     {
@@ -299,10 +292,9 @@ module NEVLib
         KeepOnDeplete = true,
     }
 
-    /* Car fridge (DESIGN 7.1 / 9 revision 17, #215): one item for every NEV, fixed in its part (no install / uninstall);
+    /* Car fridge: one item for every NEV, fixed in its part (no install / uninstall);
        the capacity is the car's (the part's container, set on the item when the car is made). Weight as the vanilla
-       type-2 glove box it replaces (4: the car's running mass stays as it was). Icon: a vanilla stand-in until the
-       art pass (#197). */
+       type-2 glove box (4: old saves' cars keep their running mass). Icon: a vanilla one. */
     item Fridge
     {
         DisplayCategory = VehicleMaintenance,
@@ -313,7 +305,7 @@ module NEVLib
         MechanicsItem = true,
     }
 
-    /* Vehicle-to-load (#180, docs/design/energy/v2l-design.md 3.2): the item
+    /* Vehicle-to-load: the item
        behind the invisible vanilla generator an NEV places on its square while
        it powers the area. Never a player's item: no loot, no recipe, the world
        menu of its tile is removed (client/NEVLib/Menu.lua) and the server
@@ -321,7 +313,7 @@ module NEVLib
        finds it from the tile through the base:generator tag + WorldObjectSprite
        (IsoGenerator.getGeneratorItemType:147): sound radius / volume 1 (the
        generator's zombie sound, :167-180; 1 / 2 = 0 indoors), condition loss
-       one in 1000000 game hours (:187-193; the battery wears instead, 3.4). */
+       one in 1000000 game hours (:187-193; the battery wears instead). */
     item V2LGenerator
     {
         DisplayCategory = Electronics,

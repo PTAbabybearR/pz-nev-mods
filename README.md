@@ -12,7 +12,7 @@ Source code of the NEV (new-energy vehicle) mods for Project Zomboid (Build 42).
 
 | mod | 版本 | 创意工坊 |
 |---|---|---|
-| NEV Lib（核心库，其他车型都依赖它） | 1.12.0 | https://steamcommunity.com/sharedfiles/filedetails/?id=3818326067 |
+| NEV Lib（核心库，其他车型都依赖它） | 1.13.0 | https://steamcommunity.com/sharedfiles/filedetails/?id=3818326067 |
 | 理想 L6（NEV - Li Auto L6） | 2.1.0 | https://steamcommunity.com/sharedfiles/filedetails/?id=3818327486 |
 | 特斯拉 Cybertruck（NEV - Tesla Cybertruck） | 1.4.0 | https://steamcommunity.com/sharedfiles/filedetails/?id=3823960349 |
 
@@ -22,7 +22,7 @@ Source code of the NEV (new-energy vehicle) mods for Project Zomboid (Build 42).
 
 ### 这里没有的
 - **没有美术文件**：模型、贴图、图标、界面图都不在这里，只用这个仓库拼不出能玩的 mod。**完整的 mod 请从创意工坊订阅。**
-- 代码注释里提到的设计文档、测试和工具（例如「DESIGN 5.4」）不公开；注释里的 `#123` 这类编号是我们内部的问题编号，不是这个仓库的 issue。
+- 设计文档、测试和工具不公开；更新日志里的 `#123` 这类编号是我们内部的问题编号，不是这个仓库的 issue。
 
 ### 协议
 - **代码**（Lua、游戏脚本、翻译、mod.info）：Mozilla Public License 2.0，见 [LICENSE](LICENSE)。可以使用、修改、放进你自己的 mod（包括商用）；改过的我们的文件要同样以 MPL-2.0 公开。
@@ -49,7 +49,7 @@ Release snapshots of the code of these mods:
 
 | Mod | Version | Steam Workshop |
 |---|---|---|
-| NEV Lib (core library, every car needs it) | 1.12.0 | https://steamcommunity.com/sharedfiles/filedetails/?id=3818326067 |
+| NEV Lib (core library, every car needs it) | 1.13.0 | https://steamcommunity.com/sharedfiles/filedetails/?id=3818326067 |
 | NEV - Li Auto L6 | 2.1.0 | https://steamcommunity.com/sharedfiles/filedetails/?id=3818327486 |
 | NEV - Tesla Cybertruck | 1.4.0 | https://steamcommunity.com/sharedfiles/filedetails/?id=3823960349 |
 
@@ -59,7 +59,7 @@ Every release adds one commit here, tagged with the mod's version (for example `
 
 ### What is not here
 - **No art**: models, textures, icons and interface images are not in this repository, so it cannot be built into a playable mod on its own. **Subscribe on the Steam Workshop for the complete mods.**
-- The design documents, tests and tools that code comments refer to (such as "DESIGN 5.4") are not public, and numbers like `#123` in comments are our internal issue numbers, not issues of this repository.
+- The design documents, tests and tools are not public, and numbers like `#123` in the change logs are our internal issue numbers, not issues of this repository.
 
 ### Licences
 - **Code** (Lua, game scripts, translations, mod.info): Mozilla Public License 2.0, see [LICENSE](LICENSE). You may use it, change it and put it into your own mods (commercial use included); files of ours that you change must stay under MPL-2.0 and be published.

@@ -3,20 +3,20 @@
 -- License, v. 2.0. If a copy of the MPL was not distributed with this
 -- file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
--- NEV Lib: menus (DESIGN 3.3, 6.1, 11).
+-- NEV Lib: menus.
 --  * in-vehicle radial menu (V): energy-mode submenu (EV / hybrid / fuel
 --    priority, each greyed with the reason when the charge does not allow
---    it, UI-DESIGN 18 W4), fridge and camping slices, settings (exit: all
---    off). Power is instant on getting in / out (DESIGN 3.3), no slice.
+--    it), fridge and camping slices, settings (exit: all
+--    off). Power is instant on getting in / out, no slice.
 --  * right-click outside a vehicle: start / stop charging; vehicle-to-load
---    (#180, v2l-design 3.0 / 3.8: unlock once, start / stop)
---  * right-click a DC fast charger (#316) or a placed home charger: charge the
---    NEV next to it (a gas pump only refuels since #316)
---  * portable power station (DESIGN 6.4): right-click the station itself (in
+--    (unlock once, start / stop)
+--  * right-click a DC fast charger or a placed home charger: charge the
+--    NEV next to it (a gas pump only refuels)
+--  * portable power station: right-click the station itself (in
 --    the inventory, or placed on the ground) -> charge it / give its energy to
---    the nearby NEV (user 2026-10-07: like the home charger, not on the car)
+--    the nearby NEV (like the home charger, not on the car)
 -- Vanilla functions are wrapped, never replaced wholesale, so other mods that
--- wrap them too keep working (M1-PLAN 6).
+-- wrap them too keep working.
 require "NEVLib/Util"
 require "Vehicles/ISUI/ISVehicleMenu"
 require "NEVLib/Registry"
@@ -63,13 +63,13 @@ local REASON = {
     v2lCharging = "IGUI_NEV_Reason_V2LCharging", v2lOn = "IGUI_NEV_Reason_V2LOn", v2lOff = "IGUI_NEV_Reason_V2LOff",
     v2lNoSquare = "IGUI_NEV_Reason_V2LNoSquare", v2lPower = "IGUI_NEV_Reason_V2LPower", powerUnseen = "IGUI_NEV_Reason_PowerUnseen",
     sourceBusy = "IGUI_NEV_Reason_SourceBusy",
-    cableBlocked = "IGUI_NEV_Reason_CableBlocked",   -- #402 charge-gun-design.md 15.2
+    cableBlocked = "IGUI_NEV_Reason_CableBlocked",   -- the menu checks the port with the same reach as the gun
     burnt = "IGUI_NEV_Reason_Burnt",
 }
 Menu.REASON = REASON
 
 -- Text for a refusal reason; "portFar" names the side of the port. `station`: the source is a power station
--- (#402: "sourceBusy" then names the station, not a charger).
+-- ("sourceBusy" then names the station, not a charger).
 function Menu.reasonText(vehicle, reason, station)
     if reason == "sourceBusy" and station then return T("IGUI_NEV_Reason_StationBusy") end
     if reason == "portFar" then
@@ -90,7 +90,7 @@ function Menu.run(player, name, vehicle, args)
     return ok, reason
 end
 
--- #423 (UI-DESIGN 19.5): take the key out of the ignition - the dashboard badge and the radial slice. As vanilla's
+-- take the key out of the ignition - the dashboard badge and the radial slice. As vanilla's
 -- dashboard click (ISVehicleDashboard:onClickKeys:556): nothing while paused, back to normal speed when fast-forwarding,
 -- then vanilla's client call setKeysInIgnition(false) (BaseVehicle:7808: the key back into the driver's inventory or
 -- key ring; in MP it also sends vanilla's "removeKeyFromIgnition", VehicleCommands:186). Not the server command alone:
@@ -115,18 +115,17 @@ end
 local MODE_TEXT = { ev = "IGUI_NEV_Mode_EV", hybrid = "IGUI_NEV_Mode_Hybrid", fuel = "IGUI_NEV_Mode_Fuel" }
 
 local function icon(path) return getTexture(path) end
--- the fridge modes: vanilla's temperature icons for cool / heat, our own frozen F for freeze (#173, same style)
+-- the fridge modes: vanilla's temperature icons for cool / heat, our own frozen F for freeze (same style)
 local FRIDGE_MODE_ICON = { cool = "media/ui/vehicles/vehicle_temperatureCOLD.png",
-                           freeze = "media/ui/vehicles/nev_temperatureFREEZE.png",   -- #173: own icon (art/ui/freeze_icon.py)
+                           freeze = "media/ui/vehicles/nev_temperatureFREEZE.png",   -- own icon
                            heat = "media/ui/vehicles/vehicle_temperatureHOT.png" }
 
 function Menu.addRadialSlices(menu, player, vehicle)
     local cfg = Registry.get(vehicle)
     local st = State.get(vehicle)
     -- drop vanilla start / stop engine (no ignition on an NEV: getting in
-    -- powers on, the last one out powers off, UI-DESIGN 19), and
-    -- call hotwiring "hack the car computer" (user decision 2026-10-07,
-    -- issue 27: "hotwire" is out of character for an EV)
+    -- powers on, the last one out powers off), and
+    -- call hotwiring "hack the car computer" ("hotwire" is out of character for an EV)
     local keep = {}
     local changed = false
     local hotwireSkill = getText("ContextMenu_VehicleHotwireSkill")
@@ -152,13 +151,13 @@ function Menu.addRadialSlices(menu, player, vehicle)
             menu:addSlice(slice.text, slice.texture, c[1], c[2], c[3], c[4], c[5], c[6], c[7])
         end
     end
-    -- #423 (UI-DESIGN 19.5): the driver takes the key out of the ignition (the badge does the same; the only way
-    -- for a gamepad, which cannot click the dashboard, #421)
+    -- The driver takes the key out of the ignition (the badge does the same; the only way
+    -- for a gamepad, which cannot click the dashboard)
     if DashInfo.canTakeKey(vehicle, player) then
         menu:addSlice(T("IGUI_NEV_TakeKey"), icon("media/ui/NEVLib/key_ignition.png"), Menu.takeKey, player, vehicle)
     end
     if cfg.powertrain == "EREV" then
-        -- opens the energy-mode submenu (UI-DESIGN 3.1; problem 5: no cycling)
+        -- opens the energy-mode submenu (a menu, not a slice that cycles)
         menu:addSlice(T("IGUI_NEV_ModeSlice", T(MODE_TEXT[st.mode] or MODE_TEXT.ev)),
             icon("media/ui/NEVLib/rex.png"), Menu.showModeMenu, player, vehicle)
     end
@@ -166,7 +165,7 @@ function Menu.addRadialSlices(menu, player, vehicle)
         local on = Fridge.isOn(Fridge.part(vehicle))
         menu:addSlice(T(on and "IGUI_NEV_FridgeOff" or "IGUI_NEV_FridgeOn"),
             icon("media/ui/vehicles/vehicle_temperatureCOLD.png"), Menu.run, player, "toggleFridge", vehicle)
-        -- cool / freeze / heat (DESIGN 7.1 revision 15): a submenu, as the energy modes
+        -- cool / freeze / heat: a submenu, as the energy modes
         menu:addSlice(T("IGUI_NEV_FridgeModeSlice", T("IGUI_NEV_FridgeMode_" .. Fridge.mode(Fridge.part(vehicle)))),
             icon(FRIDGE_MODE_ICON[Fridge.mode(Fridge.part(vehicle))]), Menu.showFridgeModeMenu, player, vehicle)
     end
@@ -174,11 +173,11 @@ function Menu.addRadialSlices(menu, player, vehicle)
         local blocker = (not st.camping) and Camping.cannotStart(vehicle) or nil
         local text = T(st.camping and "IGUI_NEV_CampingOff" or "IGUI_NEV_CampingOn")
         if blocker then text = text .. "\n(" .. T(REASON[blocker] or "IGUI_NEV_Reason_NotSupported") .. ")" end
-        -- I-228 (UI-DESIGN 24): the slice names the mode to switch to, with that mode's icon
+        -- The slice names the mode to switch to, with that mode's icon
         menu:addSlice(text, icon(st.camping and "media/ui/NEVLib/driving.png" or "media/ui/NEVLib/camping.png"),
             Menu.run, player, "toggleCamping", vehicle)
     end
-    -- vehicle settings submenu (UI-DESIGN 19)
+    -- vehicle settings submenu
     menu:addSlice(T("IGUI_NEV_Settings"), icon("media/ui/NEVLib/settings.png"), Menu.showSettingsMenu, player, vehicle)
 end
 
@@ -201,8 +200,8 @@ local function showAgain(player, fill)
 end
 
 -- "Back": vanilla showRadialMenu is a toggle and, within the click that
--- closed the menu, still sees it as visible -> it would just close it
--- (UI-DESIGN 18 W9). Rebuild the main menu with the toggle check bypassed.
+-- closed the menu, still sees it as visible -> it would just close it.
+-- Rebuild the main menu with the toggle check bypassed.
 Menu.backToMain = Util.guard("radialBack", function(player)
     local menu = getPlayerRadialMenu(player:getPlayerNum())
     local own = rawget(menu, "isReallyVisible")
@@ -212,7 +211,7 @@ Menu.backToMain = Util.guard("radialBack", function(player)
     if not ok then error(err) end
 end)
 
--- Energy modes (W4): the three modes; the ones the charge does not allow are
+-- Energy modes: the three modes; the ones the charge does not allow are
 -- listed but inert, with the reason.
 function Menu.fillModeMenu(menu, player, vehicle)
     local st = State.get(vehicle)
@@ -236,7 +235,7 @@ Menu.showModeMenu = Util.guard("modeMenu", function(player, vehicle)
     showAgain(player, function(menu) Menu.fillModeMenu(menu, player, vehicle) end)
 end)
 
--- Fridge modes (DESIGN 7.1 revision 15): one slice per mode, the current one marked, back.
+-- Fridge modes: one slice per mode, the current one marked, back.
 function Menu.fillFridgeModeMenu(menu, player, vehicle)
     local current = Fridge.mode(Fridge.part(vehicle))
     menu:clear()
@@ -253,17 +252,17 @@ Menu.showFridgeModeMenu = Util.guard("fridgeModeMenu", function(player, vehicle)
     showAgain(player, function(menu) Menu.fillFridgeModeMenu(menu, player, vehicle) end)
 end)
 
--- Vehicle settings (UI-DESIGN 19): per-vehicle switches.
+-- Vehicle settings: per-vehicle switches.
 function Menu.fillSettingsMenu(menu, player, vehicle)
     local st = State.get(vehicle)
     menu:clear()
     menu:addSlice(T(st.exitAllOff and "IGUI_NEV_SettingExitAllOffOn" or "IGUI_NEV_SettingExitAllOffOff"),
         icon("media/ui/NEVLib/fridge.png"), Menu.runAndReopen, player, "toggleExitAllOff", vehicle)
-    -- #389: vanilla's headlight icons, on / off as the setting is
+    -- vanilla's headlight icons, on / off as the setting is
     menu:addSlice(T(st.keepLights and "IGUI_NEV_SettingKeepLightsOn" or "IGUI_NEV_SettingKeepLightsOff"),
         icon(st.keepLights and "media/ui/vehicles/vehicle_lightsON.png" or "media/ui/vehicles/vehicle_lightsOFF.png"),
         Menu.runAndReopen, player, "toggleKeepLights", vehicle)
-    -- #236: the simulated engine sound; nil (a save from before it) is on
+    -- The simulated engine sound; nil (a save from before it) is on
     local soundOn = st.engineSoundOff ~= true
     menu:addSlice(T(soundOn and "IGUI_NEV_SettingEngineSoundOn" or "IGUI_NEV_SettingEngineSoundOff"),
         icon(soundOn and "media/ui/vehicles/vehicle_speakersON.png" or "media/ui/vehicles/vehicle_speakersOFF.png"),
@@ -298,9 +297,8 @@ function ISVehicleMenu.showRadialMenu(player)
 end
 
 -- Key bindings and other mods (e.g. AutoDrive) call these. NEVs have no
--- ignition (UI-DESIGN 19): "start" just runs the normal automatic power-on
--- (getting in already did it), "shut off" does nothing - there is no manual
--- power-off in v1.
+-- ignition: "start" just runs the normal automatic power-on
+-- (getting in already did it), "shut off" does nothing - there is no manual power-off.
 local origStart, origShutOff = ISVehicleMenu.onStartEngine, ISVehicleMenu.onShutOff
 function ISVehicleMenu.onStartEngine(player)
     local vehicle = player:getVehicle()
@@ -332,7 +330,7 @@ end
 
 -- Walk to a vehicle area the way vanilla refuelling does. Standing in it
 -- already -> no walk: the vanilla path-find to the area one stands in fails
--- and clears the whole queue, so nothing happened at all (M1-3 issue 3). A
+-- and clears the whole queue, so nothing would happen at all. A
 -- walk that fails says so, like vanilla's "no way to the fuel tank inlet"
 -- (ISVehiclePartMenu.onPumpGasolinePathFail).
 function Menu.walkToArea(player, vehicle, area)
@@ -349,9 +347,9 @@ function Menu.onWalkToAreaFail(player)
     end
 end
 
--- Start charging (DESIGN 6.1; #402 charge-gun-design.md 15.1, user 11-17): get out, walk to the charger, take the
+-- Start charging: get out, walk to the charger, take the
 -- gun (a short action), walk to the charging port area, plug in (NEVConnectChargerAction), then start. Whether each
--- walk is needed is decided when its turn comes (NEVApproachAction, 15.1a), not now: the character may still be in
+-- walk is needed is decided when its turn comes (NEVApproachAction), not now: the character may still be in
 -- the car, or stand at the port now and at the charger later. Models without a port area start right away.
 function Menu.beginCharge(player, vehicle, args)
     local cfg = Registry.get(vehicle)
@@ -398,7 +396,7 @@ local function greyOut(option, vehicle, why, station)
     option.toolTip = tip
 end
 
--- Portable power station -> car (DESIGN 6.4): walk to the charging port like
+-- Portable power station -> car: walk to the charging port like
 -- plugging in a charger, then empty the station into the battery. worldObj:
 -- the station placed on the ground (nil when carried).
 function Menu.giveFromStation(player, vehicle, item, worldObj)
@@ -413,7 +411,7 @@ end
 
 -- "Charge the nearby NEV from it": the nearest NEV around the station (carried:
 -- around the player); a placed station must be within its reach of the car's
--- charging port (STATION_PORT_RANGE, 2: dc-fast-charger-design.md 16.6).
+-- charging port (STATION_PORT_RANGE).
 function Menu.addStationGiveOption(context, player, item, worldObj)
     local sq = worldObj and worldObj:getSquare() or player:getCurrentSquare()
     local vehicle = Menu.nearestNEV(sq:getX(), sq:getY(), sq:getZ(), Charging.START_RANGE, worldObj and sq or nil, "station")
@@ -425,15 +423,14 @@ function Menu.addStationGiveOption(context, player, item, worldObj)
     else
         why = PowerStation.cannotGive(item, vehicle)
         if not why and worldObj and not Charging.portReaches(vehicle, sq, "station") then why = "portFar" end
-        -- #402 one station, one car (dc-fast-charger-design.md 16.7)
+        -- one station, one car
         if not why and PowerStation.busyFor(item, vehicle, sq) then why = "sourceBusy" end
     end
     if why then greyOut(option, vehicle, why, true) end
 end
 
--- I-251 (GitHub #159, user 10-14: "both entries"; DESIGN 6.4 revision 15): the car's own menus offer the
--- station too. The station used: the fullest one the player carries (bags included) or one placed where the
--- car's charging port reaches (a station's reach, 2: dc-fast-charger-design.md 16.6).
+-- The car's own menus offer the station too, not only the station's. The station used: the fullest one the player
+-- carries (bags included) or one placed where the car's charging port reaches (a station's reach).
 function Menu.stationFor(player, vehicle)
     local best, bestKwh, bestObj = nil, -1, nil
     local inv = player and player:getInventory()
@@ -470,7 +467,7 @@ function Menu.addCarStationOption(context, player, vehicle)
     local option = context:addOption(T("ContextMenu_NEV_CarFromStation", string.format("%.1f", PowerStation.kwh(item))),
         player, Menu.giveFromStation, vehicle, item, worldObj)
     local why = PowerStation.cannotGive(item, vehicle)
-    -- #402 one station, one car (dc-fast-charger-design.md 16.7)
+    -- one station, one car
     if not why and PowerStation.busyFor(item, vehicle, worldObj and worldObj:getSquare() or player:getCurrentSquare()) then
         why = "sourceBusy"
     end
@@ -478,7 +475,7 @@ function Menu.addCarStationOption(context, player, vehicle)
     return option
 end
 
--- Charge a placed station (user 2026-10-07: only on the ground, like the
+-- Charge a placed station (only on the ground, like the
 -- vanilla car battery charger): walk next to it, then the charge action.
 function Menu.chargeStation(player, item, worldObj)
     if luautils.walkAdj(player, worldObj:getSquare(), false) then
@@ -521,7 +518,7 @@ end
 Events.OnFillInventoryObjectContextMenu.Add(Util.guard("inventoryMenu", onInventoryMenu))
 
 ---------------------------------------------------------------------------
--- Vehicle-to-load (#180, v2l-design 3.0 / 3.8) on the car's outside menu: "unlock" until it is unlocked, shown only
+-- Vehicle-to-load on the car's outside menu: "unlock" until it is unlocked, shown only
 -- with a generator in the car (a yes / no dialog: that generator is used up), then "start" or "stop (x % left, about y hours)". Greyed with the
 -- reason; the last automatic stop is named under "start". The server checks everything again (Net).
 ---------------------------------------------------------------------------
@@ -540,14 +537,14 @@ end
 function Menu.askV2LUnlock(player, vehicle)
     local item = V2L.findGenerator(vehicle)
     local name = item and item:getDisplayName() or "?"
-    -- two lines (#393 took out #396's two more). Vanilla's CalcSize grows the box to the lines (one per newline)
+    -- two lines. Vanilla's CalcSize grows the box to the lines (one per newline)
     -- and the widest of them, so this is a floor.
     local w, h = 380, 150
     local sw, sh = getCore():getScreenWidth(), getCore():getScreenHeight()
     local dlg = ISModalDialog:new(sw / 2 - w / 2, sh / 2 - h / 2, w, h, T("IGUI_NEV_V2LUnlockConfirm", name), true, nil,
         Menu.onV2LUnlockConfirm, player:getPlayerNum(), player, vehicle)
     dlg:initialise()
-    -- centre the size it really has (11-09 E-6: grown to 811 wide, placed for 380 it ran off a 1216 window)
+    -- centre the size it really has (grown for its text it can be twice as wide and run off a small window)
     dlg:setX(math.max(0, sw / 2 - dlg:getWidth() / 2))
     dlg:setY(math.max(0, sh / 2 - dlg:getHeight() / 2))
     dlg:addToUIManager()
@@ -557,7 +554,7 @@ function Menu.addV2LOptions(context, player, vehicle)
     local st = State.get(vehicle)
     local d = st.v2l
     if not (d and d.unlocked) then
-        -- nothing to unlock with: no menu at all (3.8)
+        -- nothing to unlock with: no menu at all
         local item = V2L.findGenerator(vehicle)
         if not item then return end
         local option = context:addOption(T("ContextMenu_NEV_V2LUnlock"), player, Menu.askV2LUnlock, vehicle)
@@ -593,8 +590,8 @@ end
 
 local origOutside = ISVehicleMenu.FillMenuOutsideVehicle
 -- Vanilla hands this the player NUMBER and looks the player up itself (ISVehicleMenu.lua:594-595);
--- our options need the player object (I-241, player report on v1.0.0: passing the number on made
--- "start charging" from the car's menu throw in beginCharge, and stop / failure messages break too).
+-- our options need the player object (with the number, "start charging" from the car's menu throws in beginCharge and
+-- the stop / failure messages break too).
 local outsideGuarded = Util.guard("outsideMenu", function(playerNum, context, vehicle, test)
     if test or not vehicle or not Registry.isNEV(vehicle) then return end
     local player = type(playerNum) == "number" and getSpecificPlayer(playerNum) or playerNum
@@ -612,7 +609,7 @@ end
 -- Right-click a DC fast charger or a placed home charger: charge the nearest NEV.
 -- With `sourceSq`, an NEV whose charging port reaches it wins over a nearer
 -- one that does not (same rule as Charging.cannotStart). `kind`: Charging.portReaches' (a power station passes
--- "station": its reach is 2, dc-fast-charger-design.md 16.6).
+-- "station": its reach is 2).
 function Menu.nearestNEV(x, y, z, radius, sourceSq, kind)
     local cell = getCell()
     local best, bestD, bestReach = nil, 1e9, false
@@ -644,7 +641,7 @@ local function onWorldMenu(playerNum, context, worldObjects, test)
             squares[#squares + 1] = sq
         end
     end
-    -- the car's invisible generator (v2l-design 3.8): vanilla's generator submenu goes, unless a vanilla generator
+    -- the car's invisible generator: vanilla's generator submenu goes, unless a vanilla generator
     -- stands in the clicked squares as well (vanilla shows one generator; the server refuses ours anyway)
     local ours, theirs = false, false
     for _, sq in ipairs(squares) do
@@ -658,7 +655,7 @@ local function onWorldMenu(playerNum, context, worldObjects, test)
     if station then Menu.addStationWorldOptions(context, player, station) end
     local source = Charging.sourceAt(squares)
     if not source then
-        -- a burned-out charger (#316 design 17.6, st16): one greyed "Start fast charging", found over the same
+        -- a burned-out charger (st16): one greyed "Start fast charging", found over the same
         -- clicked squares and neighbours; asked only when no working charger is there
         if Charging.burntAt(squares) then
             greyOut(context:addOption(T("ContextMenu_NEV_FastCharge"), nil, nil), nil, "burnt")

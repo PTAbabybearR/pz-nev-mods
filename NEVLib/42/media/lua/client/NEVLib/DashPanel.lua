@@ -3,14 +3,14 @@
 -- License, v. 2.0. If a copy of the MPL was not distributed with this
 -- file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
--- NEV Lib: our own dashboard panel (docs/design/ui/dashboard-design.md 25, #339). An ISPanel of its own, not
+-- NEV Lib: our own dashboard panel. An ISPanel of its own, not
 -- vanilla's ISVehicleDashboard class or instance: a mod that replaces that class can neither remove nor overdraw it.
 -- NEVLib/DashRoute decides when it is shown; the car's look (NEVLib/DashSkin: NEVLib/Dashboard unless its model pack has
--- its own, #438) lays it out and draws it.
+-- its own) lays it out and draws it.
 -- The vanilla icons the NEV dashboard keeps (door lock, lights, radio / screen, heater, trunk, cruise) are this
 -- panel's own children. Their state, colours, clicks, the ignition key sound and the damage flicker follow the same
--- rules as vanilla ISVehicleDashboard.lua (line numbers below are that file's, 42.21), written here, not copied
--- (25.4, user 10-23 Q1 B). Nothing on the run-time ISVehicleDashboard class is read: another mod may have changed it.
+-- rules as vanilla ISVehicleDashboard.lua (line numbers below are that file's, 42.21), written here, not copied.
+-- Nothing on the run-time ISVehicleDashboard class is read: another mod may have changed it.
 require "ISUI/ISPanel"
 require "ISUI/ISImage"
 require "NEVLib/Util"
@@ -38,7 +38,7 @@ Panel.ICONS = {
 -- from getPlayerVehicleDashboard may call a method it added to the vanilla dashboard (Retro's damageFlick calls
 -- dash:rdStartFlicker()). Such a key is looked up on the vanilla instance it replaced (nevOrig, recorded by
 -- DashRoute when it took the slot - never through getPlayerVehicleDashboard, which is this panel); a function there
--- answers a function that does nothing, anything else nil (25.5 table 2). Our class chain is searched first, so
+-- answers a function that does nothing, anything else nil. Our class chain is searched first, so
 -- this only runs for keys neither the panel nor ISPanel / ISUIElement has.
 local function noop() end
 Panel.INSTANCE_MT = {
@@ -57,7 +57,7 @@ function Panel:new(playerNum, character)
     o.playerNum, o.character = playerNum, character
     o:noBackground()
     -- the scale base, as the vanilla background was wide (no field named backgroundTex: AutoDrive would size its
-    -- HUD by it, 25.3-2)
+    -- HUD by it)
     local bg = getTexture("media/ui/vehicles/dashboard.png")
     o.nevBgW = bg and bg:getWidth() or Dashboard.BASE_W
     o.wasKeyInIgnition = false
@@ -90,7 +90,7 @@ function Panel:createChildren()
     self.radioTex.mouseovertext = getText("Tooltip_Dashboard_Radio")
     local reg = getTexture("media/ui/vehicles/speedregulator_light.png")
     self.speedregulatorTex = image(self, reg, reg:getWidthOrig(), reg:getHeightOrig())
-    -- vanilla 42.22 :97 names the keys with the global getKeyName (#372): the translated name (IGUI_Key_*) and a
+    -- vanilla 42.22 :97 names the keys with the global getKeyName: the translated name (IGUI_Key_*) and a
     -- mouse button bound to a key (code >= 10000), where Keyboard.getKeyName indexes its 256 names and throws
     self.speedregulatorTex.mouseovertext = getText("Tooltip_Dashboard_SpeedRegulator", getKeyName(Keyboard.KEY_LSHIFT),
         getKeyName(getCore():getKey(KeybindId.FORWARD)), getKeyName(getCore():getKey(KeybindId.BACKWARD)))
@@ -101,7 +101,7 @@ end
 ---------------------------------------------------------------------------
 
 -- Vanilla's ISPlayerDataObject:onResolutionChange (:253-254) calls the slot's onResolutionChange directly: an error
--- in our layout must not break the resolution change (review round 6, advice 1)
+-- in our layout must not break the resolution change
 local applyLayout = Util.guardKeep("dashboardLayout", function(self) self.nevSkin.applyLayout(self) end)
 
 Panel.ICON_FIELDS = { "doorTex", "lightsTex", "radioTex", "heaterTex", "trunkTex", "speedregulatorTex" }
@@ -128,7 +128,7 @@ function Panel:bind(vehicle)
 end
 
 -- The icons' tooltips are their own windows (ISImage:updateTooltip): put away with the panel, or one stays on
--- screen after the player gets out (T-3).
+-- screen after the player gets out.
 function Panel:unbind()
     if self.nevSkin and self.nevSkin.close then self.nevSkin.close(self) end
     self.vehicle, self.nevHits, self.nevOuter = nil, nil, nil
@@ -144,7 +144,7 @@ function Panel:unbind()
     end
 end
 
--- 25.5 table 2: whoever calls the player's dashboard (vanilla on entering / leaving / switching seats) reaches
+-- Whoever calls the player's dashboard (vanilla on entering / leaving / switching seats) reaches
 -- this panel while it stands in the slot; DashRoute keeps it, or hands the slot back to the vanilla instance.
 function Panel:setVehicle(vehicle)
     NEVLib.DashRoute.panelSetVehicle(self, vehicle)
@@ -213,7 +213,7 @@ end
 
 -- Ignition key in / out (:296-327): vanilla shows a key icon (key in, or running / starting) unless hot-wired, and
 -- plays the sound when that changes. wasKeyInIgnition is vanilla's field name: DashRoute carries it across when the
--- slot changes hands, so a car change sounds as it did with one dashboard.
+-- slot changes hands, so a car change sounds as with one dashboard.
 function Panel:keySound()
     local v = self.vehicle
     local key = not v:isHotwired() and (v:isKeysInIgnition() or v:isEngineRunning() or v:isStarting())
@@ -227,13 +227,13 @@ function Panel:keySound()
 end
 
 ---------------------------------------------------------------------------
--- Damage flicker: detected here, not from flags another dashboard sets (25.4)
+-- Damage flicker: detected here, not from flags another dashboard sets
 ---------------------------------------------------------------------------
 
 -- vanilla damageFlick / getAlphaFlick (:143-178): 100 frames, alpha 0.2 steps up and down. Named nev*: vanilla's
 -- damageFlick (run from its OnTick damageChecker, :659-685) writes flickAlpha / flickAlphaUp / flickingTimer on
 -- whatever getPlayerVehicleDashboard returns - our panel while it is ours - and a field written there hides a class
--- method of that name (10-23 L3: "Object 0.0 did not have __call metatable set" every frame after a crash)
+-- method of that name ("Object 0.0 did not have __call metatable set" every frame after a crash)
 function Panel:startFlick()
     self.nevFlickT, self.nevFlickA, self.nevFlickUp = Panel.FLICK_FRAMES, 0, true
 end
@@ -321,7 +321,7 @@ end
 -- Frame
 ---------------------------------------------------------------------------
 
--- core: keeps drawing after an error (REVIEW 3.3-15)
+-- core: keeps drawing after an error
 local prerenderPanel = Util.guardKeep("dashboardPrerender", function(self)
     local skin = self.nevSkin
     skin.drawFrame(self)
@@ -333,7 +333,7 @@ end)
 local renderPanel = Util.guardKeep("dashboardRender", function(self) self.nevSkin.drawContents(self) end)
 
 -- Drawn only while bound to the car its player sits in. Otherwise the car went away (deleted, teleported) without
--- an event: nothing drawn, and DashRoute sorts it out next tick (25.5 table 4).
+-- an event: nothing drawn, and DashRoute sorts it out next tick.
 local function current(self)
     if not self.vehicle or not ISUIHandler.allUIVisible then return false end
     local chr = self.character

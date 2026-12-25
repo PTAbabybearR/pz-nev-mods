@@ -6,12 +6,11 @@
    parts are not covered by this licence. See NOTICE.txt. */
 module Base
 {
-    /* #351: the roof racks (NEVLib.SUV_RoofRack, NEVLib.Pickup_RoofRack, nev_armor_items.txt) had no repair: no
-       fixing named them, and they are not armour (no nev:metalarmor tag, so NEVRepairArmor does not take them). This
-       is vanilla's Fix Trunk Welding (media/scripts/generated/vehicles/vehiclesfixing.txt, B42) for both racks, under
-       its own name so it does not replace vanilla's. Repaired in the inventory after taking the rack off, like a
-       vanilla door (the NEVRoofRack parts set no repairMechanic; DESIGN 9.1 revision 35). Module Base only to match
-       vanilla (#335). */
+    /* The roof racks (NEVLib.SUV_RoofRack, NEVLib.Pickup_RoofRack, nev_armor_items.txt) need a fixing of their own:
+       they are not armour (no nev:metalarmor tag, so NEVRepairArmor does not take them). This is vanilla's Fix Trunk
+       Welding (media/scripts/generated/vehicles/vehiclesfixing.txt, B42) for both racks, under its own name so it
+       does not replace vanilla's. Repaired in the inventory after taking the rack off, like a vanilla door (the
+       NEVRoofRack parts set no repairMechanic). Module Base only to match vanilla. */
     fixing Fix NEV Roof Rack Welding
     {
         Require = NEVLib.SUV_RoofRack;NEVLib.Pickup_RoofRack,

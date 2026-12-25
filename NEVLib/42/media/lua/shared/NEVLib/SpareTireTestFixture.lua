@@ -1,4 +1,4 @@
--- 仅由 SelfTest 和实机验收显式调用。注入后的 SUV 只用于独立测试进程。
+-- 仅由自检和实机测试显式调用。注入后的 SUV 只用于独立测试进程。
 return function()
     local name = "Base.SUV"
     local script = assert(getScriptManager():getVehicle(name), name)

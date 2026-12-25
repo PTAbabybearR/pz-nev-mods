@@ -4,7 +4,7 @@
 -- file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
 -- Mechanics overlay for NEV_LiL6: images in media/ui/vehicles/mechanic overlay/nev_lil6_*.png.
--- Images and rects as delivered with the V2.9 model (#453, 53 parts).
+-- Images and rects belong to the car model (53 parts): change them together.
 require "Vehicles/ISUI/ISCarMechanicsOverlay"
 
 local PREFIX = "nev_lil6_"
@@ -15,8 +15,8 @@ ISCarMechanicsOverlay.CarList["Base.NEV_LiL6"] = car
 -- props.PartList[id] instead of the global entry, ISVehicleMechanics:928).
 -- The global PartList only gets our hit rect: vanilla draws a part only when
 -- a global entry exists and reads hit rects from it, so ids vanilla lacks get
--- an entry that draws nothing for other cars (DESIGN 13.5-21; REVIEW 3.1-4:
--- a global TrunkDoor entry drew trunk.png a second time on the vanilla SUV).
+-- an entry that draws nothing for other cars (a global TrunkDoor entry would draw trunk.png a second time on the
+-- vanilla SUV).
 local function add(part, img, x, y, x2, y2)
     car.PartList[part] = { img = img }
     local entry = ISCarMechanicsOverlay.PartList[part]
@@ -28,9 +28,9 @@ local function add(part, img, x, y, x2, y2)
     entry.vehicles[PREFIX] = { x = x, y = y, x2 = x2, y2 = y2 }
 end
 
--- #419: a part of this car that vanilla's global PartList has an entry for is drawn for every car
+-- A part of this car that vanilla's global PartList has an entry for is drawn for every car
 -- (ISVehicleMechanics:919-944), with the global image unless the car's own PartList has an entry;
--- the parts this car does not draw get one that draws nothing (DESIGN 13.5-21). Only parts whose
+-- the parts this car does not draw get one that draws nothing. Only parts whose
 -- global entry has no hit rect of its own (no click spot either); the list shows their condition.
 local function hide(part)
     car.PartList[part] = { multipleImg = true, img = {} }

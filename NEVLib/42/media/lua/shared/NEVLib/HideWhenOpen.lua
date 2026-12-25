@@ -3,7 +3,7 @@
 -- License, v. 2.0. If a copy of the MPL was not distributed with this
 -- file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
--- NEV Lib: a part model that disappears while a door is open (GitHub #238, user 2026-10-16: the Cybertruck's
+-- NEV Lib: a part model that disappears while a door is open (the Cybertruck's
 -- tonneau cover is not drawn while the tailgate is open - no roll-up animation). Generic: a model pack declares
 -- in Register.lua
 --     hideWhenOpen = { { door = "TrunkDoor", model = "Tonneau" } }
@@ -11,7 +11,7 @@
 -- The model shows while the door is closed and the door part (and `part`, when it takes an item) has its item
 -- (vanilla hides every model of a removed part, BaseVehicle; we never show one back). The client applies it
 -- (client/NEVLib/HideWhenOpen.lua).
--- `showOpen = true` (#249): the model also shows while the door is open - for a part with no item of its own whose
+-- `showOpen = true`: the model also shows while the door is open - for a part with no item of its own whose
 -- models vanilla never shows (VehiclePart.setInventoryItem is what shows them), e.g. the Cybertruck's tonneau cover,
 -- a child part of the tailgate that animates with it: shown whenever the tailgate is fitted.
 require "NEVLib/Util"

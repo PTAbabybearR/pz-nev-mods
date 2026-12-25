@@ -7,11 +7,10 @@
 -- base:heavyitem like the vanilla generator) is carried in both hands, as
 -- vanilla does when a generator is picked up. Vanilla's uninstall action puts
 -- every part into the main inventory regardless of the tag
--- (ISUninstallVehiclePart.complete), which left 25 kg in a 14 kg backpack
--- (M1 fix test, issue 18).
+-- (ISUninstallVehiclePart.complete), which would leave 25 kg in a 14 kg backpack.
 --
 -- Equipping queues vanilla timed actions (ISInventoryPaneContextMenu.
--- equipHeavyItem, a client function); single player only for now - on a
+-- equipHeavyItem, a client function); single player only: on a
 -- dedicated server the part stays in the inventory as in vanilla.
 require "NEVLib/Util"
 require "NEVLib/Registry"

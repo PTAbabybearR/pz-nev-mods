@@ -3,7 +3,7 @@
 -- License, v. 2.0. If a copy of the MPL was not distributed with this
 -- file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
--- NEV Lib: what the NEV dashboard shows (docs/design/ui/dashboard-design.md 2-4), without any
+-- NEV Lib: what the NEV dashboard shows, without any
 -- drawing, so the unit tests cover it. Dashboard.lua (client) draws it.
 require "NEVLib/Util"
 require "NEVLib/Registry"
@@ -23,15 +23,14 @@ DashInfo.SOC_CRIT = 0.05      -- ... red and flashing
 DashInfo.FUEL_WARN = 0.15
 DashInfo.FUEL_CRIT = 0.05
 -- Range number yellow / red: NIO ET5's 60 / 10 km, divided by the car's own
--- energy scale (its range is the real one / scale; REVIEW 6.1-2: a BEV with
--- its own scale must not use the L6's 190 / 32). balance_model.py checks them.
+-- energy scale (its range is the real one / scale; a BEV with its own scale must not use the L6's 190 / 32).
 DashInfo.RANGE_WARN_REAL_KM = 60
 DashInfo.RANGE_CRIT_REAL_KM = 10
 DashInfo.MOVING_KMH = 0.5     -- below this the car counts as standing still
 DashInfo.REGEN_MIN_KMH = 2    -- no regen indication while creeping
 
 ---------------------------------------------------------------------------
--- Gear (UI-DESIGN 4): display only, derived from the driving state. The
+-- Gear: display only, derived from the driving state. The
 -- game's own gear value drops to N whenever no pedal is held
 -- (CarController.control_NoControl), so it cannot be shown as is.
 ---------------------------------------------------------------------------
@@ -86,18 +85,18 @@ DashInfo.COLORS = {
     warn = { r = 1.00, g = 0.78, b = 0.20 },
     crit = { r = 1.00, g = 0.30, b = 0.28 },
     fuel = { r = 0.95, g = 0.72, b = 0.30 },
-    fuelBlue = { r = 0.298, g = 0.545, b = 1.00 }, -- #438: fuel on the new screens and the refuelling bar
+    fuelBlue = { r = 0.298, g = 0.545, b = 1.00 }, -- fuel on the new screens and the refuelling bar
     fuelText = { r = 0.61, g = 0.75, b = 1.00 },
-    regen = { r = 0.31, g = 0.85, b = 1.00 }, -- cyan blue: clearly not the battery green (W3)
+    regen = { r = 0.31, g = 0.85, b = 1.00 }, -- cyan blue: clearly not the battery green
     charge = { r = 0.62, g = 0.95, b = 1.00 },
-    accent = { r = 0.49, g = 0.88, b = 0.76 }, -- style B accent (UI-DESIGN 20)
+    accent = { r = 0.49, g = 0.88, b = 0.76 }, -- accent
     seg = { r = 0.18, g = 0.21, b = 0.23 },    -- unlit bar segment
     camping = { r = 0.35, g = 0.60, b = 1.00 },
     orange = { r = 1.00, g = 0.60, b = 0.24 }, -- hacked car computer
     off = { r = 0.35, g = 0.36, b = 0.38 },
     panel = { r = 0.07, g = 0.08, b = 0.09 },
     track = { r = 0.20, g = 0.21, b = 0.23 },
-    -- visual v5, A cockpit cards (UI-DESIGN 23.1)
+    -- cockpit cards
     panelA = { r = 0.039, g = 0.047, b = 0.059 },   -- #0a0c0f
     border = { r = 0.169, g = 0.192, b = 0.220 },   -- #2b3138
     card = { r = 0.090, g = 0.102, b = 0.122 },     -- #171a1f
@@ -117,11 +116,11 @@ function DashInfo.fuel(vehicle)
     return gas:getContainerContentAmount(), gas:getContainerCapacity()
 end
 
--- One combined range figure (UI-DESIGN 2.3 (2)): battery + fuel for EREV,
+-- One combined range figure: battery + fuel for EREV,
 -- battery only for BEV; the fuel part only while the range extender works (rangeFuel). Second value: true when fuel does not limit the range (EREV with fuel in the tank at the
--- vanilla gas consumption multiplier 0, #467); the number is then the battery part only.
+-- vanilla gas consumption multiplier 0); the number is then the battery part only.
 -- Fuel the range estimate may count: the tank's fuel only while the range extender can burn it (installed,
--- condition > 0: Power.rexAvailable); a missing or broken range extender leaves the battery part only (#467).
+-- condition > 0: Power.rexAvailable); a missing or broken range extender leaves the battery part only.
 function DashInfo.rangeFuel(vehicle)
     if not Power.rexAvailable(vehicle) then return 0 end
     return (DashInfo.fuel(vehicle))
@@ -167,7 +166,7 @@ function DashInfo.charging(vehicle)
 end
 
 -- Screens and the daily-info block are lit while the car has power:
--- powered on, or camping (UI-DESIGN 2.3).
+-- powered on, or camping.
 function DashInfo.powered(vehicle)
     return vehicle:isEngineRunning() or State.get(vehicle).camping == true
 end
@@ -191,7 +190,7 @@ function DashInfo.fuelPortSide(vehicle)
     return nil
 end
 
--- Infotainment screen (UI-DESIGN 13): the "Radio" part holds a television
+-- Infotainment screen: the "Radio" part holds a television
 -- item (NEVLib.InfotainmentScreen). Old saves may still carry a radio there.
 function DashInfo.hasScreen(vehicle)
     local part = vehicle:getPartById("Radio")
@@ -201,7 +200,7 @@ function DashInfo.hasScreen(vehicle)
 end
 
 ---------------------------------------------------------------------------
--- Daily info (UI-DESIGN 2.3 (5)): clock, date, temperatures
+-- Daily info: clock, date, temperatures
 ---------------------------------------------------------------------------
 
 -- timeOfDay: hours as a float (GameTime:getTimeOfDay()).
@@ -220,7 +219,7 @@ function DashInfo.dateText(month, day)
     return Util.text("IGUI_NEV_Dash_Date", tostring((month or 0) + 1), tostring((day or 0) + 1))
 end
 
--- Short date "7/12" (V2): month / day, 1-based, ASCII only.
+-- Short date "7/12": month / day, 1-based, ASCII only.
 function DashInfo.shortDate(month, day)
     return string.format("%d/%d", (month or 0) + 1, (day or 0) + 1)
 end
@@ -228,13 +227,13 @@ end
 -- Whole degrees like a car display (vanilla Temperature.getTemperatureString
 -- has a decimal, too wide for the dashboard); the unit follows the game's
 -- Celsius / Fahrenheit option. The degree sign comes from the translation
--- file: non-ASCII characters in Lua source are mangled by the game (V5).
+-- file: non-ASCII characters in Lua source are mangled by the game.
 function DashInfo.tempText(celsius, asCelsius)
     local v = asCelsius and celsius or (celsius * 9 / 5 + 32)
     return Util.text(asCelsius and "IGUI_NEV_Dash_TempC" or "IGUI_NEV_Dash_TempF", tostring(math.floor(v + 0.5)))
 end
 
--- Temperatures (W2): inside = what the player's watch shows in the car
+-- Temperatures: inside = what the player's watch shows in the car
 -- (ClimateManager.getAirTemperatureForCharacter: the cabin, insulation and
 -- heater included); outside = the air on the car's square without the car.
 -- vehicle:getInsideTemperature() is only the heater's offset, not a temperature.
@@ -246,7 +245,7 @@ function DashInfo.temperatures(vehicle, player)
     return outside, inside
 end
 
--- Daily block (V2): "7/12 14:35" and "18°C / 22°C"; the tooltip spells out
+-- Daily block: "7/12 14:35" and "18°C / 22°C"; the tooltip spells out
 -- the full date and which temperature is which.
 function DashInfo.daily(vehicle, player)
     local gt = getGameTime()
@@ -262,9 +261,9 @@ function DashInfo.daily(vehicle, player)
     }
 end
 
--- Vehicle access badge (UI-DESIGN 19, 19.5): "hacked" | "ignition" | "key" | "none". A key left in the ignition =
--- "ignition" (#423: the badge then takes it out on a click); a key on the player (phone-key style) or the easy-use
--- sandbox option = "key". "ignition" and "key" are the cases Power.driverCanPower accepts (REVIEW 3.2-9: the car
+-- Vehicle access badge: "hacked" | "ignition" | "key" | "none". A key left in the ignition =
+-- "ignition" (the badge then takes it out on a click); a key on the player (phone-key style) or the easy-use
+-- sandbox option = "key". "ignition" and "key" are the cases Power.driverCanPower accepts (the car
 -- powered on with the key in the ignition while the badge said "no key"). Hacked first: Java leaves the ignition of
 -- a hotwired car alone (BaseVehicle.setKeysInIgnition), so a key there could not be taken out anyway.
 function DashInfo.access(vehicle, player)
@@ -275,14 +274,14 @@ function DashInfo.access(vehicle, player)
     return "none"
 end
 
--- #423 (UI-DESIGN 19.5): the key in the ignition can be taken out by `player` - the driver of a car that is not
+-- The key in the ignition can be taken out by `player` - the driver of a car that is not
 -- hacked, with the key in the ignition. Gates both ways in (the badge, the radial menu slice).
 function DashInfo.canTakeKey(vehicle, player)
     return vehicle ~= nil and player ~= nil and vehicle:isDriver(player) and not vehicle:isHotwired()
         and vehicle:isKeysInIgnition()
 end
 
--- Range split for the tooltip (W6): battery km, fuel km (EREV), kWh / 100 km, fuel unlimited (#467, see rangeKm).
+-- Range split for the tooltip: battery km, fuel km (EREV), kWh / 100 km, fuel unlimited (see rangeKm).
 function DashInfo.rangeParts(vehicle)
     local cfg = Registry.get(vehicle)
     local st = State.get(vehicle)

@@ -5,22 +5,22 @@
 -- Parts of this file reuse Project Zomboid content, (c) The Indie Stone; those
 -- parts are not covered by this licence. See NOTICE.txt.
 
--- NEV Lib: vehicle fridge (DESIGN 7.1). Stand-alone module: it only uses
+-- NEV Lib: vehicle fridge. Stand-alone module: it only uses
 -- NEVLib.PowerSupply for electricity, never the battery / powertrain code, so it
 -- can become a generic mod later by swapping the provider.
 --
 -- Vanilla keeps food cold only in a fridge on a powered square, which a car
--- seat is not (M0-REPORT 6). Instead:
+-- seat is not. Instead:
 --   cold  : container custom temperature = vanilla fridge temperature (0.2)
 --   fresh : age taken back by the vanilla fridge factor for the cold minutes
 --   power : drawn per part update; long catch-ups after the area was
 --           unloaded switch the fridge off at the cutoff mid-interval
---   modes : cool / freeze / heat, the same power (DESIGN 7.1 revision 15, #139 / I-231): freeze keeps its
+--   modes : cool / freeze / heat, the same power: freeze keeps its
 --           own freezing progress on the food (vanilla thaws anything in a car: never a powered square);
 --           heat holds the box at 1.5, under the 1.6 where food starts to cook (Food.java:418)
 --   off-car: once the car is powered off the fridge works at most FridgeOffCarHours (24) more game hours,
 --           then pauses (switch still on) until the next power-on; camping keeps the car powered
---   unused : a car never powered on (freshly spawned, #319) gets no fridge at all: paused from its first
+--   unused : a car never powered on (freshly spawned) gets no fridge at all: paused from its first
 --           update until the first power-on, whatever FridgeOffCarHours says
 require "NEVLib/Util"
 require "NEVLib/Registry"
@@ -31,13 +31,13 @@ local Fridge = {}
 NEVLib.Fridge = Fridge
 
 Fridge.PART_ID = "NEVFridge"
--- what a car fridge holds (DESIGN 7.1, #346, user 2026-11-15 "A"): vanilla's smallest fridge (tile ContainerCapacity 20),
+-- what a car fridge holds: vanilla's smallest fridge (tile ContainerCapacity 20),
 -- never more. The vehicle script's container capacity is this (the L6's SelfTest checks a new car); an old save's
 -- fridge made with less is raised to it at load (Parts.migrateFridge)
 Fridge.CAPACITY = 20
 Fridge.TEMPERATURE = 0.2 -- ItemContainer.getTemperature() of a powered vanilla fridge
-Fridge.CUTOFF = 0.10     -- DESIGN 7.1 / 20
-Fridge.REOPEN = 0.15     -- a fridge switched off by low charge reopens here (DESIGN 7.1 revision 15, D3)
+Fridge.CUTOFF = 0.10     -- battery share
+Fridge.REOPEN = 0.15     -- a fridge switched off by low charge reopens here
 Fridge.MODES = { "cool", "freeze", "heat" }
 Fridge.HEAT_TEMPERATURE = 1.5   -- hot food (> 1.3) stays hot; nothing cooks below 1.6 (Food.java:418-419)
 Fridge.FREEZE_MINUTES = 240     -- a powered vanilla freezer freezes in 4 hours (Food.java freezingTime +100 / 4 h)
@@ -46,7 +46,7 @@ Fridge.OFF_CAR_HOURS = 24       -- default of the sandbox option FridgeOffCarHou
 local function temperatureOf(mode)
     return mode == "heat" and Fridge.HEAT_TEMPERATURE or Fridge.TEMPERATURE
 end
--- 1/6 of a vanilla single fridge's generator load (DESIGN 5.3, user 2026-10-10)
+-- 1/6 of a vanilla single fridge's generator load
 Fridge.DEFAULT_KW = NEVLib.Registry.DEFAULTS.fridgeKW
 
 -- Sandbox "FridgeFactor" / "FoodRotSpeed" option values -> multipliers.
@@ -95,8 +95,7 @@ function Fridge.isOn(part)
 end
 
 -- Settle the fridge's pending minutes under its current on / off state before
--- it changes (Util.settlePart; M1 issue 12: switching on used to refund the
--- spoilage of the time before).
+-- it changes (Util.settlePart: otherwise switching on would refund the spoilage of the time before).
 function Fridge.settle(vehicle, why)
     Util.settlePart(vehicle, Fridge.part(vehicle), Fridge.update, why)
 end
@@ -106,7 +105,7 @@ function Fridge.setOn(vehicle, on)
     if not part then return end
     Fridge.settle(vehicle, on and "fridgeOn" or "fridgeOff")
     part:getModData().on = on and true or false
-    part:getModData().autoOff = nil   -- a switch by hand (or by power-off rules) is never reopened (D3)
+    part:getModData().autoOff = nil   -- a switch by hand (or by power-off rules) is never reopened
     local c = part:getItemContainer()
     if c then c:setCustomTemperature((on and not Fridge.isPaused(part)) and temperatureOf(Fridge.mode(part)) or 0) end
     vehicle:transmitPartModData(part)
@@ -114,7 +113,7 @@ function Fridge.setOn(vehicle, on)
     Util.log("FRIDGE", { event = "toggle", on = on and true or false })
 end
 
--- Cool / freeze / heat (DESIGN 7.1 revision 15). Settles the minutes so far under the old mode first.
+-- Cool / freeze / heat. Settles the minutes so far under the old mode first.
 function Fridge.setMode(vehicle, mode)
     local part = Fridge.part(vehicle)
     if not part then return false end
@@ -133,7 +132,7 @@ end
 
 -- Front seats can reach it from inside; from outside through the driver's
 -- door, which must be open or removed - vanilla's seat rule
--- (Vehicles.ContainerAccess.Seat; DESIGN 7.1, REVIEW 3.1-2). A locked door
+-- (Vehicles.ContainerAccess.Seat). A locked door
 -- needs no extra check: it cannot be opened.
 function Fridge.access(vehicle, part, chr)
     if chr:getVehicle() == vehicle then
@@ -153,7 +152,7 @@ local function forEachFood(container, fn)
     local items = container:getItems()
     for i = 0, items:size() - 1 do
         local item = items:get(i)
-        -- B42 milk and some drinks are not Food; vanilla fridges ignore them too (DESIGN 7.1)
+        -- B42 milk and some drinks are not Food; vanilla fridges ignore them too
         if instanceof(item, "Food") then fn(item) end
     end
 end
@@ -171,7 +170,7 @@ end
 function Fridge.mode(part)
     local m = part and part:getModData().mode
     for _, k in ipairs(Fridge.MODES) do if k == m then return m end end
-    return "cool"   -- old saves have no mode: cool, as in v1.1
+    return "cool"   -- old saves have no mode: cool
 end
 
 function Fridge.isPaused(part)
@@ -181,10 +180,10 @@ end
 -- Minutes of this update the fridge may run: all of them while the car is powered (or camping); after a
 -- power-off up to FridgeOffCarHours from the power-off point. The point is set by the first update that
 -- sees the car off (an old save: its first update after loading), taken as the start of that interval.
--- A paused fridge gets no live updates (#253-2, Parts.needsLiveUpdates), so the first update after the next
+-- A paused fridge gets no live updates (Parts.needsLiveUpdates), so the first update after the next
 -- power-on spans the whole pause: when the fridge was paused (`wasPaused`) that update is settled by the off-car
 -- rule (nothing, the pause ran out long before) instead of counting the pause as powered; it then runs again.
--- A car never powered on (#319, supply.everPowered) gets nothing and is marked `unused`; the update that sees the
+-- A car never powered on (supply.everPowered) gets nothing and is marked `unused`; the update that sees the
 -- first power-on spans the unused time and gets nothing either, then the fridge runs from there.
 -- Returns the minutes and whether the car is powered now.
 local function allowedMinutes(vehicle, data, supply, elapsedMinutes, wasPaused)
@@ -235,7 +234,7 @@ function Fridge.update(vehicle, part, elapsedMinutes)
     local data = part:getModData()
     if data.on == nil then data.on = true end
     local supply = PowerSupply.forVehicle(vehicle)
-    -- D3: only a fridge the low charge switched off reopens, back at 15 % (a manual switch-off, or an old
+    -- only a fridge the low charge switched off reopens, back at 15 % (a manual switch-off, or an old
     -- save's off fridge with no reason recorded, stays off)
     if not data.on and data.autoOff and supply and supply.getSoc(vehicle) >= Fridge.REOPEN then
         data.on, data.autoOff = true, nil
@@ -257,7 +256,7 @@ function Fridge.update(vehicle, part, elapsedMinutes)
         if cold > 0 then supply.drainKWh(vehicle, cold * kw / 60) end
         if not stillOn then
             data.on, data.autoOff = false, true
-            -- multiplayer: the switch-off reaches the clients (REVIEW 3.1-6)
+            -- multiplayer: the switch-off reaches the clients
             if isServer and isServer() then vehicle:transmitPartModData(part) end
             Util.log("FRIDGE", { event = "autoOff", soc = socAfter })
         elseif minutes < elapsedMinutes and not powered then
@@ -274,7 +273,7 @@ function Fridge.update(vehicle, part, elapsedMinutes)
         local refund = Fridge.ageRefund(coldMinutes, SandboxVars.FridgeFactor, SandboxVars.FoodRotSpeed)
         forEachFood(container, function(food)
             -- food ages lazily: bring it up to now before taking age back,
-            -- otherwise a long catch-up clamps the refund at 0 (M0 V7)
+            -- otherwise a long catch-up clamps the refund at 0
             food:updateAge()
             food:setAge(math.max(0, food:getAge() - refund))
         end)

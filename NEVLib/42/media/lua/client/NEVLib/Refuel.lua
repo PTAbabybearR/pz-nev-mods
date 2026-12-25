@@ -3,7 +3,7 @@
 -- License, v. 2.0. If a copy of the MPL was not distributed with this
 -- file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
--- NEV Lib: which NEVs near the player are being refuelled (#438, l6-screen-hud-design.md 3.8). Vanilla has no "being
+-- NEV Lib: which NEVs near the player are being refuelled. Vanilla has no "being
 -- refuelled" state, and its two actions (pump, petrol can) write the tank in whole litres; so a tank whose reading went
 -- up counts as being refuelled, for HOLD_MS after the last rise. Client only, read from the shared scan
 -- (NEVLib/Nearby): no network messages, nothing saved. The level shown glides to the new reading.

@@ -3,14 +3,13 @@
 -- License, v. 2.0. If a copy of the MPL was not distributed with this
 -- file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
--- NEV Lib: NEV dashboard layout and drawing (docs/design/ui/dashboard-design.md 2, 16-23, 25). Draws on our own
--- panel NEVLib/DashPanel; NEVLib/DashRoute decides when the player sees it (#339: the driver of an NEV only, other
+-- NEV Lib: NEV dashboard layout and drawing. Draws on our own
+-- panel NEVLib/DashPanel; NEVLib/DashRoute decides when the player sees it (the driver of an NEV only, other
 -- vehicles keep vanilla's or another mod's dashboard untouched).
---  * visual v5, A "cockpit cards" (UI-DESIGN 23, user 2026-10-08): near-black
+--  * "cockpit cards": near-black
 --    glass panel at the bottom centre, three rounded cards; sizes measured
---    from the real fonts at run time (in-game round 1: fonts are far larger
---    than a fixed layout assumes)
---  * no ignition on an NEV (UI-DESIGN 19): vanilla engine light, battery
+--    from the real fonts at run time (fonts can be far larger than a fixed layout assumes)
+--  * no ignition on an NEV: vanilla engine light, battery
 --    light and key slot hidden; one access badge (key / hacked / none) at
 --    the left end of the icon row; powered = cards shown, off = the panel
 --    shrinks to the icon row (plus the middle card while charging)
@@ -18,7 +17,7 @@
 --    fridge, camping, air filter, range extender (one centre line, even pitch)
 --  * left card: gear + speed | mode label + cruise | energy-mode segments
 --    middle card: battery / fuel bars | right card: range, date + time, temps
---  * tooltips follow the mouse (W8)
+--  * tooltips follow the mouse
 -- What is shown comes from NEVLib/DashInfo (unit tested); this file only lays
 -- it out and handles clicks. Entry points for the panel: drawFrame (prerender),
 -- drawContents (render), click, applyLayout.
@@ -40,8 +39,8 @@ NEVLib.Dashboard = Dashboard
 local T = Util.text
 local C = DashInfo.COLORS
 
--- Base pixels (UI-DESIGN 23.1), scaled by the width of the vanilla background
--- texture (the panel keeps it as nevBgW, 25.3-2); everything holding text is
+-- Base pixels, scaled by the width of the vanilla background
+-- texture (the panel keeps it as nevBgW); everything holding text is
 -- measured instead.
 Dashboard.BASE_W = 552            -- vanilla background width = scale 1
 Dashboard.MIN_W = 600             -- panel width at scale 1 (A mock-up)
@@ -66,10 +65,10 @@ Dashboard.ICON_GROUPS = {
 Dashboard.LAMP_SLOTS = 4          -- fridge, camping, air filter, range extender
 Dashboard.LAMP = 20
 Dashboard.ICON = 18               -- plug / fuel icons in the bars
-Dashboard.BADGE_ARROW = 13        -- port side badge: solid triangle at the icon's bottom right (round 4; 11 until #338 Q3)
-Dashboard.PORTS_GAP = 14          -- collapsed bar: plug group to fuel group (#338 Q2)
+Dashboard.BADGE_ARROW = 13        -- port side badge: solid triangle at the icon's bottom right
+Dashboard.PORTS_GAP = 14          -- collapsed bar: plug group to fuel group
 Dashboard.BAR_MIN_W = 130         -- shortest bar; bars grow to fill the middle card
-Dashboard.READ_MS = 250           -- #320: the numbers are read every 0.25 s (UI clock = real time), Dashboard.readings
+Dashboard.READ_MS = 250           -- The numbers are read every 0.25 s (UI clock = real time), Dashboard.readings
 
 local TEX = {}
 local function tex(name)
@@ -94,7 +93,7 @@ end
 ---------------------------------------------------------------------------
 
 -- The layout only changes with what the comment above lists, so it is
--- measured again only when one of those changed (REVIEW 3.4-14: about 20
+-- measured again only when one of those changed (about 20
 -- string measurements and getText calls every frame). Font heights stand in
 -- for "the fonts" (the font size option changes them).
 function Dashboard.layoutKey(self)
@@ -112,14 +111,14 @@ function Dashboard.measureCached(self)
     return Dashboard.measure(self)
 end
 
--- Width of a port icon with its side badge (half the badge sticks out on the right; #338).
+-- Width of a port icon with its side badge (half the badge sticks out on the right).
 function Dashboard.portW(s)
     return (Dashboard.ICON + Dashboard.BADGE_ARROW * 0.5) * s
 end
 
 -- Returns L: { s, W, H, powered, charging, collapsed, top, cards = { left,
 -- mid, right }, blocks by name {x, y, w, h, ...}, groupX = { left, right } }.
--- Visual v5 (UI-DESIGN 23, A "cockpit cards"): three rounded cards under the
+-- "Cockpit cards": three rounded cards under the
 -- icon row; sizes measured from the real fonts.
 function Dashboard.measure(self)
     local v = self.vehicle
@@ -136,7 +135,7 @@ function Dashboard.measure(self)
 
     -- middle card: battery (+ fuel) rows
     local rowH = math.max(hM, Dashboard.ICON * s)
-    local rowGap = 14 * s      -- room for the fuel -> battery flow arrows (W10)
+    local rowGap = 14 * s      -- room for the fuel -> battery flow arrows
     local pctW = textW(M, "100%")
     local barsFixed = Dashboard.portW(s) + 10 * s + 8 * s + pctW
     local bars = add("bars", { rowH = rowH, rowGap = rowGap, h = L.erev and (rowH * 2 + rowGap) or rowH,
@@ -200,7 +199,7 @@ function Dashboard.measure(self)
             add("chargeInfo", { x = cr.x + pad, y = L.blocks.daily.y + hS * 2 + 2 * s, w = rightIn, h = hS })
         end
     elseif L.charging then
-        -- off but charging (UI-DESIGN 19.3): the middle card alone, time left under the bars
+        -- off but charging: the middle card alone, time left under the bars
         local inner = math.max(minW - side * 2 - pad * 2, bars.w, chargeTxt)
         bars.w = inner
         local cardH = bars.h + 4 * s + hS + pad * 2
@@ -216,7 +215,7 @@ function Dashboard.measure(self)
     if L.collapsed then
         L.W = minW
         L.H = Dashboard.COLLAPSED_H * s
-        -- the plug (+ fuel) with its side badge on the icon row (#338 Q2); x once the groups are placed
+        -- the plug (+ fuel) with its side badge on the icon row; x once the groups are placed
         local n = L.erev and 2 or 1
         add("ports", { y = (Dashboard.ICON_ROW_Y + (Dashboard.ICON_SLOT - Dashboard.ICON) / 2) * s,
                        w = Dashboard.portW(s) * n + (n - 1) * Dashboard.PORTS_GAP * s, h = Dashboard.ICON * s })
@@ -263,13 +262,13 @@ end
 -- The vanilla-style icons (the panel's own children, NEVLib/DashPanel)
 ---------------------------------------------------------------------------
 
--- The obsolete player patch (25.8) calls this from its own panel; the panel
+-- The obsolete player patch calls this from its own panel; the panel
 -- has nothing of vanilla's left to hide, only the screen button.
 function Dashboard.applyVisibility(self)
     Dashboard.applyScreenButton(self)
 end
 
--- Radio button -> infotainment screen button (UI-DESIGN 13). Only the icon,
+-- Radio button -> infotainment screen button. Only the icon,
 -- the tooltip and the size change; the click is the panel's onClickRadio.
 -- Checked every frame, so installing / removing the item is seen.
 function Dashboard.applyScreenButton(self)
@@ -310,7 +309,7 @@ function Dashboard.applySize(self, L)
     local num = self.playerNum or 0
     self.nevGroupX = L.groupX
     -- placed every time, not only when the size changes: the panel starts at (0, 0) with the collapsed size, which
-    -- a layout may equal (25.3)
+    -- a layout may equal
     self:setWidth(L.W)
     self:setX(getPlayerScreenLeft(num) + (getPlayerScreenWidth(num) - L.W) / 2)
     self:setHeight(L.H)
@@ -371,8 +370,7 @@ local function levelColor(level) return C[level] or C.ok end
 
 -- Animation clock in ms, advanced every frame by the time since the last UI
 -- render - the way vanilla UI animates (UIManager.getMillisSinceLastRender).
--- Not the wall clock: in game getTimestampMs()-based blinking and the charge
--- flow stood still (round 4, X2 / Q3).
+-- Not the wall clock: in game getTimestampMs()-based blinking and the charge flow stand still.
 Dashboard.clock = 0
 local ticked = {}               -- players whose panel has drawn in this frame: two panels (split screen) move it once
 function Dashboard.tick(playerNum)
@@ -392,7 +390,7 @@ local function blink(ms)
 end
 
 -- `tip`: the text, or a function making it - most tips format numbers and look up texts, and only the one under the
--- mouse is ever shown, so they are made when drawn (#253-6: 1.3.1 built every tip on every frame). Dashboard.tipOf.
+-- mouse is ever shown, so they are made when drawn. Dashboard.tipOf.
 local function hit(self, x, y, w, h, action, tip)
     self.nevHits[#self.nevHits + 1] = { x = x, y = y, w = w, h = h, action = action, tip = tip }
 end
@@ -404,7 +402,7 @@ end
 
 local function pct(frac) return string.format("%d", math.floor(Util.clamp(frac, 0, 1) * 100 + 0.5)) end
 
--- #320 (user 10-20: 「A，仪表盘数字改成每 0.25 秒刷新，警告灯照旧实时」): the numbers - speed, battery and fuel
+-- The numbers - speed, battery and fuel
 -- (percent and bar fill), range, date / time / temperatures, charge time left - are read every READ_MS of the UI
 -- clock; the frames in between draw the last reading. The lights, the gear letter, the energy-mode buttons, the
 -- regen / charging / range-extender animations and the blinking stay live every frame. A new car or a changed
@@ -426,13 +424,12 @@ function Dashboard.readings(self, L)
     return r
 end
 
--- Rounded rectangle from the deco_ corner / fill textures (UI-DESIGN 23.3),
+-- Rounded rectangle from the deco_ corner / fill textures,
 -- tinted c with alpha a; squareBottom = bottom corners square (the panel sits
 -- on the screen edge).
 local function rrect(self, x, y, w, h, r, c, a, squareBottom)
     if w <= 0 or h <= 0 then return end
-    -- whole pixels: fractional edges left 1 px seams between the pieces
-    -- (preview of the 48 % fuel bar, 2026-10-08)
+    -- whole pixels: fractional edges leave 1 px seams between the pieces
     local x1, y1 = math.floor(x + w + 0.5), math.floor(y + h + 0.5)
     x, y = math.floor(x + 0.5), math.floor(y + 0.5)
     w, h = x1 - x, y1 - y
@@ -483,8 +480,8 @@ function Dashboard.drawBackground(self, L)
     end
 end
 
--- Access badge (UI-DESIGN 19): display only - but for a key in the ignition, which a click takes out (#423, 19.5;
--- the same action as the radial slice, Menu.takeKey).
+-- Access badge: display only - but for a key in the ignition, which a click takes out (the same action as the radial
+-- slice, Menu.takeKey).
 function Dashboard.drawBadge(self, L)
     local v = self.vehicle
     local a = DashInfo.access(v, self.character)
@@ -494,7 +491,7 @@ function Dashboard.drawBadge(self, L)
     if a == "hacked" then
         name, col, tip = "hacked", C.orange, T("IGUI_NEV_Dash_Hacked")
     elseif a == "ignition" then
-        -- icon and colour as the user-draft K2 / 甲 (docs/design/ui/img/b-key-icon-draft.png; the user picks 12-09)
+        -- icon and colour of the key badge
         name, col, tip = "key_ignition", L.powered and C.ok or C.text, T("IGUI_NEV_Dash_AccessIgnition")
         local player = self.character
         if DashInfo.canTakeKey(v, player) then action = function() Menu.takeKey(player, v) end end
@@ -507,13 +504,13 @@ function Dashboard.drawBadge(self, L)
     hit(self, x, y, size, size, action, tip)
 end
 
--- Left card, first line: gear letter, speed, unit (one line, UI-DESIGN 23.1).
+-- Left card, first line: gear letter, speed, unit (one line).
 function Dashboard.drawGear(self, L)
     local b = L.blocks.gear
     if not b then return end
     local v = self.vehicle
     local gear = DashInfo.gear(v)
-    text(self, gear, b.x, b.y, C.text, UIFont.Large)   -- P too: the normal colour (#338)
+    text(self, gear, b.x, b.y, C.text, UIFont.Large)   -- P too: the normal colour
     local kmh = Dashboard.readings(self, L).kmh
     local sx = b.x + b.gearW + 8 * L.s
     text(self, kmh, sx, b.y, C.text, UIFont.Large)
@@ -545,12 +542,12 @@ function Dashboard.drawBar(self, L, y, opts)
         if g then self:drawTextureScaled(g, bx - 4 * s, ty - 5 * s, fw + 8 * s, th + 10 * s, 0.35, opts.color.r, opts.color.g, opts.color.b) end
         rrect(self, bx, ty, fw, th, th / 2, opts.color, 1)
     end
-    -- regen: the end of the fill alternates cyan / track so it clearly blinks (X2)
+    -- regen: the end of the fill alternates cyan / track so it clearly blinks
     if opts.regen and fw > 0 then
         local sw = math.min(fw, math.max(6 * s, bw * 0.08))
         rect(self, bx + fw - sw, ty, sw, th, blink(250) and C.regen or C.barTrack, 1)
     end
-    -- charging: a light pulse walks the empty part and back; above ~92 % the end blinks (Q3)
+    -- charging: a light pulse walks the empty part and back; above ~92 % the end blinks
     if opts.charging and frac < 1 then
         local pw = math.max(8 * s, bw * 0.12)
         local room = bw - fw
@@ -585,7 +582,7 @@ local function fuelTip(rd)
     return function() return T("IGUI_NEV_Dash_FuelTip", string.format("%.1f", fuelL), string.format("%.0f", fuelCap), pct(frac)) end
 end
 
--- Powered off (collapsed): the plug (+ fuel) with its side badge on the icon row, hover as on the bars (#338 Q2).
+-- Powered off (collapsed): the plug (+ fuel) with its side badge on the icon row, hover as on the bars.
 function Dashboard.drawPorts(self, L)
     local b = L.blocks.ports
     if not b then return end
@@ -610,7 +607,7 @@ function Dashboard.regen(self)
     local speed = v:getCurrentSpeedKmHour()
     local now = Dashboard.clock
     if DashInfo.regenActive(v:isEngineRunning(), self.nevLastSpeed, speed, v:isGasPedalPressed()) then
-        self.nevRegenUntil = now + 600   -- long enough to see a blink (X2)
+        self.nevRegenUntil = now + 600   -- long enough to see a blink
     elseif v:isGasPedalPressed() then
         self.nevRegenUntil = 0
     end
@@ -641,7 +638,7 @@ function Dashboard.drawBars(self, L)
         color = flevel == "ok" and C.fuel or levelColor(flevel),
         tip = fuelTip(rd),
     })
-    -- range extender generating: three chevrons between the bars light up in turn (W10)
+    -- range extender generating: three chevrons between the bars light up in turn
     if DashInfo.rexLamp(v) == "on" then
         local a = 11 * L.s
         local x0 = b.x + Dashboard.portW(L.s) + 10 * L.s
@@ -655,9 +652,9 @@ function Dashboard.drawBars(self, L)
     end
 end
 
--- Energy modes (W4) as a three-segment control (UI-DESIGN 23.1); the ones the
+-- Energy modes as a three-segment control; the ones the
 -- charge does not allow are dimmed (clicking tells why); fuel priority
--- without fuel is flagged (W11).
+-- without fuel is flagged.
 local MODES = {
     { mode = "ev", icon = "mode_ev", tip = "IGUI_NEV_Mode_EV" },
     { mode = "hybrid", icon = "mode_hybrid", tip = "IGUI_NEV_Mode_Hybrid" },
@@ -698,7 +695,7 @@ function Dashboard.drawModes(self, L)
     end
 end
 
--- Right card, lower lines: date + time, temperatures (V2); tooltip with the full text.
+-- Right card, lower lines: date + time, temperatures; tooltip with the full text.
 function Dashboard.drawDaily(self, L)
     local b = L.blocks.daily
     if not b then return end
@@ -717,7 +714,7 @@ function Dashboard.drawRange(self, L)
     local ny = b.y + L.hS
     local rd = Dashboard.readings(self, L)
     local km = rd.rangeKm
-    -- #467: vanilla gas consumption multiplier 0 with fuel in the tank: fuel does not limit the range
+    -- vanilla gas consumption multiplier 0 with fuel in the tank: fuel does not limit the range
     local unlimited = rd.rangeUnlimited
     local rlevel = unlimited and "ok" or DashInfo.rangeLevel(km, Registry.get(v))
     local kmText = unlimited and T("IGUI_NEV_Dash_RangeUnlimited") or tostring(km)
@@ -767,7 +764,7 @@ function Dashboard.drawLamps(self, L)
                               action = function() Menu.run(player, "toggleFridge", v) end }
     end
     if cfg.camping then
-        -- I-228 (UI-DESIGN 24): the slot shows the current mode - tent while camping, a steering
+        -- The slot shows the current mode - tent while camping, a steering
         -- wheel while driving; the tip names the mode and what a click does
         lamps[#lamps + 1] = { icon = st.camping and "camping" or "driving", color = st.camping and C.camping or C.ok,
                               tip = st.camping and "IGUI_NEV_Dash_Camping" or "IGUI_NEV_Dash_Driving",
@@ -796,7 +793,7 @@ function Dashboard.drawLamps(self, L)
     end
 end
 
--- Tooltip next to the mouse (W8), kept on screen.
+-- Tooltip next to the mouse, kept on screen.
 function Dashboard.drawTooltip(self, L)
     if not self:isMouseOver() then return end
     local mx, my = self:getMouseX(), self:getMouseY()

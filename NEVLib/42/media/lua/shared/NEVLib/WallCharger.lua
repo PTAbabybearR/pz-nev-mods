@@ -3,7 +3,7 @@
 -- License, v. 2.0. If a copy of the MPL was not distributed with this
 -- file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
--- NEV Lib: the home charger mounts on a wall (#183, user 2026-11-03). One item,
+-- NEV Lib: the home charger mounts on a wall. One item,
 -- NEVLib.HomeCharger2: placed on open floor it is the standing charger (sprites
 -- 0-3, Facing S E N W); placed with its back to a wall it is the wall box
 -- (sprites 4-7, vanilla MoveType WallObject, same facings). Looks only: both
@@ -72,10 +72,10 @@ function WallCharger.wallProps(square, facing)
     return props
 end
 
--- why a charger cannot go on `square` facing `facing` (user 11-04, review 20.1-2: one charger per square, and no
+-- why a charger cannot go on `square` facing `facing` (one charger per square, and no
 -- quiet fall back to the standing charger): "square" a charger is already there; "wall" (standing sprites only)
 -- that side has a wall, the standing charger itself could go down there by vanilla's rules, but the wall box
--- cannot hang - something already hangs on that side (review 20.9: a fridge, a counter, a car on the square
+-- cannot hang - something already hangs on that side (a fridge, a counter, a car on the square
 -- stop both, and vanilla's red cursor is not ours to explain); nil when vanilla's own rules decide
 function WallCharger.blockReason(square, facing, spriteName)
     if not square or not (WallCharger.isFloor(spriteName) or WallCharger.isWall(spriteName)) then return nil end
@@ -96,8 +96,8 @@ WallCharger.BLOCK_TEXT = { square = "IGUI_NEV_ChargerSquareTaken", wall = "IGUI_
 
 -- with no facing chosen: first a wall it can hang on; failing that, turn to a wall that is taken, so blockReason
 -- shows red and says why instead of the cursor keeping the item's own facing and putting a standing charger down
--- quietly (#183, user 11-04 / review 20.1-2; v1.6.0 release regression 11-10). Like vanilla wall objects, which
--- snap to any wall on that side, taken or not (ISMoveableSpriteProps:snapFaceToSquare)
+-- quietly. Like vanilla wall objects, which snap to any wall on that side, taken or not
+-- (ISMoveableSpriteProps:snapFaceToSquare)
 local snap = Util.guard("wallChargerSnap", function(square)
     for _, f in ipairs(WallCharger.SNAP) do
         if WallCharger.wallProps(square, f[1]) then return f[2] end
@@ -144,7 +144,7 @@ function WallCharger.install()
     local origInstance = ISMoveableSpriteProps.instanceItem
     function ISMoveableSpriteProps:instanceItem(spriteNameOverride)
         local name = spriteNameOverride or self.spriteName
-        -- #402: a charger picked up while it looks "charging" (a single player save, design 7.3) is its standby tile
+        -- A charger picked up while it looks "charging" (a single player save) is its standby tile
         local standby = NEVLib.ChargeGun.standbyName(name)
         if standby ~= name then
             name = standby

@@ -3,15 +3,15 @@
 -- License, v. 2.0. If a copy of the MPL was not distributed with this
 -- file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
--- NEV Lib: where NEVs spawn (DESIGN 10.1, #222, user 2026-10-16).
+-- NEV Lib: where NEVs spawn.
 -- Every registered NEV spawns wherever vanilla spawns ordinary cars (ZONES), as a SHARE of the cars each zone
 -- table spawns: the weight is worked out from the table's final total, so other vehicle mods (KI5 adds 1-5 per
 -- car to the same tables) cannot dilute it away. Every car gets BASE everywhere (parking stalls - roadside, homes,
 -- shop and gas station lots - are 3/4 of the map's vehicle zones); a model pack may set more for a zone in
 -- `spawn` (the L6: good / medium). x the sandbox SpawnRate, the NEVs of one table capped at CAP together.
 -- The tables are written when the world is set up and again once the save's sandbox values are loaded
--- (OnLoadMapZones): OnInitWorld fires before vanilla loads them (IsoWorld.init), so a continued save saw the
--- default 1 there (v1.0-v1.2, #222).
+-- (OnLoadMapZones): OnInitWorld fires before vanilla loads them (IsoWorld.init), so a continued save would see the
+-- default 1 there.
 require "NEVLib/Util"
 require "NEVLib/Config"
 require "NEVLib/Registry"
@@ -56,7 +56,7 @@ function Spawns.shares(model)
     return out
 end
 
--- A model's own spawn switch (DESIGN 10.1 revision 66): `spawnOption = "<table>.<key>"` names the boolean option
+-- A model's own spawn switch: `spawnOption = "<table>.<key>"` names the boolean option
 -- SandboxVars.<table>.<key> of the model pack. false = this car is left out of every table; not registered,
 -- unreadable (no such option yet, a typo) = on.
 function Spawns.enabled(model)

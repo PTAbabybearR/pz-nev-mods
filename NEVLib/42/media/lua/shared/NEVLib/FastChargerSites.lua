@@ -3,23 +3,23 @@
 -- License, v. 2.0. If a copy of the MPL was not distributed with this
 -- file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
--- #316 DC fast chargers: where each vanilla gas station gets its chargers (dc-fast-charger-design.md 2).
--- GENERATED offline (the #316 station map tool, its table command) from the vanilla 42.22 map - do not edit.
--- stations[key]: key = the station's pump square with the smallest (y, x); need = chargers to place (F2);
--- pumps = its pump squares (deduplicated); sites = candidate squares in pick order (tier 1 painted stalls,
--- 2 vanilla parking zones; nearer first; no pump island ends since 11-17); the ones after the first `need`
--- stand in when a car is on one. face = the side the charger looks to; floor = the square's floor sprite the
--- site expects. short = chargers this station misses (no parking stall near enough): need is what it gets.
--- pending = a station waiting for the user (none since v4: st0 is need 0 by the user's R23, FastChargers.EXCLUDE keeps it out).
--- tier 0 = a site the user marked by hand (design 17); burnt = true: a burned-out charger stands there (st16 only,
--- design 17.6): it never charges, it is only a prop. half = true: the charger is drawn half a square west
--- (nev_dcfast_01_16..27, design 21.3: st30's back-to-back pairs on the stall centre line; 27 px of 32, 0.08 short).
--- total = the sum of need over the stations (SelfTest and L1 13.1-1 check the stations add up to it).
+-- DC fast chargers: where each vanilla gas station gets its chargers.
+-- GENERATED offline from the vanilla 42.22 map - do not edit.
+-- stations[key]: key = the station's pump square with the smallest (y, x); need = chargers to place; pumps = its pump
+-- squares (deduplicated); sites = candidate squares in pick order (tier 1 painted stalls, 2 vanilla parking zones;
+-- nearer first; no pump island ends); the ones after the first `need` stand in when a car is on one. face = the side
+-- the charger looks to; floor = the square's floor sprite the site expects. short = chargers this station misses (no
+-- parking stall near enough): need is what it gets.
+-- pending = a station whose need is not settled (none now).
+-- tier 0 = a site marked by hand; burnt = true: a burned-out charger stands there (st16 only): it never charges, it
+-- is only a prop. half = true: the charger is drawn half a square west (nev_dcfast_01_16..27, st30's back-to-back
+-- pairs on the stall centre line; 27 px of 32, 0.08 short).
+-- total = the sum of need over the stations (the self test and a unit test check the stations add up to it).
 NEVLib = NEVLib or {}
 NEVLib.FastChargerSites = {
     version = 1, game = "42.22", total = 240,
     stations = {
-        -- st0: none here - R23 用户 11-17 23:01：「st0场景应该是个演示用的场景，不是正常游玩地图，所以也不放」
+        -- st0: none here - a demo scene, not a map one plays on
         ["15027,514"] = { id = 0, need = 0,
             pumps = { { 15027, 514 }, { 15029, 514 }, { 15031, 514 }, { 15033, 514 }, { 15027, 517 }, { 15029, 517 }, { 15031, 517 }, { 15033, 517 } },
             sites = {
@@ -113,7 +113,7 @@ NEVLib.FastChargerSites = {
                 { 12565, 2565, 0, tier = 1, face = "W", floor = "blends_street_01_53" },
             },
         },
-        -- st10: none here - R02 用户 11-17 22:1x：「ST10的油泵不在加油站，不需要放充电桩」（原人工位 15422,2635 一并取消）
+        -- st10: none here - its pumps are not at a gas station
         ["15372,2636"] = { id = 10, need = 0,
             pumps = { { 15372, 2636 }, { 15373, 2636 } },
             sites = {
@@ -176,7 +176,7 @@ NEVLib.FastChargerSites = {
                 { 12437, 3539, 0, tier = 1, face = "S", floor = "blends_street_01_55" },
             },
         },
-        -- st16: R04 / R05: only the burned-out charger; it never charges (user 11-17: 烧毁桩不能充电), no other site here
+        -- st16: only the burned-out charger; it never charges, no other site here
         ["13645,4071"] = { id = 16, need = 1,
             pumps = { { 13645, 4071 }, { 13646, 4071 } },
             sites = {
@@ -282,7 +282,8 @@ NEVLib.FastChargerSites = {
                 { 12684, 6526, 0, tier = 1, face = "W", floor = "floors_exterior_tilesandstone_01_7" },
             },
         },
-        -- st27: R11: the white concrete blocks (street_decoration_01_29) on 4 of the 5 sites are taken away first (FastChargers.TAKE_AWAY, 11-18)
+        -- st27: the white concrete blocks (street_decoration_01_29) on 4 of the 5 sites are taken away first
+        -- (FastChargers.TAKE_AWAY)
         ["11824,6880"] = { id = 27, need = 5,
             pumps = { { 11824, 6880 }, { 11825, 6880 }, { 11829, 6880 }, { 11830, 6880 } },
             sites = {
@@ -310,7 +311,8 @@ NEVLib.FastChargerSites = {
                 { 7315, 8192, 0, tier = 1, face = "N", floor = "blends_street_01_48" },
             },
         },
-        -- st30: R14 / user 19:36: back to back on the stall centre line - the 12 back-to-back chargers are drawn half a square west (half = true, 27 px of 32: 0.08 square short, the tile frame's limit; coordinator 11-18 route 1)
+        -- st30: back to back on the stall centre line - the 12 back-to-back chargers are drawn half a square west
+        -- (half = true, 27 px of 32: 0.08 square short, the tile frame's limit)
         ["11609,8303"] = { id = 30, need = 18,
             pumps = { { 11609, 8303 }, { 11610, 8303 }, { 11613, 8303 }, { 11614, 8303 }, { 11609, 8312 }, { 11610, 8312 }, { 11613, 8312 }, { 11614, 8312 } },
             sites = {
@@ -452,7 +454,7 @@ NEVLib.FastChargerSites = {
                 { 10155, 12793, 0, tier = 1, face = "S", floor = "blends_street_01_48" },
             },
         },
-        -- st41: none here - R22 用户 11-17 22:58：「st41不是加油站，这次不放充电桩了」
+        -- st41: none here - not a gas station
         ["975,12964"] = { id = 41, need = 0,
             pumps = { { 975, 12964 }, { 975, 12965 } },
             sites = {

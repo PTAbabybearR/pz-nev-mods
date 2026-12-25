@@ -3,12 +3,11 @@
 -- License, v. 2.0. If a copy of the MPL was not distributed with this
 -- file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
--- NEV Lib: the NEVs around the local player, found by one scan that the client modules share (#253-7).
--- 1.3.1 had three of its own: ArmorModels (31 x 31 every 60 frames - more often the higher the frame rate),
--- RexSound (31 x 31 every 500 ms) and ChargeUI (21 x 21 every 2 s). Now one scan every SCAN_MS of real time, and
--- each module gets the list (Nearby.onScan). #327: the scan walks the cell's vehicles (a Java Set: iterator(), no
--- get - DESIGN 13.5-2) and keeps the NEVs within RADIUS on the player's level - the same 61 x 61 square the
--- square scan covered, at about a third of its cost with 30 cars around; run by NEVLib/Schedule.
+-- NEV Lib: the NEVs around the local player, found by one scan that the client modules share.
+-- One scan every SCAN_MS of real time (not every so many frames, which would cost more the higher the frame rate),
+-- and each module gets the list (Nearby.onScan). The scan walks the cell's vehicles (a Java Set: iterator(), no get)
+-- and keeps the NEVs within RADIUS on the player's level - about a third of the cost of a scan square by square with
+-- 30 cars around; run by NEVLib/Schedule.
 require "NEVLib/Util"
 require "NEVLib/Registry"
 require "NEVLib/Schedule"
@@ -19,16 +18,16 @@ NEVLib.Nearby = Nearby
 
 Nearby.RADIUS = 30
 Nearby.SCAN_MS = 500
-Nearby.NEAR = 10                                         -- #327 1d: the cars the armour fast check still looks at
+Nearby.NEAR = 10                                         -- The cars the armour fast check still looks at
 
 local list = {}
 local cfgs = {}                                          -- vehicle -> its Registry entry, for the last scan's list
 local nears = {}                                         -- vehicle -> true: within NEAR of the player at the last scan
 local listeners = {}
 -- vehicle -> its Registry entry, or false for a car that is none of ours: a car's script never changes, so the scan reads it
--- (a Java call and a string cut) once a car, not once a car every scan (F11: 30 cars around, 2 scans a second).
+-- (a Java call and a string cut) once a car, not once a car every scan.
 -- The one exception is the vanilla debug menu (ISVehicleMenu.onDebugSetScript / reloadVehicles), which swaps a car's script:
--- not handled, debug only (same as DESIGN 9.1's scriptReloaded note).
+-- not handled, debug only.
 local cfgMemo = setmetatable({}, { __mode = "k" })
 
 -- The NEVs of the last scan, each once.
@@ -38,11 +37,11 @@ function Nearby.list() return list end
 function Nearby.onScan(fn) listeners[#listeners + 1] = fn end
 
 -- The Registry entry of a car in the last scan's list, read once by the scan (a listener asking Registry.get again
--- paid a Java call a car every scan, #327 5-6); any other car: Registry.get.
+-- would pay a Java call a car every scan); any other car: Registry.get.
 function Nearby.cfg(v) return cfgs[v] or Registry.get(v) end
 
--- Whether a car of the last scan's list was within NEAR (the same square box as RADIUS) of the player then (#327 1d:
--- read from the scan's own coordinates, no Java call).
+-- Whether a car of the last scan's list was within NEAR (the same square box as RADIUS) of the player then (read from
+-- the scan's own coordinates, no Java call).
 function Nearby.near(v) return nears[v] == true end
 
 function Nearby.scan(player)

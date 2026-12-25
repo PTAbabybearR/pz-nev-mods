@@ -3,13 +3,12 @@
 -- License, v. 2.0. If a copy of the MPL was not distributed with this
 -- file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
--- NEV Lib: the simulated engine sound heard inside an NEV (DESIGN 3.6 revision 49, #236, design
--- docs/design/cabin/engine-sound-design.md). User 11-03: everybody in the car hears it, on by default, it follows
--- the speed and the pedal, the vanilla sports car sound (event Vehicle/Sport/Engine); 11-04, after listening: way B
--- (an emitter of its own, fed from Lua). Client only and local only: every client plays it for the car its own
--- players sit in, nothing is networked, no world sound (zombies hear the noise of DESIGN 3.6, not this).
+-- NEV Lib: the simulated engine sound heard inside an NEV. Everybody in the car hears it, on by default; it follows
+-- the speed and the pedal, with the vanilla sports car sound (event Vehicle/Sport/Engine) on an emitter of its own,
+-- fed from Lua. Client only and local only: every client plays it for the car its own players sit in, nothing is
+-- networked, no world sound (zombies hear the noise the powertrain makes, not this).
 --
--- The emitter is taken from the world and owned (design 3.2): a free emitter stays in IsoWorld.currentEmitters,
+-- The emitter is taken from the world and owned: a free emitter stays in IsoWorld.currentEmitters,
 -- which the world ticks every 30 ms and, once empty, clears and hands to the next caller (IsoWorld:3090-3101); a
 -- stale reference would then move someone else's sound. Like the vanilla generator (IsoGenerator:719-720, :441-442):
 -- takeOwnershipOfEmitter right away, tick it ourselves, returnOwnershipOfEmitter when done.
@@ -25,9 +24,8 @@ local EngineSound = {}
 NEVLib.EngineSound = EngineSound
 
 EngineSound.SOUND = "VehicleEngineSportsCar"   -- event:/Vehicle/Sport/Engine
--- The feed the user listened to and picked on 11-04 (the in-game probe of way B): 800 at
--- rest, linear to 6000 at 120 km/h and above, no gear shifts. Changing these changes the approved sound: back to
--- the user first (procedure 5.3).
+-- The feed, picked by ear in the game: 800 at rest, linear to 6000 at 120 km/h and above, no gear shifts. Changing
+-- these changes how the car sounds: listen to it in the game first.
 EngineSound.RPM_IDLE = 800
 EngineSound.RPM_SPAN = 5200
 EngineSound.RPM_FULL_KMH = 120
@@ -40,11 +38,11 @@ function EngineSound.rpm(kmh)
     return EngineSound.RPM_IDLE + math.min(math.abs(kmh) / EngineSound.RPM_FULL_KMH, 1) * EngineSound.RPM_SPAN
 end
 
--- VehicleLoad, 0 or 1 like the approved feed (design 3.5). Cruise control on: 1 (the car holds its own throttle,
+-- VehicleLoad, 0 or 1 as the feed was tuned. Cruise control on: 1 (the car holds its own throttle,
 -- 0.5, CarController:249-252), the same for driver and passengers. A local driver: the pedal (isGas || isGasR of
 -- this client's keys). A passenger's client has no keys of the driver, but the throttle comes with the vehicle
 -- physics packet (VehiclePhysicsPacket:180, VehicleManager:268): a ramp, +-multiplier/30 a frame, 1 -> 0 in about
--- 0.62 s (CarController:241-255), so not "above 0" but its trend (M2 design review, review log 34.3-1): up = 1,
+-- 0.62 s (CarController:241-255), so not "above 0" but its trend: up = 1,
 -- down or 0 = 0, unchanged = the last Load (an interpolation buffer that ran dry holds a middle value,
 -- VehicleInterpolation:239). s = this car's entry in playing: the last throttle read (s.thr) and Load (s.load); no
 -- last read (just started, just moved from the driver's seat, cruise just off) = "above 0" once. The driver's and
@@ -63,16 +61,16 @@ function EngineSound.load(vehicle, driverHere, s)
     return load
 end
 
--- The switch in the vehicle settings (design 4; user 11-05: on the car, every car remembers its own, the same for
--- everybody in it). Read only: State.get would write the table on this client, and nil (a save from before #236)
--- is on, the default (user 11-03).
+-- The switch in the vehicle settings (on the car, every car remembers its own, the same for
+-- everybody in it). Read only: State.get would write the table on this client, and nil (a save from before the switch
+-- existed) is on, the default.
 function EngineSound.isOff(vehicle)
     local st = vehicle:getModData()[State.KEY]
     return type(st) == "table" and st.engineSoundOff == true
 end
 
 -- Should this local player's car sound? Seated in a registered NEV that is powered for driving, the switch on, and
--- the player awake and alive; not while towed (the car is not driving itself) or out of the world (design 2-2).
+-- the player awake and alive; not while towed (the car is not driving itself) or out of the world.
 function EngineSound.wanted(player, vehicle)
     return Registry.get(vehicle) ~= nil and vehicle:isEngineRunning() and not player:isDead() and not player:isAsleep()
         and vehicle:getVehicleTowedBy() == nil and vehicle:getSquare() ~= nil and not EngineSound.isOff(vehicle)
@@ -139,7 +137,7 @@ local function feed(vehicle, s, driverHere)
 end
 
 -- Every frame while something plays: stop what is no longer wanted the same frame, feed the rest. Paused: no new
--- values (design 2-2: as a vanilla car sounds while paused; checked against one in L3).
+-- values (as a vanilla car sounds while paused).
 -- (stops are collected first: playing is not changed while pairs walks it, Kahlua's table gives no guarantee)
 function EngineSound.tick()
     local cars, gone = wantedCars(), nil

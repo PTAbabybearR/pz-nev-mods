@@ -3,18 +3,18 @@
 -- License, v. 2.0. If a copy of the MPL was not distributed with this
 -- file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
--- NEV Lib: which driver's dashboard the player sees (docs/design/ui/dashboard-design.md 25.3, 25.5, #339).
--- User 10-23: on our cars only our dashboard, on other cars never ours; 15:02: this is about the driver's dashboard
--- only - any other seat is left to the other mods.
+-- NEV Lib: which driver's dashboard the player sees.
+-- On our cars only our dashboard, on other cars never ours. This is about the driver's dashboard only: any other seat
+--  is left to the other mods.
 --  * While the player drives an NEV ("ours"), the player's dashboard slot (ISPlayerData[n + 1].vehicleDashboard,
 --    what getPlayerVehicleDashboard returns) holds our panel (NEVLib/DashPanel); otherwise the vanilla instance.
 --    Whatever vanilla or another mod does to "the dashboard" then lands on the right object (AutoDrive's HUD too).
 --  * The vanilla instance is never deleted and its class never changed: a few methods are put on the instance
 --    itself (instance fields win over any class change, whatever the load order), keeping it off screen while ours
---    and calling the class otherwise - looked up at call time, never stored (25.3-4).
+--    and calling the class otherwise - looked up at call time, never stored.
 --  * Another mod's driver dashboard that is a separate panel derived from the vanilla class is put away while ours
---    and put back (if it still wants to be shown) the tick after the player leaves the driver's seat (table 3).
--- No per-frame scan: events, the covered methods, the wrapped global createPlayerData (#421) and a one-shot
+--    and put back (if it still wants to be shown) the tick after the player leaves the driver's seat.
+-- No per-frame scan: events, the covered methods, the wrapped global createPlayerData and a one-shot
 -- next-tick pass do the work.
 require "NEVLib/Util"
 require "NEVLib/Registry"
@@ -26,13 +26,14 @@ local T = Util.text
 local Route = {}
 NEVLib.DashRoute = Route
 
--- [playerNum] = { orig = covered vanilla instance, mine = our panel in the slot, held = { table 3 entries } }
+-- [playerNum] = { orig = covered vanilla instance, mine = our panel in the slot, held = { other mods' panels put away
+-- } }
 Route.players = {}
 Route.panels = {}          -- [playerNum] = our panel, made on first use and kept
 Route.pending = {}         -- [playerNum] = { reconcile =, scan = ticks left, release = } for the next tick
--- Table 3 looks on this many ticks after a re-match: a panel another mod adds in the same event is only in the UI
--- list after the UI update that follows the first tick (10-23 L3, stand-in form 4: not in the list on tick 0, in it
--- from tick 1), so one look on the next tick came too early every time.
+-- How many ticks after a re-match other mods' panels are still looked for: a panel another mod adds in the same event
+-- is only in the UI list after the UI update that follows the first tick (not in the list on tick 0, in it from tick
+-- 1), so one look on the next tick would come too early every time.
 Route.SCAN_TICKS = 3
 
 local loggedOnce = {}
@@ -43,7 +44,7 @@ local function logOnce(what, fields)
     Util.log("DASH", fields)
 end
 
--- The method of obj's own class, looked up now (25.3-4): not the global ISVehicleDashboard (a mod may have swapped
+-- The method of obj's own class, looked up now: not the global ISVehicleDashboard (a mod may have swapped
 -- the whole table) and not stored at load time (a mod loaded later may still change the class).
 local function classMethod(obj, name)
     local mt = getmetatable(obj)
@@ -55,7 +56,7 @@ end
 Route.classMethod = classMethod
 
 -- The class's own method (vanilla's or another mod's) during a hand-over, in its own pcall: an error there is logged
--- as that class's, never as ours, and the hand-over goes on - our car still gets our panel (review round 6, M5).
+-- as that class's, never as ours, and the hand-over goes on - our car still gets our panel.
 local function callClass(obj, name, ...)
     local fn = classMethod(obj, name)
     if fn == nil then return end
@@ -88,12 +89,11 @@ local function mineOf(obj)
     return st ~= nil and st.mine and st.orig == obj
 end
 
----------------------------------------------------------------------------
--- Table 1: the vanilla instance
+--------------------------------------------------------------------------- The vanilla instance
 ---------------------------------------------------------------------------
 
 -- Only the decision is guarded: an error of ours falls back to "not ours" (the vanilla way). The class's own
--- setVehicle that the hand-over calls runs apart (callClass), so its errors stay its own (review round 6, M5).
+-- setVehicle that the hand-over calls runs apart (callClass), so its errors stay its own.
 local takeIfOurs = Util.guardKeep("dashRouteSet", function(obj, vehicle)
     local n = rawget(obj, "nevRouteN")
     local st = n and Route.players[n]
@@ -124,7 +124,7 @@ Route.COVERS = {
         end
         return classMethod(self, "prerender")(self)
     end,
-    -- not in the design's list: render comes right after prerender in the same frame, keep it quiet too
+    -- render comes right after prerender in the same frame, keep it quiet too
     render = function(self)
         if mineOf(self) then return end
         return classMethod(self, "render")(self)
@@ -167,9 +167,9 @@ local function putAway(p)
     p:removeFromUIManager()
 end
 
--- Table 1 setVehicle, "ours": the vanilla class gets nil first (it and any mod on it put their things away), then
--- the slot gets our panel. The order is fixed: vanilla's removeFromUIManager is not covered, so nothing of ours is
--- touched on the way.
+-- setVehicle on the vanilla instance, "ours": the vanilla class gets nil first (it and any mod on it put their things
+-- away), then the slot gets our panel. The order is fixed: vanilla's removeFromUIManager is not covered, so nothing
+-- of ours is touched on the way.
 function Route.take(n, vehicle)
     local st = Route.players[n]
     local orig = st.orig
@@ -184,7 +184,7 @@ function Route.take(n, vehicle)
     Route.later(n, "scan")
 end
 
--- Table 2 setVehicle with anything not ours: the slot back to the vanilla instance, then its class gets the call
+-- setVehicle on our panel with anything not ours: the slot back to the vanilla instance, then its class gets the call
 -- (straight to the class: not ours, so the cover would only pass it through).
 function Route.giveBack(n, vehicle)
     local st = Route.players[n]
@@ -229,7 +229,7 @@ function Route.reconcile(n, leaving)
     if cur ~= st.orig and cur ~= Route.panels[n] then
         -- a new instance (respawn, split screen, another mod replaced it): cover it, forget the old one
         if st.mine then putAway(Route.panels[n]) end
-        if st.held then Route.later(n, "release") end   -- put back unless ours again by then (review round 6, advice 2)
+        if st.held then Route.later(n, "release") end   -- put back unless ours again by then
         st.mine, st.orig = false, cur
         Route.cover(n, cur)
     elseif cur == st.orig and rawget(cur, "setVehicle") ~= Route.COVERS.setVehicle then
@@ -252,8 +252,7 @@ function Route.reconcile(n, leaving)
     end
 end
 
----------------------------------------------------------------------------
--- Table 3: other mods' driver dashboards
+--------------------------------------------------------------------------- Other mods' driver dashboards
 ---------------------------------------------------------------------------
 
 Route.HELD = { "addToUIManager", "removeFromUIManager", "setVisible", "prerender", "render" }
@@ -268,7 +267,7 @@ Route.HELD_COVERS = {
         classMethod(self, "removeFromUIManager")(self)
         logOnce("heldShown", { type = tostring(self.Type) })
     end,
-    -- as table 1: the frame prerender puts it away, its render still runs once (review round 6, advice 3)
+    -- the frame prerender puts it away, its render still runs once
     render = function(self) end,
 }
 
@@ -284,7 +283,7 @@ local function derivesFrom(obj, classes)
     return false
 end
 
--- Every local player's vanilla instance and panel are ours, never another mod's (11).
+-- Every local player's vanilla instance and panel are ours, never another mod's.
 local function isOurs(obj)
     for n, st in pairs(Route.players) do
         if st.orig == obj or Route.panels[n] == obj then return true end
@@ -292,7 +291,7 @@ local function isOurs(obj)
     return false
 end
 
--- Player n's own: playerNum is n or character is n's; neither = cannot tell = not taken (11).
+-- Player n's own: playerNum is n or character is n's; neither = cannot tell = not taken.
 local function belongsTo(obj, n, chr)
     return (obj.playerNum ~= nil and obj.playerNum == n) or (obj.character ~= nil and obj.character == chr)
 end
@@ -336,7 +335,7 @@ end
 
 -- The tick after the player left the driver's seat (exit, other seat, other car, death): the covers off, and back
 -- on screen only what still wants to be - its last wish "show", or no wish and still showing the car the player now
--- drives (review round 4, advice 2). Not while the player is ours again (advice 1).
+-- drives. Not while the player is ours again.
 function Route.release(n)
     local st = Route.players[n]
     if not st or not st.held or st.mine then return end
@@ -388,7 +387,7 @@ function Route.later(n, what, ticks)
 end
 
 ---------------------------------------------------------------------------
--- The obsolete player patch (25.8)
+-- The obsolete player patch
 ---------------------------------------------------------------------------
 
 Route.PATCH_IDS = { NEVRDFix_TestCore_020 = true, NEV_RealisticDash_Router = true }
@@ -456,7 +455,7 @@ function Route.onCreatePlayer()
     reconcileAll()
 end
 
--- Vanilla's other two callers of createPlayerData send no OnCreatePlayer (#421): the gamepad "take over player"
+-- Vanilla's other two callers of createPlayerData send no OnCreatePlayer: the gamepad "take over player"
 -- (ISJoyPadListBox.lua:54-74) and JoypadState.onGameStart (JoyPadSetup.lua:1201-1228). Either one puts every slot's
 -- dashboard away (removeInventoryUI, ISPlayerData.lua:47-48: our panel too) and gives every player a new vanilla
 -- instance, shown at once to a driver (ISPlayerDataObject.lua:124-137) - so the same as onCreatePlayer, right after.

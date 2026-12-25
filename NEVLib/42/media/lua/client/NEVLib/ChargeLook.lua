@@ -3,20 +3,20 @@
 -- License, v. 2.0. If a copy of the MPL was not distributed with this
 -- file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
--- NEV Lib: what charging looks like on this side (#402, docs/design/energy/charge-gun-design.md 3, 4.2, 6, 7.3).
+-- NEV Lib: what charging looks like on this side.
 -- Every SCAN_MS of real time, every loaded NEV in the cell (not Nearby: a zoomed-out camera sees cars further than
 -- 30 tiles, and their guns must go when they stop):
 --   - its gun part NEVChargeGun shows the model of charge.kind (Fast / Slow), none while not charging; set only
 --     when it changes (setModelVisible changes this side only, VehiclePart.java:514-519);
 --   - a home charger it charges from shows its "charging" tile (standby + 8); a charger this side switched and no
 --     car charges from any more goes back to standby (a square not loaded waits until it is);
---   - the list of lines to draw, each with the part of it the car's own body hides (#410, design 16: ChargeGun.cutOf;
+--   - the list of lines to draw, each with the part of it the car's own body hides (ChargeGun.cutOf;
 --     worked out here, once a second, so a frame only looks up which segments to draw).
--- Every frame (OnPostRender: the world is drawn, depth test off, so nothing hides the line by itself - user 11-16
--- "不要，穿墙也画" for walls; the car's own body hides it by the cut, #410), a sagging black line from the charger's
--- cable end to the gun's, unless no local player can see either end. Like FastChargerLook, nothing is sent: the
--- server and its saves always hold the standby tile, and every client
--- works from the car's charge state, which reaches it with the car's modData. A dedicated server never loads this.
+-- Every frame (OnPostRender: the world is drawn, depth test off, so nothing hides the line by itself: walls never do,
+-- on purpose; the car's own body hides it by the cut), a sagging black line from the charger's cable end to the
+-- gun's, unless no local player can see either end. Like FastChargerLook, nothing is sent: the server and its saves
+-- always hold the standby tile, and every client works from the car's charge state, which reaches it with the car's
+-- modData. A dedicated server never loads this.
 require "NEVLib/Util"
 require "NEVLib/Registry"
 require "NEVLib/State"
@@ -33,9 +33,9 @@ Look.SCAN_MS = 1000
 Look.lines = {}                                  -- { v, kind, sq, sx, sy, sz, z, cut } of the last scan
 Look.lit = {}                                    -- "x,y,z" -> true: home chargers this side shows charging
 Look.shown = setmetatable({}, { __mode = "k" })  -- vehicle -> the kind its gun shows ("none" when hidden)
-Look.marker = false                              -- L3 calibration: a cross at each end (red car, green charger)
+Look.marker = false                              -- calibration: a cross at each end (red car, green charger)
 Look.lastErr = nil                               -- the last drawing error (not logged: it would repeat each frame)
-Look.drawing = false                             -- chargeLookDraw is on OnPostRender (only while there are lines, F11 / #402)
+Look.drawing = false                             -- chargeLookDraw is on OnPostRender (only while there are lines)
 -- vehicle -> is it an NEV: a car's script never changes (one Java call less a car a scan). The one exception is the vanilla
 -- debug menu (ISVehicleMenu.onDebugSetScript), which swaps a car's script: not handled, debug only (like Nearby's cfgMemo).
 local isNev = setmetatable({}, { __mode = "k" })
@@ -64,8 +64,8 @@ local function setTile(obj, name)
     return true
 end
 
--- The part of a line the car's body hides (ChargeGun.cutOf) -> cut or nil. An error leaves the line whole (as before
--- #410) and is kept in lastErr: one car's frame must not stop the scan of the others.
+-- The part of a line the car's body hides (ChargeGun.cutOf) -> cut or nil. An error leaves the line whole and is kept
+-- in lastErr: one car's frame must not stop the scan of the others.
 function Look.cut(v, kind, sx, sy, sz, ground)
     local ok, cut = pcall(ChargeGun.cutOf, v, kind, sx, sy, sz, ground)
     if ok then return cut end
@@ -137,7 +137,7 @@ local function draw(x0, y0, z0, x1, y1, z1)
     renderIsoLine(x0, y0, z0, x1, y1, z1, ChargeGun.THICK, seg.r, seg.g, seg.b, 1)
 end
 
--- An end counts as seen by player pi when its square or one of the 8 around it is (design 6, #402 L3): a solid DC
+-- An end counts as seen by player pi when its square or one of the 8 around it is: a solid DC
 -- fast charger hides its own square from a player on its camera side, and the car's port square behind it with it,
 -- although the charger and the car stand in plain view. -> the square seen (its own first), or nil.
 Look.NEAR = 1
@@ -157,7 +157,7 @@ local function seenNear(cell, sq, pi)
 end
 
 -- Draw one line for the local players 0..players-1 -> segments drawn (0 when nobody sees either end or a square
--- next to it; fewer than SEGS when the car's body hides some, #410). The light: the brightest of the seen squares,
+-- next to it; fewer than SEGS when the car's body hides some). The light: the brightest of the seen squares,
 -- over the players who see the line.
 function Look.drawOne(e, players, cell)
     local px, py, pz = ChargeGun.carPoint(e.v, e.kind)
@@ -174,8 +174,8 @@ function Look.drawOne(e, players, cell)
     end
     if not seen then return 0 end
     seg.r, seg.g, seg.b = ChargeGun.colour(l)
-    -- #410: a line the body hides part of is drawn by its cut (polylineCut: one call per drawn segment); a line with
-    -- no cut the way it was before #410, at its cost
+    -- A line the body hides part of is drawn by its cut (polylineCut: one call per drawn segment); a line with
+    -- no cut is one polyline
     local n
     if e.cut then
         n = ChargeGun.polylineCut(e.sx, e.sy, e.sz, px, py, pz, e.z + ChargeGun.GROUND, e.cut, draw)
@@ -203,10 +203,10 @@ function Look.draw()
     return segs
 end
 
--- The per-frame draw is hooked only while there is a line to draw (F11 11-20: unhooked, an empty scene paid 283-364 us / s
--- for the call and its timer alone). The scan decides, so a line starts drawing at the scan that finds it - the lines list
--- itself is only filled by the scan, so the first frame it could have been drawn is the same - and stops with the scan
--- that finds none. -> true when it changed the hook.
+-- The per-frame draw is hooked only while there is a line to draw (always hooked, an empty scene would pay for the
+-- call and its timer every frame). The scan decides, so a line starts drawing at the scan that finds it - the lines
+-- list itself is only filled by the scan, so the first frame it could have been drawn is the same - and stops with
+-- the scan that finds none. -> true when it changed the hook.
 local drawHandler = Util.guardKeep("chargeLookDraw", Look.draw)
 function Look.setDrawing(on)
     on = on and true or false

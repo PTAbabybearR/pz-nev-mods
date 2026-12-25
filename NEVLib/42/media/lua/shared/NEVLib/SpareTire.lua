@@ -55,7 +55,7 @@ local function checkDamage(entry)
         local item = part:getInventoryItem()
         local condition = part:getCondition()
         -- Replacing a body part with a more worn one is maintenance, not damage.
-        -- Most cars have no new damage on this tick (#580). Still refresh the
+        -- Most cars have no new damage on this tick. Still refresh the
         -- item identities so a later hit is distinguished from a replacement.
         if condition < source.condition and (item == source.item or (not item and condition == 0)) then
             loss = math.max(loss, source.condition - condition)
@@ -150,7 +150,7 @@ Events.OnSpawnVehicleEnd.Add(Util.guardKeep("SpareTire.validatePart", function(v
     if sources and not isClient() then
         local data = vehicle:getModData()
         local fitted = part:getInventoryItem()
-        -- Saved parts can skip createParts callbacks. Give pre-M044 cars their spare
+        -- Saved parts can skip createParts callbacks. Give cars saved before the spare tire existed their spare
         -- here and remember issuance even after the player removes it.
         if not data[PROVISIONED] then
             if not fitted then

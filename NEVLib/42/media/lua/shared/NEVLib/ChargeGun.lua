@@ -3,7 +3,7 @@
 -- License, v. 2.0. If a copy of the MPL was not distributed with this
 -- file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
--- NEV Lib: the charging gun on the car and the cable to the charger (#402, docs/design/energy/charge-gun-design.md).
+-- NEV Lib: the charging gun on the car and the cable to the charger.
 -- Pure helpers, no events: where the cable ends on the car and on the charger, the sagging line between them, the
 -- home charger's "charging" tile names. The client module ChargeLook uses them every second and every frame; the
 -- server's load callback (Server.lua) and the pick-up wrapper (WallCharger.lua) use the tile names.
@@ -18,16 +18,16 @@ NEVLib.ChargeGun = ChargeGun
 
 ChargeGun.PART = "NEVChargeGun"                     -- the car part with the two gun models (vehicle scripts)
 ChargeGun.MODEL = { fast = "Fast", slow = "Slow" }   -- charge.kind -> its model id in that part
-ChargeGun.FLOOR_H = 2.44949                          -- tile units per floor (design 5.1 step 3)
-ChargeGun.FACINGS = { "S", "E", "N", "W" }           -- tile order 0-3 (art/items/gen_tiles.py)
-ChargeGun.SEGS = 12                                  -- design 6: the prototype's line, as the user saw it
+ChargeGun.FLOOR_H = 2.44949                          -- tile units per floor
+ChargeGun.FACINGS = { "S", "E", "N", "W" }           -- tile order 0-3
+ChargeGun.SEGS = 12                                  -- the line's shape
 ChargeGun.SAG = 0.30                                 -- floors of sag at the middle of a line 3 tiles or longer
 ChargeGun.SAG_LEN = 3
 ChargeGun.GROUND = 0.005                             -- floors above the charger's floor the line never goes below
-ChargeGun.RGB = { 0.10, 0.10, 0.11 }                 -- black, times the light (no minimum: user 11-16 "做，用黑线")
+ChargeGun.RGB = { 0.10, 0.10, 0.11 }                 -- black, times the light (no minimum)
 ChargeGun.THICK = 2
 
-local OFFSET = Charging.CHARGER_CHARGING_OFFSET     -- slow "charging" tile = standby + 8 (design 7.1)
+local OFFSET = Charging.CHARGER_CHARGING_OFFSET     -- slow "charging" tile = standby + 8
 
 -- the tile number after `prefix` in a sprite name, or nil
 local function tileNo(name, prefix)
@@ -49,21 +49,21 @@ function ChargeGun.standbyName(name)
     return name
 end
 
--- True for a home charger charging tile (8-15).
+-- True for a home charger charging tile.
 function ChargeGun.isChargingName(name)
     return ChargeGun.standbyName(name) ~= name
 end
 
--- The eight charging tile names (the load callback, design 7.4).
+-- The eight charging tile names (the load callback).
 ChargeGun.CHARGING_NAMES = {}
 for n = 0, OFFSET - 1 do
     ChargeGun.CHARGING_NAMES[#ChargeGun.CHARGING_NAMES + 1] = Charging.CHARGER_TILESET .. (n + OFFSET)
 end
 
--- Load callback (Server.lua, server and single player; design 7.4): a single player save holds the tile the object
+-- Load callback (Server.lua, server and single player): a single player save holds the tile the object
 -- showed, so a charger saved while it looked "charging" loads with that tile; back to standby (a car still charging
 -- from it gets the charging look again at the next scan). Only the look changes: the two tiles have the same
--- properties but the CustomName (gen_tiles.py charging_props), so the square needs nothing worked out again.
+-- properties but the CustomName, so the square needs nothing worked out again.
 function ChargeGun.onLoadCharging(obj)
     local spr = obj and obj:getSprite()
     local name = spr and spr:getName()
@@ -73,7 +73,7 @@ function ChargeGun.onLoadCharging(obj)
     if tile then obj:setSprite(tile) end
 end
 
--- The charger's kind and facing from its tile name, whatever look it shows (design 5.2): fast = nev_dcfast_01_<n>,
+-- The charger's kind and facing from its tile name, whatever look it shows: fast = nev_dcfast_01_<n>,
 -- facing n % 4; home charger nev_charger_01_<n>: n % 8 in 0-3 pole, 4-7 wall, facing n % 4. -> "fast" / "pole" /
 -- "wall", "S" / "E" / "N" / "W"; nil for any other name.
 function ChargeGun.stubOf(name)
@@ -100,7 +100,7 @@ local function shortName(full)
 end
 
 -- The gun's cable end in the car's local frame (engine units: script x, y up, z front), with the script's model
--- offset y added (design 5.1 step 2) -> lx, ly, lz, or nil (no point for that car / kind).
+-- offset y added -> lx, ly, lz, or nil (no point for that car / kind).
 function ChargeGun.localPoint(vehicle, kind)
     local car = Points.cars[shortName(vehicle:getScriptName())]
     local p = car and car[kind]
@@ -116,7 +116,7 @@ end
 local tmp0, tmp1
 -- The gun's cable end in the world -> x, y, z (z in floors), or nil. getWorldPos turns the local point right but
 -- adds its vertical part to the floor number as it is (42.22 BaseVehicle.java:1840-1851), so the vertical part is
--- taken apart and divided by the floor height (design 5.1 step 3).
+-- taken apart and divided by the floor height.
 function ChargeGun.carPoint(vehicle, kind)
     local lx, ly, lz = ChargeGun.localPoint(vehicle, kind)
     if not lx then return nil end
@@ -130,7 +130,7 @@ end
 
 -- The sagging line from the charger end (ex, ey, ez) to the car end (px, py, pz): calls emit(x0, y0, z0, x1, y1, z1)
 -- for each of SEGS segments -> SEGS. Parabola sag * 4t(1-t), sag = SAG * min(1, length / SAG_LEN); never below
--- `ground` (design 6).
+-- `ground`.
 function ChargeGun.polyline(ex, ey, ez, px, py, pz, ground, emit)
     local dx, dy = px - ex, py - ey
     local sag = ChargeGun.SAG * math.min(1, math.sqrt(dx * dx + dy * dy) / ChargeGun.SAG_LEN)
@@ -147,10 +147,10 @@ function ChargeGun.polyline(ex, ey, ez, px, py, pz, ground, emit)
     return n
 end
 
--- polyline drawn by a cut (#410, design 16.5): segment i whole when cut[i] is nil, not at all when false, its part
+-- polyline drawn by a cut: segment i whole when cut[i] is nil, not at all when false, its part
 -- u0..u1 when { u0, u1 } -> segments drawn. One call of draw per drawn segment and none for the rest: what polyline +
--- emitCut give, without the wrapper and emitCut per segment (+0.03 ms a frame on 8 lines, the L2 pairs 11-24). The
--- points and the arithmetic are polyline's and emitCut's, line for line (L1 G-OCC-PATH: equal segment by segment);
+-- emitCut give, without the wrapper and emitCut per segment (0.03 ms a frame on 8 lines). The
+-- points and the arithmetic are polyline's and emitCut's, line for line;
 -- `cut` must be a table (a line with no cut goes through polyline, ChargeLook.drawOne).
 function ChargeGun.polylineCut(ex, ey, ez, px, py, pz, ground, cut, draw)
     local dx, dy = px - ex, py - ey
@@ -178,12 +178,12 @@ function ChargeGun.polylineCut(ex, ey, ez, px, py, pz, ground, cut, draw)
     return drawn
 end
 
--- #410 (design 16): the part of the line the car's own body hides is not drawn; walls and other cars still are not
--- looked at (user 11-16 "不要，穿墙也画"). The camera looks along one fixed direction: a point and the point
+-- The part of the line the car's own body hides is not drawn; walls and other cars still are not looked at, on
+-- purpose. The camera looks along one fixed direction: a point and the point
 -- (1, 1) tiles east-south and 1/3 floor up of it land on the same screen spot (42.22 IsoUtils.XToScreen / YToScreen:
 -- 64 (x - y), 32 (x + y) - 192 z), and the larger x + y is drawn later, nearer the eye. So a point of the line is
 -- behind the car when the ray from it toward (1, 1, 1/3 floor) goes through the body. The body is the boxes of
--- ChargeGunPoints.bodies (generated from the body mesh, design 16.2), in the car's local frame like the gun's end.
+-- ChargeGunPoints.bodies (generated from the body mesh), in the car's local frame like the gun's end.
 ChargeGun.EYE = { 1, 1, 1 / 3 }                      -- toward the camera: tiles x, y and floors
 ChargeGun.TAU = 0.05                                 -- engine units of body the ray must cross to hide a point
 ChargeGun.CUT_STEPS = 8                              -- halvings to find where a half-hidden segment goes behind
@@ -300,8 +300,8 @@ end
 -- The same for a point already in the car's local frame (cutOf turns each point once and halves in the local frame:
 -- the turn is affine, so a point between two turned points is the turned point between them). The slab test is
 -- `through` written out over the boxes with the ray's reciprocals (fr.rx, ry, rz; nil = that part of the ray is 0):
--- the 2026-11-24 L2 timed the cut at 3 ms a scan on the CT, nearly all of it these calls. A frame not made by frameOf
--- (no fr.rec) gets its reciprocals here, once.
+-- as function calls they would be nearly all of the cut's cost, about 3 ms a scan on a car with many boxes. A frame
+-- not made by frameOf (no fr.rec) gets its reciprocals here, once.
 local huge = math.huge
 function ChargeGun.hiddenLocal(body, fr, px, py, pz)
     return ChargeGun.depthLocal(body, fr, px, py, pz, true) > ChargeGun.TAU / fr.dlen
@@ -314,7 +314,7 @@ local function depthSlow(body, fr, px, py, pz, early, lim)
     local boxes = body.boxes
     local s = 0
     -- y (up) first: the boxes are horizontal slabs and the ray toward the camera rises, so a box below the point
-    -- is left on its first test (2026-11-24 L2, the order of the three tests does not change their answer)
+    -- is left on its first test (the order of the three tests does not change their answer)
     for k = 0, #boxes do
         local bx = k == 0 and body.bound or boxes[k]
         local t0, t1 = 0, huge
@@ -359,8 +359,8 @@ local function depthSlow(body, fr, px, py, pz, early, lim)
 end
 
 -- fr.tb: each box's (bound first) six planes in ray steps from the local origin, x, y, z each low then high: a point
--- then takes three products and each box only differences and comparisons (2026-11-24 L2: the products and swaps per
--- box were most of a test). Made once per frame, the first time the frame is asked.
+-- then takes three products and each box only differences and comparisons (the products and swaps per box would be
+-- most of a test). Made once per frame, the first time the frame is asked.
 local function planes(body, fr)
     local rx, ry, rz = fr.rx, fr.ry, fr.rz
     local tb, boxes = {}, body.boxes
@@ -411,7 +411,7 @@ function ChargeGun.depthLocal(body, fr, px, py, pz, early)
     if enter >= out then return 0 end
     if early and out - enter <= lim then return out - enter end
     local s = 0
-    -- The boxes go bottom up (G-OCC-PTS): with the ray rising (ry > 0, a car on its wheels), a box the ray
+    -- The boxes go bottom up: with the ray rising (ry > 0, a car on its wheels), a box the ray
     -- reaches only after leaving the bound ends the loop. The ones above it come later still.
     local rising = ry > 0
     for j = 6, 6 * #body.boxes, 6 do
@@ -511,7 +511,7 @@ function ChargeGun.emitCut(cut, i, emit, x0, y0, z0, x1, y1, z1)
     return 1
 end
 
--- The light of a square for player index `pi`, 0..1; 0 for a square that is not there (design 6: no minimum).
+-- The light of a square for player index `pi`, 0..1; 0 for a square that is not there (no minimum).
 function ChargeGun.light(sq, pi)
     if not sq then return 0 end
     local l = sq:getLightLevel(pi) or 0

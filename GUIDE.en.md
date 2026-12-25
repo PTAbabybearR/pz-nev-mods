@@ -20,29 +20,31 @@ Everything the NEV cars share lives in the core library.
 - **Lights stay on**: a vehicle setting keeps the headlights on after you get out, to light up your camp; they switch off when the battery runs low.
 - **Cabin air filter**: close up and the corpse stench stays out.
 - **Zombie watch**: while you sit in the car, the mini-map marks nearby zombies (the mini-map is off in vanilla sandbox — turn it on first); asleep in the car, zombies close by wake you up.
-- **Infotainment screen**: TV and VHS (a sandbox option makes it a radio again).
+- **Infotainment screen**: TV and VHS.
 - **Gas-station fast charge**: the DC fast chargers are all inside gas stations, most of them on parking spaces; park beside one and right-click the charger or the car to "Start fast charging". A charger needs power. The pumps only refuel; they do not charge.
 - **Home charger**: find or build one, move it home, sleep one night and it is full; after the power goes out, run it off a generator, which burns fuel by the energy the car takes in (grid power costs no fuel). Place it with its back to a wall and it hangs on the wall — out of the way, and zombies cannot break it. Park with the car's charge port close to the charger and it charges.
 - **Portable power station**: like a vanilla gas can — fill it, carry it, pour it in; or right-click the car to charge from it.
 - **One car at a time**: a fast charger, a home charger or a power station charges one car at a time; when it is in use you see "This charger is already charging another car" or "This power station is already charging another car".
 - **Vehicle-to-load**: a parked car becomes a mobile power source for nearby buildings and appliances, like a silent generator; unlock it first with a vanilla generator.
-- **Parked recharge**: a parked range-extended car low on charge and with fuel starts its range extender by itself (audible; a sandbox option turns it off).
+- **Parked recharge**: a parked range-extended car low on charge and with fuel starts its range extender by itself (audible).
 - **Armour and add-ons**: window grilles, windshield armour and front / rear bull bars take crashes and zombie attacks on the windows, front and rear and slowly wear down; with a grille on, zombies cannot grab that seat - roll the window down to shoot out (the grille then stands aside and does not protect); a roof rack adds a big container. One set per vehicle class (e.g. SUV), swappable between those cars.
 - **Modification manual**: read the "NEV SUV Modification Manual" to weld the armour and the roof rack (found at mechanics, car supply and book stores); armour comes in normal and Fine grades — Fine stops more and can only be made by hand; a repair recipe needs no book.
 - **Traction batteries by grade**: BEV / EREV / PHEV, each low / mid / high, swappable between cars of the same kind; a higher grade goes further and charges longer.
 - **Spawning**: NEV cars appear wherever ordinary vanilla cars do, and other vehicle mods do not crowd them out.
 - **Smart driving**: no driving-assist module of our own yet — use **Minidoracat AutoDrive** for now: the autopilot installs, plans routes and drives, drawing from the traction battery; tested in single player with its latest version at release.
 - **Dedicated dashboard**: charge, fuel, range, energy mode and status at a glance, styled after the real car's screens.
-- **Sandbox options**: the "New Energy Vehicles" page sets spawn rate, energy use, charge times, range-extender noise and more.
+- **Sandbox options**: the "New Energy Vehicles" page sets spawn rate, energy use, charge times, range-extender noise, dashboard size and more.
 
 ## The vehicles
 
 ### Li Auto L6 (2026)
-A range-extended electric SUV. Introduction video on Bilibili (in Chinese): https://www.bilibili.com/video/BV133J16wEKp/
+A range-extended electric SUV. Introduction video on Bilibili (in Chinese): https://www.bilibili.com/video/BV15WSszqEEP/
 - Modelled from scratch after the real car: every door, window, the hood and the tailgate open.
 - All official paint colours; it rusts and shows crash damage.
 - Range-extended: quiet on electric power, the range extender charges when needed and keeps you going on a flat battery.
+- **Its own centre screen and HUD**: speed, gear, battery, fuel and range at a glance from the driver's seat.
 - Car fridge between the front seats, three rear seats, a roomy trunk.
+- **Spare tire**: stored under the trunk floor without using trunk capacity; removed and fitted like any vanilla tire.
 - Traction battery and range extender can be swapped in the mechanics screen; range extender and body parts can be repaired.
 - **Add-ons**: window grilles, windshield armour front and rear, front / rear bull bars, a roof rack and tire guards; spawned cars sometimes come with a roof rack or a bull bar.
 - **Spawns**: wherever ordinary vanilla cars do — streets, houses, parking lots, trailer parks, traffic jams — more often in wealthy and middle-class areas.
@@ -53,6 +55,7 @@ A battery-electric pickup. Introduction video on Bilibili (in Chinese): https://
 - Bare stainless steel, plus a few wraps you will now and then come across; it rusts and shows crash damage.
 - Dual-motor electric: near-silent, so zombies hardly hear it; lifting off and braking recover charge.
 - All-wheel drive with front and rear locking differentials: off-road it matches vanilla's proper four-wheel drives.
+- **Its own centre screen**: speed, gear, battery and range from the driver's seat; when parked it shows which doors and lids are open.
 - Two front seats, three rear seats; the bed has a tonneau cover — open the tailgate to reach it.
 - Camping mode and cabin air filter (the real car has a "Bioweapon Defense Mode" — close up and the corpse stench stays out).
 - The traction battery can be swapped in the mechanics screen; electric batteries come in low / mid / high grades.

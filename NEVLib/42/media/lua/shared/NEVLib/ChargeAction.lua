@@ -3,13 +3,13 @@
 -- License, v. 2.0. If a copy of the MPL was not distributed with this
 -- file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
--- NEV Lib: "plug in the charger" (DESIGN 6.1, user decision 2026-10-07).
+-- NEV Lib: "plug in the charger".
 -- Like vanilla refuelling (ISVehiclePartMenu.onPumpGasoline): the character
 -- first walks to the vehicle's charging port area, then does a short action
 -- there, and only then charging starts. The one-sided feel of vanilla
 -- refuelling comes from this walk; the distance rule itself is the same box.
 --
--- A B42 network timed action (M1-3 issue 6): an action table with complete()
+-- A B42 network timed action: an action table with complete()
 -- is run by the server in multiplayer - the client's start() hands it over
 -- (ActionManager.createNetTimedAction) and the server rebuilds it by calling
 -- new() with the client's fields named like new()'s parameters
@@ -28,9 +28,9 @@ NEVConnectChargerAction = ISBaseTimedAction:derive("NEVConnectChargerAction")
 
 NEVConnectChargerAction.TIME = 60 -- action time units (vanilla car battery uninstall: 100)
 
-local giveUp -- 15.1b: says why an action cannot go on, once (defined below)
+local giveUp -- says why an action cannot go on, once (defined below)
 
--- #402 15.1 step 5: the cable's way must still be clear (someone may have shut a door on the way); 15.1b: saying why
+-- The cable's way must still be clear (someone may have shut a door on the way); saying why
 function NEVConnectChargerAction:isValid()
     if self.vehicle == nil then return false end
     if not self.vehicle:isInArea(self.area, self.character) then return giveUp(self, "IGUI_NEV_NotAtPort") end
@@ -98,19 +98,18 @@ function NEVConnectChargerAction:new(character, vehicle, area, kind, sx, sy, sz)
 end
 
 ---------------------------------------------------------------------------
--- #402 (charge-gun-design.md 15.1, user 11-17: "walk to the charger, a short 'take the gun' action, then walk to the
--- charging port and plug in"). Both are plain client actions: no complete(), so not network actions - they change no
--- state and send nothing; the gun stays on the charger until the plug-in action has started charging (no gun in hand,
--- user 11-17 item 4).
+-- Walk to the charger, a short "take the gun" action, then walk to the charging port and plug in. Both are plain
+-- client actions: no complete(), so not network actions - they change no state and send nothing; the gun stays on the
+--charger until the plug-in action has started charging (no gun in hand).
 ---------------------------------------------------------------------------
 
 local function tellBad(character, key)
     if HaloTextHelper and HaloTextHelper.addBadText then HaloTextHelper.addBadText(character, Util.text(key)) end
 end
 
--- 15.1b (5-6 fix, X316 193401): "walk there?" and "still by the charger?" are two checks, a strict one and a wide one,
+-- "Walk there?" and "still by the charger?" are two checks, a strict one and a wide one,
 -- so a small step after the first (turning to face the charger) never fails the second. canReachTo stays in both: it
--- only takes neighbouring squares (IsoGridSquare.java:940-945) and keeps a wall charger's back square out (review 250 e).
+-- only takes neighbouring squares (IsoGridSquare.java:940-945) and keeps a wall charger's back square out.
 local NEAR_CENTRE = 0.35   -- strict: no walk only this close to the centre of a square next to the charger
 local NEAR_CHARGER = 2.0   -- wide: vanilla walkAdj's 1.6 (luautils.walkAdj:138-142) + 0.4; the strict one lets through
                            -- at most 1.41 + 0.35 = 1.76 from the charger square's centre, 0.24 inside this
@@ -138,7 +137,7 @@ end
 -- The walk: to the centre of a square next to the charger (not vanilla pathAdjacentToSquares' point, 0.805 from the
 -- charger's centre, which the strict check would not take for "beside" on a corner). The squares are vanilla's
 -- (ISPathFindAction.lua:202-245: AdjacentFreeTileFinder.isTileOrAdjacent), the sides before the corners
--- (NEVPathFindAction below, #420); nil when there is none.
+-- (NEVPathFindAction below); nil when there is none.
 local SIDES = { { 0, -1 }, { 0, 1 }, { -1, 0 }, { 1, 0 } }
 local CORNERS = { { -1, -1 }, { 1, -1 }, { 1, 1 }, { -1, 1 } }
 
@@ -155,10 +154,10 @@ local function centres(sq, dirs)
     return out
 end
 
--- #420: vanilla 42.22 pathToNearestPreferred never walks its second list: ISPathFindAction:update (:15-33) asks the
+-- vanilla 42.22 pathToNearestPreferred never walks its second list: ISPathFindAction:update (:15-33) asks the
 -- path finder for it and then fails the same frame (both `if result == Failed` read one result) - onFail, forceStop,
 -- the queue emptied. NEVPathFindAction, a subclass of the walk to the nearest of a list (vanilla pathToNearest), keeps
--- every vanilla method, update too (#484: none of vanilla's code in it). It steps in only where vanilla's update, on
+-- every vanilla method, update too (none of vanilla's code in it). It steps in only where vanilla's update, on
 -- Failed, calls onFailFunc and then forceStop (forceComplete with runActionsAfterFailing): its own onFailFunc stands
 -- before the one setOnFail gave. The first list failing hands the second to the path finder and holds the stop /
 -- complete vanilla does next in that frame, so the walk goes on from the next frame. With no second list left the
@@ -166,7 +165,7 @@ end
 -- vanilla, which reads that flag only after an onFail).
 -- start() can come twice on one walk: vanilla re-queues the same table after a door opened on the way
 -- (ISTimedActionQueue:onCompleted, retriggerLastAction) - the own onFailFunc is made once and never kept as the given
--- one; triedAlt stays, as vanilla's goal[4] and #420 did. setOnFail after start still lands behind the own onFailFunc.
+-- one; triedAlt stays, as vanilla's goal[4]. setOnFail after start still lands behind the own onFailFunc.
 -- Derived on first use: ISPathFindAction is client Lua, loaded after this shared file.
 local walkClass
 local function pathFindClass()
@@ -237,7 +236,7 @@ local function walkToCharger(character, sq)
     return walkFirstThen(character, sides, corners)
 end
 
--- 15.1b: an action that was going to happen and now cannot says why, once (vanilla calls isValid every tick,
+-- an action that was going to happen and now cannot says why, once (vanilla calls isValid every tick,
 -- LuaTimedActionNew.valid). Quiet when the player walks off or cancels (the keys vanilla ISPathFindAction:update reads)
 -- and on a server (no one to show it to).
 giveUp = function(action, key)
@@ -252,13 +251,13 @@ giveUp = function(action, key)
 end
 
 NEVTakeGunAction = ISBaseTimedAction:derive("NEVTakeGunAction")
-NEVTakeGunAction.TIME = 20   -- a third of plugging in (15.1 step 3)
+NEVTakeGunAction.TIME = 20   -- a third of plugging in
 
 function NEVTakeGunAction:sourceSquare()
     return getCell() and getCell():getGridSquare(self.sx, self.sy, self.sz)
 end
 
--- the charger is still there (the kind chosen in the menu) and the character still by it (15.1b wide check; the square
+-- the charger is still there (the kind chosen in the menu) and the character still by it (the wide check; the square
 -- stood on at the first call noted)
 function NEVTakeGunAction:isValid()
     if not self:source() then return giveUp(self, "IGUI_NEV_ChargerGone") end
@@ -308,7 +307,7 @@ function NEVTakeGunAction:new(character, kind, sx, sy, sz)
     return o
 end
 
--- 15.1a: "walk there?" is decided when this action's turn comes, from where the character is then - not when the
+-- "Walk there?" is decided when this action's turn comes, from where the character is then - not when the
 -- menu opened (the character may still sit in the car, or stand at the port and walk to the charger first). A walk
 -- that is needed goes in right after this action (vanilla ISTimedActionQueue.addAfter); none needed adds nothing.
 -- Vanilla queueActions is not used: it stops - and so empties the queue - when nothing was added
@@ -337,7 +336,7 @@ end
 
 -- Called in start(), while this action is still in the queue: vanilla addAfter (client ISTimedActionQueue.lua:203-222)
 -- finds it there (indexOf) and gives nil when it is not, and also when asleep or dragging a corpse - then the walk
--- did not go in, which counts as "no way" too (review 188 after 15.1a), never a silent carry-on.
+-- did not go in, which counts as "no way" too, never a silent carry-on.
 function NEVApproachAction:start()
     local a = self:walk()
     if a and not ISTimedActionQueue.addAfter(self, a) then a = nil end

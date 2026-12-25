@@ -3,13 +3,13 @@
 -- License, v. 2.0. If a copy of the MPL was not distributed with this
 -- file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
--- NEV Lib: charging indicator above charging vehicles near the player
--- (UI-DESIGN 2.4): the dashboard's battery bar in small - plug icon, bar
+-- NEV Lib: charging indicator above charging vehicles near the player:
+-- the dashboard's battery bar in small - plug icon, bar
 -- with the flowing charge animation, percent and minutes left. Drawn above
 -- the charge port when the model has one, else above the car. Hidden while
 -- the player drives that car (the dashboard shows it there), and while the
--- 3D view mod Viewpoint is on (#234 Q2, UI-DESIGN 27). The same bar in blue for a car being refuelled (NEVLib/Refuel,
--- #438), below the charging one when both show.
+-- 3D view mod Viewpoint is on. The same bar in blue for a car being refuelled (NEVLib/Refuel), below the charging one
+-- when both show.
 require "NEVLib/Util"
 require "NEVLib/Registry"
 require "NEVLib/State"
@@ -26,9 +26,8 @@ NEVLib.ChargeUI = ChargeUI
 
 ChargeUI.RADIUS = 20
 ChargeUI.HEIGHT = 1.2       -- world z above the car
--- Size: clearly bigger than the vanilla action progress bar (problem 24).
--- Vanilla draws BuildBar_Bkg (32 x 8 px) times the "action progress bar
--- size" option 1..4 (zombie.ui.ActionProgressBar); ours follows the same
+-- Size: clearly bigger than the vanilla action progress bar. Vanilla draws BuildBar_Bkg (32 x 8 px) times the "action
+-- progress bar size" option 1..4 (zombie.ui.ActionProgressBar); ours follows the same
 -- option at 3x the width and 1.75x the height, with a larger icon and font.
 ChargeUI.VANILLA_W, ChargeUI.VANILLA_H = 32, 8
 ChargeUI.WIDTH_FACTOR = 3
@@ -77,7 +76,7 @@ end
 
 local tracked = {}
 
--- 3D view mod Viewpoint (#234 Q2, UI-DESIGN 27): its camera is not the isometric one isoToScreenX/Y projects with,
+-- 3D view mod Viewpoint: its camera is not the isometric one isoToScreenX/Y projects with,
 -- so the bar would sit at the top of the screen; it is not drawn while Viewpoint's view is on (first or third
 -- person). Viewpoint's own Lua asks Viewpoint.Loot.viewOn() (a Java method). Only exactly true counts: no
 -- Viewpoint, a missing field or any other value draws as before. An error is caught here - inside the
@@ -100,14 +99,14 @@ function ChargeUI.view3D()
     return false
 end
 
--- After every shared scan (NEVLib.Nearby; #253-7: 1.3.1 scanned 21 x 21 on its own every 2 s): the charging NEVs
+-- After every shared scan (NEVLib.Nearby): the charging NEVs
 -- within RADIUS of the player.
-Nearby.onScan(Util.guard("chargeUIScan", function(found, player)   -- its own name: the draw is "chargeUI" (#327)
+Nearby.onScan(Util.guard("chargeUIScan", function(found, player)   -- its own name: the draw is "chargeUI"
     local px, py = player:getX(), player:getY()
     local r = ChargeUI.RADIUS
     local list = {}
     for _, v in ipairs(found) do
-        -- charging first: most cars around are not, and their position costs two Java calls (#327 5-6)
+        -- charging first: most cars around are not, and their position costs two Java calls
         if State.get(v).charge and math.abs(v:getX() - px) <= r and math.abs(v:getY() - py) <= r then
             list[#list + 1] = v
         end
@@ -124,8 +123,7 @@ local function textures()
 end
 
 -- SpriteRenderer.render(Texture, x, y, w, h, r, g, b, a, Consumer): the
--- Consumer argument is required - there is no 9-argument overload (in-game
--- round 2, W13: "No implementation found for function: render").
+-- Consumer argument is required - there is no 9-argument overload ("No implementation found for function: render").
 local function box(tex, x, y, w, h, c, a)
     getRenderer():render(tex, x, y, w, h, c.r, c.g, c.b, a or 1, nil)
 end
@@ -186,12 +184,12 @@ end
 ChargeUI.clock = 0
 
 local function draw()
-    -- nothing charging around (the usual case): no Java call at all; the clock only moves the drawn animation (#327)
+    -- nothing charging around (the usual case): no Java call at all; the clock only moves the drawn animation
     local fuelling = Refuel.list()
     if tracked[1] == nil and fuelling[1] == nil then return end
     local player = getPlayer()
     if not player then return end
-    -- before the clock: in 3D nothing is drawn and the animation does not move (UI-DESIGN 27.3-2)
+    -- before the clock: in 3D nothing is drawn and the animation does not move
     if ChargeUI.view3D() then return end
     local dt = UIManager and UIManager.getMillisSinceLastRender and UIManager.getMillisSinceLastRender() or 16
     if type(dt) ~= "number" or dt < 0 or dt > 1000 then dt = 16 end
@@ -201,7 +199,7 @@ local function draw()
     local below = {}   -- vehicle -> the height of its charging bar
     for _, v in ipairs(tracked) do
         -- the driver sees the dashboard instead; passengers have no dashboard
-        -- (vanilla shows it to the driver only), so they keep this bar (X5)
+        -- (vanilla shows it to the driver only), so they keep this bar
         local driving = v == inside and v:isDriver(player)
         if not driving and State.get(v).charge then
             local wx, wy, wz = ChargeUI.anchor(v)

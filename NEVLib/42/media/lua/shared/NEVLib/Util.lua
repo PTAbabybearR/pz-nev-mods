@@ -4,7 +4,7 @@
 -- file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
 -- NEV Lib: shared helpers (logging, error guard, small math, Kahlua-safe sort).
--- Lives in shared/: PZ loads shared -> client -> server (DESIGN 13.5-1).
+-- Lives in shared/: PZ loads shared -> client -> server.
 
 NEVLib = NEVLib or {}
 local Util = {}
@@ -61,14 +61,14 @@ function Util.log(tag, fields)
     print(Util.formatLog(tag, fields))
 end
 
--- Test-only timing hook (#291 part 4, docs/testing/mp-e2e-design.md 7.6): nil in normal play, so
+-- Test-only timing hook: nil in normal play, so
 -- a guarded call costs one field check. The test bridge sets it to a table; then every guard /
 -- guardKeep call adds to profile[name] = { n = calls, ns = total, max = longest }, timed with
 -- GameTime.getServerTime() (nanoseconds). An error is re-raised unchanged after it is counted,
 -- so the guards handle it exactly as without the hook.
 -- ns includes guarded calls made inside (a Nearby listener, a Schedule job); top adds only the calls
 -- that were not inside another timed call, so the sum of top over all names counts each microsecond
--- once (F11, #327).
+-- once.
 Util.profile = nil
 local depth = 0
 local function timedCall(name, fn, ...)
@@ -96,7 +96,7 @@ end
 
 -- Wrap an event handler / per-frame function: the first error is logged once
 -- with its name, then the function is disabled, so a per-frame error cannot
--- flood console.txt (DESIGN 13.5-9). Every Events.*.Add in the mod goes
+-- flood console.txt. Every Events.*.Add in the mod goes
 -- through this (static check). Up to three return values are passed through
 -- (nil after an error or once disabled).
 Util.disabled = {}
@@ -114,7 +114,7 @@ function Util.guard(name, fn)
     end
 end
 
--- Like guard, but the function keeps running after an error (REVIEW 3.3-15):
+-- Like guard, but the function keeps running after an error:
 -- for the core callbacks whose loss breaks the car (power state tick, server
 -- commands, the dashboard that already hid vanilla's gauges). Errors are
 -- logged at most once per `everyMs` (default 60 s) with a count, so a
@@ -163,12 +163,11 @@ function Util.text(key, ...)
 end
 
 -- Settle a part's pending minutes under the CURRENT state, before a caller
--- changes that state (DESIGN 13.5-16). Java hands a part update the minutes
+-- changes that state. Java hands a part update the minutes
 -- since the part last updated (VehicleParts.updatePart); while a powered-off
 -- car has nothing running its part updates are switched off, so the first
--- update after "start charging" / "fridge on" / "power on" used to receive the
--- whole parked time and book it under the new state (M1 issue 12). Running
--- the update now with the old state gives exactly what Java would have done
+-- update after "start charging" / "fridge on" / "power on" would receive the whole parked time and book it under the
+-- new state. Running the update now with the old state gives exactly what Java would have done
 -- had it updated just before the change. Same whole-minute rule as Java;
 -- lastUpdated is set before the call, as Java does, so a nested settle from
 -- inside the update is a no-op.
@@ -187,7 +186,7 @@ function Util.settlePart(vehicle, part, updateFn, why)
     updateFn(vehicle, part, minutes)
 end
 
--- Makes the FIRST entry of a part's itemType list as its item (DESIGN 9 / 9.1 revision 17): the armour's normal
+-- Makes the FIRST entry of a part's itemType list as its item: the armour's normal
 -- grade before the Fine one, the library fridge before the old glove box kept for old saves. Not
 -- VehicleUtils.createPartInventoryItem, which picks any entry of the list (Vehicles.lua). Otherwise as it: the
 -- container capacity of the part, a random condition by the car's. Returns the item (nil: no itemType / no item).

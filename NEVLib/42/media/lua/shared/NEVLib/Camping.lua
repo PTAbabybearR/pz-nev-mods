@@ -3,9 +3,9 @@
 -- License, v. 2.0. If a copy of the MPL was not distributed with this
 -- file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
--- NEV Lib: camping mode (DESIGN 7.2). Cabin stays powered after everybody
+-- NEV Lib: camping mode. Cabin stays powered after everybody
 -- left; the engine is off so there is no engine noise. Turning it off (by
--- hand or automatically below 15 %) re-runs the power decision (13.5-8).
+-- hand or automatically below 15 %) re-runs the power decision.
 require "NEVLib/Util"
 require "NEVLib/Registry"
 require "NEVLib/State"
@@ -33,7 +33,7 @@ end
 
 function Camping.set(vehicle, on, why)
     local st = State.get(vehicle)
-    Battery.settle(vehicle, on and "campingOn" or "campingOff") -- before the flag changes (13.5-16)
+    Battery.settle(vehicle, on and "campingOn" or "campingOff") -- before the flag changes
     local before = Power.current(vehicle)
     if on then
         local blocker = Camping.cannotStart(vehicle)
@@ -48,7 +48,7 @@ function Camping.set(vehicle, on, why)
     return true
 end
 
--- Sleeping comfort (user decision 2026-10-07, M1 issue 16): with camping on,
+-- Sleeping comfort: with camping on,
 -- the seats are folded flat like a real NEV's, so sleeping counts as an
 -- ordinary bed ("averageBed") instead of vanilla's car seat ("badBed",
 -- ISWorldObjectContextMenu.getBedQuality). A pillow suffix is kept.

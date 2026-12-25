@@ -3,10 +3,10 @@
 -- License, v. 2.0. If a copy of the MPL was not distributed with this
 -- file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
--- NEV Lib: armour add-ons (docs/vehicles/lil6/design/parts-options-design.md section 6, v1.3, GitHub #174; U5 section 3).
+-- NEV Lib: armour add-ons.
 -- A model pack declares which armour part protects which parts (Registry key `armor`); the library does
 -- the rest. Vanilla B42 has no hook before a part loses condition (every path is Java), so armour works
--- after the fact (PARTS-DESIGN 3.4 / 6.3): the server (single player: the same code) checks the armoured
+-- after the fact: the server (single player: the same code) checks the armoured
 -- cars it knows every ARMOR_SWEEP_MS, puts the condition a protected part lost back and takes 0..10 points
 -- off the armour by the hit's strength (Armor.cost; a Fine piece / 1.2); a window the hit smashed (its item is gone) is put
 -- back. A protected part that gained condition was repaired: its snapshot follows. Clients only display what
@@ -25,16 +25,16 @@ Armor.SWEEP_MS = 250              -- real ms between checks of the known armoure
 
 ---------------------------------------------------------------------------
 -- Declarations (Registry key `armor`, an ordered list; when two armours guard one part, the first listed with
--- condition left takes the hit - the L6 has one layer front and rear since revision 17, DESIGN 9.1)
+-- condition left takes the hit)
 --   { part = "NEVBullbarFront", protects = { "EngineDoor", ... } }
 --   { part = "NEVArmorWindowFrontLeft", protects = { "WindowFrontLeft" }, window = "WindowFrontLeft" }
 -- `window`: the protected window cannot be removed while this armour is on (the car script's requireUninstalled). It
--- can be rolled down (#317, user 10-19; Q2's lock is gone): while it is down this armour stands aside - its models
+-- can be rolled down: while it is down this armour stands aside - its models
 -- are hidden (Armor.applyModels) and it guards nothing (Armor.check).
--- `meshWindow` (optional boolean, requires `window`): the mesh stays in place when the glass rolls down (#533).
+-- `meshWindow` (optional boolean, requires `window`): the mesh stays in place when the glass rolls down.
 -- Fitted armour stays visible, still guards while it has condition left, and leaves the window open on install.
 -- `name` (optional): translation key of this car's name for the part, when the shared IGUI_VehiclePart<part> name does
--- not fit it (the pickup's door plates use the part ids of the SUV's window grilles; #273, user 10-19). Used by the
+-- not fit it (the pickup's door plates use the part ids of the SUV's window grilles). Used by the
 -- mechanics window (client/NEVLib/Mechanics.lua).
 -- What armour pays is one library rule for all of it (Armor.cost), not per declaration.
 ---------------------------------------------------------------------------
@@ -51,7 +51,7 @@ function Armor.validate(decl, hasPart)
         if type(a.part) ~= "string" then problems[#problems + 1] = where .. " part" end
         if seen[a.part] then problems[#problems + 1] = where .. " duplicate " .. tostring(a.part) end
         seen[a.part] = true
-        -- the per-armour factor of the first v1.3 draft is gone (user 10-15): a leftover would look like it works
+        -- there is no per-armour factor: one left in a declaration would look like it works
         if a.factor ~= nil then problems[#problems + 1] = where .. " factor (removed: Armor.cost)" end
         if a.name ~= nil and type(a.name) ~= "string" then problems[#problems + 1] = where .. " name" end
         if type(a.protects) ~= "table" or #a.protects == 0 then problems[#problems + 1] = where .. " protects" end
@@ -94,12 +94,12 @@ end
 -- The arithmetic, on plain numbers (unit tested without game objects)
 ---------------------------------------------------------------------------
 
--- What one hit costs the armour that stopped it (user 10-15, after KI5): 0..MAX_COST condition points, not
+-- What one hit costs the armour that stopped it (after KI5): 0..MAX_COST condition points, not
 -- random but in proportion to the hit's strength. Strength = the largest condition loss the hit did to one
 -- part this armour guards (a crash takes the hood, the motor and a headlight together: one hit, paid once;
 -- a smashed window counts the condition it had). FULL_HIT is about the hardest hit the engine deals at the
--- default CarDamageOnImpact: a wall at the 122.4 km/h cap takes the hood 102 / 1.3 = 78 +- 5
--- (I-249-ENGINE-PERFORMANCE 4.2); harder hits (other sandbox settings) pay MAX_COST too.
+-- default CarDamageOnImpact: a wall at the 122.4 km/h cap takes the hood 102 / 1.3 = 78 +- 5; harder hits (other
+-- sandbox settings) pay MAX_COST too.
 Armor.MAX_COST = 10
 Armor.FULL_HIT = 80
 
@@ -108,7 +108,7 @@ function Armor.cost(strength)
     return Armor.MAX_COST * math.min(1, strength / Armor.FULL_HIT)
 end
 
--- The Fine grade (DESIGN 9.1 revision 17, #215): it pays a hit / FINE_FACTOR, so it stops 20 % more hits. A
+-- The Fine grade: it pays a hit / FINE_FACTOR, so it stops 20 % more hits. A
 -- vehicle part's condition is capped at 100 by the engine (VehiclePart.setCondition), so the grade is not a
 -- higher maximum but a smaller cost on the same 0..100 bar.
 Armor.FINE_FACTOR = 1.2
@@ -117,7 +117,7 @@ Armor.FINE_FACTOR = 1.2
 -- (`fine`: the Fine grade), times the sandbox ArmorWear: whole points come off its condition, the fraction is carried. At 0 the wear is
 -- dropped. Returns cond, wear.
 function Armor.pay(cond, wear, strength, fine)
-    -- x the sandbox armor wear (DESIGN 9.1 revision 66; default 1)
+    -- x the sandbox armor wear (default 1)
     local cost = Armor.cost(strength) * Config.get("ArmorWear")
     if fine then cost = cost / Armor.FINE_FACTOR end
     cost = (wear or 0) + cost
@@ -132,8 +132,8 @@ end
 -- Game side
 ---------------------------------------------------------------------------
 
--- The grade of an armour item: Fine items end in _Fine (NEVLib.<Class>_<Piece>_Fine, DESIGN 9.1 revision 17;
--- tools/check_static.py keeps the id and the nev:finearmor tag together).
+-- The grade of an armour item: Fine items end in _Fine (NEVLib.<Class>_<Piece>_Fine, always together with the
+-- nev:finearmor tag).
 function Armor.isFine(item)
     if not item then return false end
     local t = item:getFullType()
@@ -156,7 +156,7 @@ local function guardsOf(decl)
     return g
 end
 
--- Armour does its work where the world is simulated: single player and the server (PARTS-DESIGN 6.3);
+-- Armour does its work where the world is simulated: single player and the server;
 -- a multiplayer client only shows what the server transmits.
 function Armor.serverSide()
     return not (isClient and isClient())
@@ -176,7 +176,7 @@ function Armor.windowDown(vehicle, a)
     return win ~= nil and win:isOpen() == true
 end
 
--- Grilles move aside for rolled-down glass (#317). The door plate mesh stays in place (#533).
+-- Grilles move aside for rolled-down glass. The door plate mesh stays in place.
 local function windowArmourAside(vehicle, a)
     return a.meshWindow ~= true and Armor.windowDown(vehicle, a)
 end
@@ -189,22 +189,22 @@ function Armor.nameKey(vehicle, partId)
     return nil
 end
 
--- The armoured cars this side checks: only cars with at least one armour piece fitted (#253-3: 1.3.1 checked every
--- car that declares armour, fitted or not, about 3 times a second each, and wrote 14 snapshots each time). Filled
--- from the armour parts' init (every load and spawn, VehicleParts.initParts) and their install; a car that left the
+-- The armoured cars this side checks: only cars with at least one armour piece fitted, not every car that declares
+-- armour. Filled from the armour parts' init (every load and spawn, VehicleParts.initParts) and their install; a car
+-- that left the
 -- world, or has no armour left, is dropped at the next sweep. A car that joins gets fresh snapshots of what it guards:
--- what it lost while nothing was fitted is not "put back" (1.3.1 kept the snapshots following those parts instead).
+-- what it lost while nothing was fitted is not "put back".
 local tracked = {}
 Armor.tracked = tracked   -- tests
 
 -- A protected part the vehicle script gives no item: the drive motor (Engine - Vehicles.Create.Engine only sets its
 -- condition, which is the part's own: VehiclePart.condition, damage lowers it). Its condition is all there is to guard,
 -- so it is checked and put back whether or not an item is there; for every other part "no item" means it came off or
--- broke (a headlight hit to 0, a hood taken off) and is not put back. #336: 1.3.0-1.4.0 took the motor for the
--- latter, so the front bull bar never guarded it (DESIGN 9.1: it does). Read once per declaration and part id: the
--- check runs every SWEEP_MS for every guarded part, so a hit is plain Lua. This rests on one declaration table per
--- vehicle script (each Registry.register passes its own table literal; skins share a script, burnt / smashed cars are
--- other scripts and not registered) - two scripts sharing one table with different parts would share these answers.
+-- broke (a headlight hit to 0, a hood taken off) and is not put back. Without this distinction the front bull bar
+-- would never guard the motor. Read once per declaration and part id: the check runs every SWEEP_MS for every guarded
+-- part, so a hit is plain Lua. This rests on one declaration table per vehicle script (each Registry.register passes
+-- its own table literal; skins share a script, burnt / smashed cars are other scripts and not registered) - two
+-- scripts sharing one table with different parts would share these answers.
 local conditionOnlyCache = setmetatable({}, { __mode = "k" })   -- declaration -> part id -> true / false
 local function conditionOnly(decl, pid, p)
     local byId = conditionOnlyCache[decl]
@@ -240,16 +240,16 @@ function Armor.track(vehicle)
     tracked[vehicle] = true
 end
 
--- One check of one car (PARTS-DESIGN 6.3). Every protected part keeps a snapshot of the condition it should
+-- One check of one car. Every protected part keeps a snapshot of the condition it should
 -- have: unarmoured it follows the part; armoured (the first declared armour with condition left that has not
 -- moved aside for an open window), a loss is put
 -- back in full, a smashed window (`window` entries: the condition hit 0 and the item went, VehicleWindow.damage)
 -- gets a new item at its old condition, and a gain (repaired) moves the snapshot up. Other parts that lost
 -- their item (a headlight hit to 0, a hood taken off) are not put back: the snapshot is cleared and restarts
--- when an item is there again - except the parts that never have one (the motor, conditionOnly, #336). Then each
+-- when an item is there again - except the parts that never have one (the motor, conditionOnly). Then each
 -- armour that stopped something pays once, for the hardest of it (Armor.cost); an armour with any condition left
 -- stops the whole hit, as in KI5.
--- Tires (tire guards, DESIGN 9.1 revision 21, #272 / #286) are protected parts like any other - wear and hits
+-- Tires (tire guards) are protected parts like any other - wear and hits
 -- cannot be told apart, both come back; a tire put back re-derives the car's part stats once, as vanilla
 -- Vehicles.LowerCondition does after lowering it: the tire's friction follows its condition (BaseVehicle.updatePartStats).
 function Armor.check(vehicle)
@@ -263,7 +263,7 @@ function Armor.check(vehicle)
             local md = p:getModData()
             local snap = md[Armor.SNAP_KEY]
             local item = p:getInventoryItem()
-            local held = item ~= nil or conditionOnly(decl, pid, p)   -- #336: the motor has no item and is guarded
+            local held = item ~= nil or conditionOnly(decl, pid, p)   -- The motor has no item and is guarded
             local cur = p:getCondition()
             local guard, entry = nil, nil
             for _, a in ipairs(list) do
@@ -314,9 +314,9 @@ end
 
 -- Every SWEEP_MS of real time: check the tracked cars, drop the ones that left the world
 -- (BaseVehicle.isRemovedFromWorld: set by removeFromWorld - chunk unloaded, car deleted -, cleared by addToWorld) or
--- have no armour left. #336: not getMovingObjectIndex < 0 - a car gets on a square's moving objects only at its first
--- postupdate, so in the frame it is loaded, when its armour's init tracks it, that is -1: 1.3.0-1.4.0 dropped every
--- armoured car of a save at the first sweep after loading (and now and then one whose chunk was reloaded).
+-- have no armour left. Not getMovingObjectIndex < 0 - a car gets on a square's moving objects only at its first
+-- postupdate, so in the frame it is loaded, when its armour's init tracks it, that is -1: judging by it would drop
+-- every armoured car of a save at the first sweep after loading (and now and then one whose chunk was reloaded).
 local lastSweep = nil
 function Armor.sweep()
     if not Armor.serverSide() then return end
@@ -343,12 +343,12 @@ end
 ---------------------------------------------------------------------------
 
 -- The normal grade of an armour part: the first entry of its itemType list (the vehicle script lists
--- "normal;Fine", DESIGN 9.1 revision 17), not any entry (Util.createFirstItem).
+-- "normal;Fine"), not any entry (Util.createFirstItem).
 function Armor.createNormal(part)
     return Util.createFirstItem(part)
 end
 
--- The cat-ear easter egg (DESIGN 9.1, #229, user 10-16: "平顶普通刷新，猫耳稀有刷新，玩家手工只能只做平顶"): a part
+-- The cat-ear easter egg (flat top is the common spawn, cat ears the rare one): a part
 -- whose itemType lists a <normal>_Cat item gets it for RARE_SHARE of the cars it spawns with (a bull bar: 5 % x 1/10).
 -- Never made by hand, never in containers; pays like the normal grade.
 Armor.RARE_SHARE = 0.1
@@ -368,17 +368,17 @@ function Armor.createSpawned(part)
     return Armor.createNormal(part)
 end
 
--- Old saves (#392, user 11-04 "老存档不补装", DESIGN 9.1): a part the car's save does not have (an add-on of a later
--- version, e.g. the roof rack on an L6 saved by v1.0-v1.2) gets `create` when the car is read back, the same call as
--- on a new car (VehicleParts.createParts runs it for every part with created == false). There it stays empty instead
--- of rolling, so a save reads the same every time. The car tells the two apart only before that: createPhysics fires
--- OnSpawnVehicleStart while the car's own `created` is still false for a new car and true for one read from a save,
--- and sets it right after - so it is kept per car from Start to OnSpawnVehicleEnd. A createPhysics that returns
--- early fires Start without End; the car's next Start overwrites what it left.
+-- Old saves get nothing fitted afterwards: a part the car's save does not have (an add-on of a later
+-- version, e.g. the roof rack on a car saved before it existed) gets `create` when the car is read back, the same
+-- call as on a new car (VehicleParts.createParts runs it for every part with created == false). There it stays empty
+-- instead of rolling, so a save reads the same every time. The car tells the two apart only before that:
+-- createPhysics fires OnSpawnVehicleStart while the car's own `created` is still false for a new car and true for one
+-- read from a save, and sets it right after - so it is kept per car from Start to OnSpawnVehicleEnd. A createPhysics
+-- that returns early fires Start without End; the car's next Start overwrites what it left.
 local fromSave = setmetatable({}, { __mode = "k" })   -- vehicle -> true while a car read from a save is created
 Armor.fromSave = fromSave   -- tests
 
--- #553: cars whose armour part inits of this createPhysics have already looked for fitted armour (Armor.init below);
+-- cars whose armour part inits of this createPhysics have already looked for fitted armour (Armor.init below);
 -- cleared at Start and End, so the next load - or an init outside one (VehiclePart.repair) - looks again.
 local initLooked = setmetatable({}, { __mode = "k" })
 
@@ -396,10 +396,10 @@ function Armor.onSpawnEnd(vehicle)
     end
 end
 
--- Spawn with the car at the model pack's chance (Registry key `armorSpawn` = { [part id] = 0..1 },
--- PARTS-DESIGN 6.6), normal grade only; otherwise the part starts empty - and always empty on a car read from a
--- save (above). Vanilla has no such field: the create function decides (Vehicles.Create.Default always makes the
--- item). The part must have an install table, or VehicleParts resets `created` and rolls again on every load.
+-- Spawn with the car at the model pack's chance (Registry key `armorSpawn` = { [part id] = 0..1 }), normal grade
+-- only; otherwise the part starts empty - and always empty on a car read from a save (above). Vanilla has no such
+-- field: the create function decides (Vehicles.Create.Default always makes the item). The part must have an install
+-- table, or VehicleParts resets `created` and rolls again on every load.
 function Armor.create(vehicle, part)
     if fromSave[vehicle] then
         part:setInventoryItem(nil)
@@ -414,8 +414,8 @@ function Armor.create(vehicle, part)
     end
 end
 
--- Bull bar models (#229, art segment 5): the part carries two models, "Default" (the normal / Fine grade: flat
--- top at the rear, the C3 cage at the front) and "Cat" (the cat-ear easter egg). The script sets
+-- Bull bar models: the part carries two models, "Default" (the normal / Fine grade: flat
+-- top at the rear, a cage at the front) and "Cat" (the cat-ear easter egg). The script sets
 -- setAllModelsVisible = false, so the engine shows neither on its own and Lua shows exactly one per installed item.
 -- A client only learns of a changed part item through the multiplayer sync (no Lua init there), so the client
 -- watches nearby cars (client/NEVLib/ArmorModels.lua) instead of hooking install / load.
@@ -429,7 +429,7 @@ function Armor.wantedModel(part)
     return string.sub(item:getFullType(), -4) == "_Cat" and Armor.MODEL_CAT or Armor.MODEL_NORMAL
 end
 
--- Split bull bars (#296, L6 rear): a part with a parent in the car script (parent = TrunkDoor) may carry an
+-- Split bull bars (L6 rear): a part with a parent in the car script (parent = TrunkDoor) may carry an
 -- upper piece per model, "<model>Trunk", skinned to the lid's bone so it swings with it. Without a lid the engine
 -- would leave that piece floating where the closed lid was (the child falls back to its own still animation
 -- player), so it shows only while the parent part has an item. Parts without "*Trunk" models are untouched:
@@ -442,7 +442,7 @@ function Armor.parentInstalled(part)
     return parent ~= nil and parent:getInventoryItem() ~= nil
 end
 
--- Window armour (#317): the parts of the declaration entries with a `window` (the L6's grilles and windshield
+-- Window armour: the parts of the declaration entries with a `window` (the L6's grilles and windshield
 -- armour, the Cybertruck's door plates - any car, from its declaration). Their model over the window is bound to the
 -- door, not the glass. The WINDOW_MODEL shows while fitted, except when a rolled-down window moves the armour aside.
 -- Other models of the part stay as vanilla shows them (with the item): the
@@ -505,20 +505,20 @@ function Armor.applyModels(vehicle)
     end
 end
 
--- The part init of every armour part (13 a car) runs at each load (VehicleParts.initParts). #553 (F4): each one used
--- to look over every declared piece for one fitted (Armor.track: about 26 Java calls), 13 times for a car without
--- armour. The first init of a load looks (every declared piece, the Cybertruck's tonneau cover too, which has no init
--- of its own); the later ones of the same load only when their own part has an item - nothing is installed between
--- the inits of one initParts, so the answer is the same. An init outside a load (a repair) looks again.
+-- The part init of every armour part (13 a car) runs at each load (VehicleParts.initParts). Looking over every
+-- declared piece for one fitted (Armor.track) is about 26 Java calls, too much to repeat 13 times for a car without
+-- armour. So the first init of a load looks (every declared piece, the Cybertruck's tonneau cover too, which has no
+-- init of its own); the later ones of the same load only when their own part has an item - nothing is installed
+-- between the inits of one initParts, so the answer is the same. An init outside a load (a repair) looks again.
 function Armor.init(vehicle, part)
     if not tracked[vehicle] and (not initLooked[vehicle] or (part and part:getInventoryItem())) then
         initLooked[vehicle] = true
         Armor.track(vehicle)
     end
-    if NEVLib.Parts then NEVLib.Parts.track(vehicle) end   -- the loaded NEVs of the part-update kick (#253)
+    if NEVLib.Parts then NEVLib.Parts.track(vehicle) end   -- the loaded NEVs of the part-update kick
 end
 
--- Installed: track the car, and roll the guarded window up for grilles that move aside (#317).
+-- Installed: track the car, and roll the guarded window up for grilles that move aside.
 function Armor.installComplete(vehicle, part)
     local base = Vehicles and Vehicles.InstallComplete and Vehicles.InstallComplete.Default
     if base then base(vehicle, part) end   -- vanilla: the damage overlay
@@ -535,7 +535,7 @@ function Armor.installComplete(vehicle, part)
     end
 end
 
--- Roof rack container (6.1, GitHub #300): reachable on foot from behind the car (the part's own area, TruckBed,
+-- Roof rack container: reachable on foot from behind the car (the part's own area, TruckBed,
 -- like an open truck bed) or from either side (the four seat and four wheel areas line both flanks), and only
 -- with a rack installed (the part keeps its container when the rack is off). Not from inside, not from in front
 -- of the bonnet (Engine area).
@@ -551,7 +551,7 @@ function Armor.roofRackAccess(vehicle, part, chr)
     return false
 end
 
--- Library repair recipe NEVRepairArmor (PARTS-DESIGN 6.5): the damaged armour piece (input flag IsDamaged, kept)
+-- Library repair recipe NEVRepairArmor: the damaged armour piece (input flag IsDamaged, kept)
 -- gains REPAIR_POINTS. craftRecipe OnCreate gets (CraftRecipeData, character), CraftRecipeData.luaCallOnCreate.
 Armor.REPAIR_POINTS = 25
 function Armor.onRepairCreate(data, character)

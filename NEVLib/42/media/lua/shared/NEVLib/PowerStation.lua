@@ -3,11 +3,10 @@
 -- License, v. 2.0. If a copy of the MPL was not distributed with this
 -- file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
--- NEV Lib: portable power station (DESIGN 6.4, M1 issue 28 plan A): the
+-- NEV Lib: portable power station: the
 -- vanilla "hose + petrol can" for electric cars. A drainable item holding a
--- petrol can's worth of energy; charged on a powered square (generator power costs fuel per kWh,
--- DESIGN 6.3), emptied into a car's traction battery at its charging port.
--- The timed actions (shared/NEVLib/PowerStationActions.lua) move energy in
+-- petrol can's worth of energy; charged on a powered square (generator power costs fuel per kWh), emptied into a
+-- car's traction battery at its charging port. The timed actions (shared/NEVLib/PowerStationActions.lua) move energy in
 -- steps through PowerStation.chargeStep / toCarStep.
 require "NEVLib/Util"
 require "NEVLib/Config"
@@ -20,27 +19,26 @@ local PowerStation = {}
 NEVLib.PowerStation = PowerStation
 
 PowerStation.ITEM = "NEVLib.PortablePowerStation"
--- Balance (DESIGN 5.3 / 6.4, user 2026-10-10: "it does what the vanilla
+-- Balance ("it does what the vanilla
 -- petrol can does: charging time = filling time, weight = full weight"): the
 -- vanilla PetrolCan holds 10 L (11.6 full: B42 fluids weigh 1 per litre),
 -- ISTakeFuel fills it at 50 action units per litre and ISAddGasolineToVehicle
--- pours it at 25 per litre. #393 (D10 / D11, user 11-14): its energy follows
+-- pours it at 25 per litre. Its energy follows
 -- what a can does for a car, not its litres - a 10 L can refills a 50 L tank by
 -- 1/5, so a station refills the middle BEV battery (100 kWh) by 1/5: 20 kWh.
 -- Weight and times stay the can's; the power follows (chargeKW). A generator
 -- charging it pays by the kWh like a car (Charging.fuelPerKWh: 20 kWh = 0.65 L);
--- a car receives it 1 : 1. Written as a literal (the user's number);
--- tools/balance_model.py --check fails when it leaves BEV mid / 5.
+-- a car receives it 1 : 1. Written as a literal: BEV mid / 5.
 -- Timed action units per game minute: vanilla pump refuelling takes 50 units
--- per litre (ISRefuelFromGasPump) and measured 0.277 game minutes per litre
--- (M0 V11, DESIGN 6.2), so about 180 units per game minute.
+-- per litre (ISRefuelFromGasPump) and measured 0.277 game minutes per litre,
+-- so about 180 units per game minute.
 PowerStation.TICKS_PER_MINUTE = 50 / 0.277
 PowerStation.FUEL_L = 10              -- the petrol can it stands for: its times (not its energy)
 PowerStation.CAPACITY_KWH = 20
 PowerStation.CHARGE_MINUTES = PowerStation.FUEL_L * 50 / PowerStation.TICKS_PER_MINUTE     -- 2.77: empty -> full
 PowerStation.DISCHARGE_MINUTES = PowerStation.FUEL_L * 25 / PowerStation.TICKS_PER_MINUTE  -- 1.39: full -> into a car
 
--- The two times above divided by the sandbox power station speed (DESIGN 10, revision 66; default 1).
+-- The two times above divided by the sandbox power station speed (default 1).
 function PowerStation.chargeMinutes()
     return PowerStation.CHARGE_MINUTES / Config.get("PowerStationSpeed")
 end
@@ -57,8 +55,8 @@ function PowerStation.isStation(item)
 end
 
 -- Carried by `player`: in the main inventory or in a bag he carries
--- (REVIEW 3.2-9: ItemContainer.contains does not look into bags, so a
--- station in a backpack had no menu). Vanilla walks up the same way
+-- (ItemContainer.contains does not look into bags, so a station in a backpack would have no menu). Vanilla walks up
+-- the same way
 -- (ISInventoryTransferAction: getOutermostContainer).
 function PowerStation.carriedBy(player, item)
     local inv = player and player:getInventory()
@@ -68,7 +66,7 @@ function PowerStation.carriedBy(player, item)
     return c ~= nil and c:getOutermostContainer() == inv
 end
 
--- The station an action works on (#321). A placed one is taken from the
+-- The station an action works on. A placed one is taken from the
 -- object on the ground: a multiplayer server rebuilds the action from what the
 -- client sent (NetTimedAction.parse), and an item argument travels as
 -- "container + id" - for a ground item the client's loot-pane floor list,
@@ -93,9 +91,8 @@ end
 
 -- Adds `delta` kWh to what the item holds now, in whole storage steps.
 -- Reading the current value every time keeps two players working on one
--- station from overwriting each other (REVIEW 3.2-1: writing "start +-
--- moved" did). What does not make a whole step is kept on the item and
--- added next time: a car battery's steps are not whole station steps, and
+-- station from overwriting each other (writing "start +- moved" would). What does not make a whole step is kept on
+-- the item and added next time: a car battery's steps are not whole station steps, and
 -- rounding every transfer the same way lost 0.13 kWh per full station.
 -- Returns the kWh really added (negative when taken).
 function PowerStation.addWhole(item, delta)
@@ -125,13 +122,12 @@ function PowerStation.onFound(item)
 end
 
 ---------------------------------------------------------------------------
--- Charging the station (user 2026-10-07, after the first game test: like the
--- vanilla car battery charger - it must be placed on the ground, and the grid
+-- Charging the station (like the vanilla car battery charger: it must be placed on the ground, and the grid
 -- only counts indoors; a generator powers it inside or outside)
 ---------------------------------------------------------------------------
 
 -- Vanilla IsoCarBatteryCharger.update:161: haveElectricity() (generator) or
--- grid power in a room. #180 (v2l-design.md 3.7): a car's vehicle-to-load does not count - the generator branch
+-- grid power in a room. A car's vehicle-to-load does not count - the generator branch
 -- needs a generator Charging.findGenerator finds, and it skips the vehicle-to-load ones.
 function PowerStation.squarePowered(sq)
     if sq == nil then return false end
@@ -167,8 +163,8 @@ function PowerStation.minutesToFull(item)
 end
 
 -- Put up to `kwh` in, limited by room and a generator's fuel (it pays by the
--- kWh, #393, DESIGN 6.4). Whole storage steps only (addWhole): adding slivers
--- to the rounded stored value drifted (first game test 7-4). Returns the kWh
+-- kWh). Whole storage steps only (addWhole): adding slivers
+-- to the rounded stored value would drift. Returns the kWh
 -- actually charged.
 function PowerStation.chargeStep(item, sq, kwh)
     if kwh <= 0 or PowerStation.cannotCharge(item, sq) then return 0 end
@@ -196,9 +192,8 @@ function PowerStation.cannotGive(item, vehicle)
     if PowerStation.kwh(item) <= PowerStation.FULL_EPS then return "stationEmpty" end
     local soc, part = Battery.getSoc(vehicle)
     if not part then return "noBattery" end
-    -- #180: not into a car powering the area (v2l-design.md 3.7; this path does not pass Charging.cannotStart).
-    -- #393 lifted #396's "not into any unlocked car" (stationV2L): the station now pays the same price per kWh as
-    -- the car, so it bypasses nothing (v2l-design 3.14 revision 24)
+    -- Not into a car powering the area (this path does not pass Charging.cannotStart). Any other car is fine: the
+    -- station pays the same price per kWh as the car, so it bypasses nothing
     local v2l = NEVLib.State.get(vehicle).v2l
     if v2l and v2l.on then return "v2lOn" end
     if soc >= 0.999 then return "full" end
@@ -218,7 +213,7 @@ function PowerStation.minutesToGive(kwh)
 end
 
 -- Move up to `kwh` (station kWh) into the car's battery. The battery's
--- pending minutes are settled first (DESIGN 13.5-16). The battery also holds
+-- pending minutes are settled first. The battery also holds
 -- its charge in 1 / 100000 steps and other loads change it meanwhile, so only
 -- whole battery steps are moved, and the station gives whole steps of its own
 -- (addWhole); what does not fit stays with the caller for the next call.
@@ -250,8 +245,7 @@ local NEIGHBOURS = { { 0, -1 }, { 1, 0 }, { 0, 1 }, { -1, 0 }, { -1, -1 }, { 1, 
 
 -- A power station placed on one of `squares` (IsoWorldInventoryObject), else
 -- on a square next to one, or nil. A placed 3D item is often drawn across the
--- edge of its tile, so the right-click lands on the neighbour (second game
--- test 2026-10-07; the home charger had the same, M1 issue 10).
+-- edge of its tile, so the right-click lands on the neighbour (as with the home charger).
 function PowerStation.worldAt(squares)
     for _, sq in ipairs(squares) do
         local hit = stationOn(sq)
@@ -269,7 +263,7 @@ function PowerStation.worldAt(squares)
 end
 
 ---------------------------------------------------------------------------
--- Generator info window (round 4, user 2026-10-08): a station charging on a
+-- Generator info window: a station charging on a
 -- generator is listed like a charging car. The window only knows map
 -- objects, so the charge actions register here while they run.
 ---------------------------------------------------------------------------
@@ -304,12 +298,11 @@ function PowerStation.generatorLoad(generator)
 end
 
 ---------------------------------------------------------------------------
--- #402 one station, one car (user 11-19: "储能电源也改成一电一充", like a charger; dc-fast-charger-design.md
--- 16.7). The car a station is giving to keeps a mark in its state: the station's item id (the same InventoryItem
--- whether carried or placed, so a station picked up and put down again is still the same one) and the world hour it
--- runs out by. The car's modData reaches every client (vehicle:transmitModData), so the menu greys out a busy
--- station the way a busy charger is (Charging.sourceBusy reads st.charge). A mark left behind (a quit, a crash
--- mid-transfer) runs out on its own: BUSY_MARGIN_H after the transfer's planned end.
+-- One station, one car, like a charger. The car a station is giving to keeps a mark in its state: the station's item
+-- id (the same InventoryItem whether carried or placed, so a station picked up and put down again is still the same
+-- one) and the world hour it runs out by. The car's modData reaches every client (vehicle:transmitModData), so the
+-- menu greys out a busy station the way a busy charger is (Charging.sourceBusy reads st.charge). A mark left behind
+-- (a quit, a crash mid-transfer) runs out on its own: BUSY_MARGIN_H after the transfer's planned end.
 ---------------------------------------------------------------------------
 PowerStation.BUSY_MARGIN_H = 0.25
 

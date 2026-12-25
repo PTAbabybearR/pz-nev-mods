@@ -5,9 +5,8 @@
 
 -- NEV Lib: vehicle part Lua functions referenced from the vehicle scripts.
 -- Java calls a part's update with the minutes since its last update; after
--- the area was unloaded that is one large catch-up value (M0-REPORT 1-6).
--- Vanilla Vehicles.* lives in server/ and is looked up at call time only
--- (DESIGN 13.5-1).
+-- the area was unloaded that is one large catch-up value.
+-- Vanilla Vehicles.* lives in server/ and is looked up at call time only.
 require "NEVLib/Util"
 require "NEVLib/Config"
 require "NEVLib/Registry"
@@ -31,10 +30,10 @@ NEVLib.Parts = Parts
 Parts.REX_ID = "NEVRangeExtender"
 Parts.REX_WEAR_MINUTES = 120 -- one condition point per 2 running hours
 Parts.LIVE_UPDATE_MAX = 5    -- minutes: longer intervals are catch-ups (no sound, no regen)
--- The pedestrian monitor (client NEVLib/ZombieMonitor, DESIGN 11 "行人监控") works only while the car is powered and
--- then draws this, like the screen in the battery update and x AccessoryEnergyUse (M-PED, core charter 3.1 / D9, user
--- 12-05: powered only, billed with the cabin devices). 1/6 of a vanilla television's generator load = half the screen
--- (Screen.KW, 1/3): a few cameras and their processor, about half a 15.7 in. screen (DESIGN 5.3).
+-- The pedestrian monitor (client NEVLib/ZombieMonitor) works only while the car is powered and
+-- then draws this, like the screen in the battery update and x AccessoryEnergyUse (powered only, billed with the
+-- cabin devices). 1/6 of a vanilla television's generator load = half the screen (Screen.KW, 1/3): a few cameras and
+-- their processor, about half a 15.7 in. screen.
 Parts.MONITOR_KW = Registry.VANILLA_TV_LOAD * Registry.VANILLA_LOAD_KW / 6
 
 -- What the pedestrian monitor draws now: Parts.MONITOR_KW while the car is powered (driving or camping), else 0.
@@ -53,14 +52,14 @@ local function tellDriver(vehicle, key, bad)
     if chr then Power.tell(chr, key, bad) end
 end
 Parts.tellDriver = tellDriver
--- the fridge module stays standalone (DESIGN 4); the library tells the driver about a reopen (D3)
+-- the fridge module stays standalone; the library tells the driver about a reopen
 Fridge.onReopen = function(vehicle) tellDriver(vehicle, "IGUI_NEV_FridgeReopened") end
 
 ---------------------------------------------------------------------------
 -- Traction battery: all energy flows of the vehicle are settled here
 ---------------------------------------------------------------------------
 
--- Uninstall test of the traction battery (DESIGN 9, REVIEW 3.1-3): vanilla's
+-- Uninstall test of the traction battery: vanilla's
 -- rule (not while the engine runs, Vehicles.UninstallTest.Battery) plus not
 -- while camping, charging or powering the area (V2L) - the parked car uses
 -- the battery then too.
@@ -77,10 +76,10 @@ end
 -- the test above forbids it while camping / charging: leave both states so
 -- nothing keeps running on a missing battery. The settles inside are no-ops
 -- here (the part's lastUpdated is already now, Util.settlePart).
--- What it ended is sent to the clients here (coordinator 11-20, #402): the battery update returns right after this (no
--- battery item) and never reaches its own send, so their menus, the charger's look and the camping seats kept the old
--- state. Sent only when the synced state did change (the battery update's own signature) - nothing for a car that had
--- nothing on.
+-- What it ended is sent to the clients here: the battery update returns right after this (no
+-- battery item) and never reaches its own send, so their menus, the charger's look and the camping seats would keep
+-- the old state. Sent only when the synced state did change (the battery update's own signature) - nothing for a car
+-- that had nothing on.
 function Parts.batteryGone(vehicle)
     local st = State.get(vehicle)
     local sign = Parts.syncSignature
@@ -136,16 +135,15 @@ function Parts.updateBattery(vehicle, part, elapsedMinutes)
         Charging.stop(vehicle, stopReason)
         chargeKW = 0
     end
-    -- powering the area (V2L, v2l-design 3.5): what vanilla's generator burnt since the last write, in kWh; the
+    -- powering the area (V2L): what vanilla's generator burnt since the last write, in kWh; the
     -- checks inside may end the mode first (moved, generator gone)
     local v2lKWh, v2lGen, v2lEmptied = V2L.beforeUpdate(vehicle)
     local v2lOn = v2lGen ~= nil
 
-    -- parked recharge (DESIGN 3.5 revision 15, #138 / I-230): powered off, not camping, not charging and
+    -- parked recharge: powered off, not camping, not charging and
     -- below 3 % -> the range extender may run until its hold rule stops it (fuel priority 20 % + the band);
     -- only a start below 3 % counts, a car parked while its extender ran does not keep charging by itself
-    -- with fuel and a working range extender only (DESIGN 3.5); without them the trigger set and cleared itself
-    -- on every update and logged a start / end pair each time (#172, found reading the v1.0 save sample)
+    -- with fuel and a working range extender only; without them the trigger would set and clear itself on every update
     local parked = cfg.powertrain == "EREV" and not running and not camping and st.charge == nil and not v2lOn
         and fuelOf(vehicle) > 0 and rexHealthy(vehicle)
     if not parked then
@@ -166,8 +164,8 @@ function Parts.updateBattery(vehicle, part, elapsedMinutes)
                 floor = v2lOn and V2L.rexFloor(V2L.cutoff()) or nil }
     end
 
-    local soc0 = Battery.getSoc(vehicle) -- the exact charge, not the item's whole steps (M3-3 N-1)
-    -- energy-mode rules by charge (UI-DESIGN 18 W4): switch before the range
+    local soc0 = Battery.getSoc(vehicle) -- the exact charge, not the item's whole steps
+    -- energy-mode rules by charge: switch before the range
     -- extender decides, so it runs in the mode the charge allows
     if rex and NEVLib.EnergyMode then
         local m = NEVLib.EnergyMode.enforce(vehicle, soc0)
@@ -177,9 +175,9 @@ function Parts.updateBattery(vehicle, part, elapsedMinutes)
     local heaterKW = (running and heaterActive) and cfg.heaterKW * acc or 0
     local campingKW = camping and Camping.loadKW(cfg, heaterActive, hd and hd.temperature) or 0
     local screenKW = NEVLib.Screen.drawKW(vehicle) * acc
-    local accessoryKW = screenKW + Parts.monitorKW(vehicle) * acc   -- M-PED: the pedestrian monitor while powered
-    -- charging on generator power (a home charger or a DC fast charger it powers, #316) runs as far as the generator's fuel pays
-    -- for, by the kWh at the library's one price (#393, DESIGN 6.3); grid power is free
+    local accessoryKW = screenKW + Parts.monitorKW(vehicle) * acc   -- the pedestrian monitor while powered
+    -- charging on generator power (a home charger or a DC fast charger it powers) runs as far as the generator's fuel
+    -- pays for, by the kWh at the library's one price; grid power is free
     local generator, chargeKWhMax = nil, nil
     if chargeKW > 0 and st.charge ~= nil then
         generator = Charging.generatorFor(Charging.sourceSquare(st.charge))
@@ -198,14 +196,14 @@ function Parts.updateBattery(vehicle, part, elapsedMinutes)
         regen = Powertrain.regenKWh(cfg, st.lastSpeed, speed)
         soc = math.min(1, soc + regen / cap)
     elseif running and live and speed > (st.lastSpeed or 0) then
-        -- speeding up costs the kinetic energy gained (BALANCE-DESIGN 2-3)
+        -- speeding up costs the kinetic energy gained
         soc = math.max(0, soc - Powertrain.accelKWh(cfg, st.lastSpeed or 0, speed) / cap)
     end
     if v2lKWh > 0 then soc = math.max(0, soc - v2lKWh / cap) end
     Battery.setSoc(vehicle, soc)
 
     -- empty battery, range extender running: limit the speed to what it
-    -- generates (DESIGN 5.3 U2); lifted once the charge is back above 1 %
+    -- generates; lifted once the charge is back above 1 %
     if running and out.limited then
         local limit = Powertrain.limpSpeed(cfg, out.genKW - heaterKW - accessoryKW)
         if not st.limpKmh then
@@ -223,7 +221,7 @@ function Parts.updateBattery(vehicle, part, elapsedMinutes)
         vehicle:transmitPartModData(gas)
     end
 
-    -- range extender state, fallback notice, noise (DESIGN 3.5 / 3.6)
+    -- range extender state, fallback notice, noise
     if rex then
         if out.rexOn ~= (st.rexOn == true) then
             Util.log("REX", { on = out.rexOn, mode = st.mode, soc = soc, fuel = fuel - out.fuelUsedL, speed = speed })
@@ -260,7 +258,7 @@ function Parts.updateBattery(vehicle, part, elapsedMinutes)
 
     if generator then Charging.burnFuelKWh(generator, out.chargedKWh) end
     if v2lOn then
-        -- the range extender keeps the mode on at the cutoff while it supplies (v2l-design 3.1)
+        -- the range extender keeps the mode on at the cutoff while it supplies
         local supplying = out.rexOn and rex ~= nil and rex.healthy and fuel - out.fuelUsedL > 0
         V2L.afterUpdate(vehicle, v2lGen, part, soc, cap, supplying, elapsedMinutes, v2lEmptied)
     end
@@ -271,24 +269,24 @@ function Parts.updateBattery(vehicle, part, elapsedMinutes)
     end
     if out.depleted then Power.evaluate(vehicle, "depleted") end
     -- nobody inside but still powered: the driver died or was dragged out, and
-    -- no OnExitVehicle reached us (M1-3 issue 1). Last one out -> off.
+    -- no OnExitVehicle reached us. Last one out -> off.
     if vehicle:isEngineRunning() and Parts.occupantCount(vehicle) == 0 then Power.evaluate(vehicle, "empty") end
     Parts.lightsLowOff(vehicle, elapsedMinutes)
     if not live then
         Util.log("CATCHUP", { minutes = elapsedMinutes, soc0 = soc0, soc = soc, charged = chargeKW > 0,
                               rexMin = out.rexMinutes, camping = camping })
     end
-    -- multiplayer: what the server changed here reaches the clients (REVIEW 3.1-6)
+    -- multiplayer: what the server changed here reaches the clients
     if isServer and isServer() and Parts.syncSignature(st) ~= sig0 then vehicle:transmitModData() end
 end
 
--- Headlights left on while powered off (keepLights, DESIGN 3.3 revision 45, #389) go off below LIGHTS_OFF_SOC. Only on
--- a car with the setting on (user 11-03, relayed by coordinator 8: only the cars with the setting on): with it off,
+-- Headlights left on while powered off (keepLights) go off below LIGHTS_OFF_SOC. Only on
+-- a car with the setting on: with it off,
 -- lights switched on in a powered-off car stay vanilla's and run the battery down. The
--- battery part updates before the headlight parts (script order: template Battery before template Headlight; L2 self
--- test part-order), so vanilla's drain over these minutes is estimated first: one that would cross the line - a long
--- catch-up after the area was unloaded too - is taken down to the line here and the lights go off, and the headlight
--- parts updating next take nothing.
+-- battery part updates before the headlight parts (script order: template Battery before template Headlight; checked
+-- by the self test part-order), so vanilla's drain over these minutes is estimated first: one that would cross the
+-- line - a long catch-up after the area was unloaded too - is taken down to the line here and the lights go off, and
+-- the headlight parts updating next take nothing.
 function Parts.lightsLowOff(vehicle, elapsedMinutes)
     local st = State.get(vehicle)
     if st.keepLights ~= true or vehicle:isEngineRunning() or st.camping == true or not vehicle:getHeadlightsOn() then return end
@@ -300,31 +298,29 @@ function Parts.lightsLowOff(vehicle, elapsedMinutes)
 end
 
 -- Every game minute: keep part updates running for the loaded NEVs that have a fridge / charger / camping /
--- range extender / headlights working (vanilla's engine update switches them off, see updateMotor). #253 (v1.3.2, a dedicated
--- server of 20-50 players measured it): the 1.3.1 kick scanned 41 x 41 squares around every online player, about
--- 0.9 ms each, all in one tick; now the loaded NEVs are listed as they appear - a part init when the car is loaded
--- or spawned (VehicleParts.initParts, BaseVehicle.createPhysics: every load, server and single player; the screen
--- every NEV has, and the armour parts), every part update, and the actions that start something - and the kick
--- walks that list: its cost follows the NEVs, not players x squares. A car that left the world is dropped
--- (isRemovedFromWorld, as Armor.sweep; #336: not getMovingObjectIndex < 0, which is -1 in the frame a car is
--- loaded). needPartsUpdate is not saved (BaseVehicle has no field for it in save / load), so a car loaded while
--- charging / camping / with its fridge working is armed right at the init.
--- A multiplayer client runs no part Lua updates at all (VehicleParts.update returns after the signal devices on
--- a client), so it neither lists nor kicks.
+-- range extender / headlights working (vanilla's engine update switches them off, see updateMotor). A scan of the
+-- squares around every online player costs too much on a server of 20-50 players, so the loaded NEVs are listed as
+-- they appear - a part init when the car is loaded or spawned (VehicleParts.initParts, BaseVehicle.createPhysics:
+-- every load, server and single player; the screen every NEV has, and the armour parts), every part update, and the
+-- actions that start something - and the kick walks that list: its cost follows the NEVs, not players x squares. A
+-- car that left the world is dropped (isRemovedFromWorld, as Armor.sweep; not getMovingObjectIndex < 0, which is -1
+-- in the frame a car is loaded). needPartsUpdate is not saved (BaseVehicle has no field for it in save / load), so a
+-- car loaded while charging / camping / with its fridge working is armed right at the init. A multiplayer client runs
+-- no part Lua updates at all (VehicleParts.update returns after the signal devices on a client), so it neither lists
+-- nor kicks.
 local loaded = {}
 Parts.loaded = loaded   -- tests
 function Parts.track(vehicle)
     if not vehicle or (isClient and isClient()) or loaded[vehicle] then return end
     if not Parts.isRealVehicle(vehicle) or not Registry.isNEV(vehicle) then return end
     loaded[vehicle] = true
-    -- #393: the tank's capacity is fitted here, at load (round 2: in place, DESIGN revision 56). The tank's own part
+    -- The tank's capacity is fitted here, at load (in place). The tank's own part
     -- update is no place for it: vanilla runs part updates only while needPartsUpdate is set (someone at the wheel,
-    -- the engine on, the mechanics window open), so a parked car kept its 49 / 65 L tank - to fill, siphon and see -
-    -- until it was driven (#393 L3 2026-11-14: four L6 of NEV_M33_A read their vanilla tanks after the load,
-    -- lastUpdated never moved)
+    -- the engine on, the mechanics window open), so a parked car would keep a vanilla 49 / 65 L tank - to fill,
+    -- siphon and see - until it is driven
     local tank = vehicle:getPartById("GasTank")
     if tank then Parts.fitGasTank(vehicle, tank, "scale") end
-    -- #346: an old save's fridge holds 10, raised to Fridge.CAPACITY here for the same reason (a parked car)
+    -- An old save's fridge holds 10, raised to Fridge.CAPACITY here for the same reason (a parked car)
     local fridge = vehicle:getPartById(Fridge.PART_ID)
     if fridge then Parts.migrateFridge(vehicle, fridge) end
     if Parts.needsLiveUpdates(vehicle) then vehicle:setNeedPartsUpdate(true) end
@@ -344,8 +340,8 @@ end
 -- The vehicle state fields clients show or act on; a change on the server
 -- is transmitted (the charge level itself travels with the battery item).
 -- kwhPerKm (the range estimate's consumption, set only here on the server) goes in rounded to 0.001 kWh/km
--- (10-21: the clients' copy stayed nil and their dashboard used the default consumption): a change below that
--- sends nothing, so it is not a packet per part update (#253) - steady driving moves it about once every few km.
+-- (otherwise the clients' copy stays nil and their dashboard uses the default consumption): a change below that
+-- sends nothing, so it is not a packet per part update - steady driving moves it about once every few km.
 function Parts.syncSignature(st)
     local c = st.charge
     local k = st.kwhPerKm
@@ -357,22 +353,22 @@ function Parts.syncSignature(st)
                           v and tostring(v.kw) or "nil", v and tostring(v.stop) or "nil" }, "|")
 end
 
--- The empty-battery speed limit (DESIGN 5.3 U2) on the vehicle the physics
+-- The empty-battery speed limit on the vehicle the physics
 -- runs for: every frame on the client (single player too), from the synced
 -- state. BaseVehicle.maxSpeed is set from the script when the vehicle enters
 -- the world (BaseVehicle:881) and never saved; CarController cuts the engine
 -- force above it (:600-613). The original value is kept here and put back.
--- Weak keys (v1.1, FINAL-REVIEW 2026-10-12 C4): a vehicle that leaves the world must not be kept alive
+-- Weak keys: a vehicle that leaves the world must not be kept alive
 -- by this table. Reachable as Parts._scriptMax for the unit test only.
--- The load speed limit (DESIGN 5.4, Powertrain.loadCapKmh) rides on the same path: read from the running mass
+-- The load speed limit (Powertrain.loadCapKmh) rides on the same path: read from the running mass
 -- every frame (no synced state, no message), the lower of the two applies. The steering clamp
 -- (getSteeringClamp) reads the script's top speed, so it is unchanged; the steering rate follows the runtime
 -- one (CarController:288) and gets slower - known.
--- The drive top speed (DESIGN 5.5, #368 C4, user 2026-10-28 "both agreed"): the script maxSpeed is 130 (the steering
--- of the user's reference car, Mustang UBC: the clamp and, off the throttle, the wheel rate). While the throttle is down
--- going forward the runtime top speed is the car's driveMaxKmh (L6 102.6, Cybertruck 90): the force cut-off (CarController:600-613), the gear
--- (control_ForwardNew: getMaxSpeed / gearRatioCount), 0-100 and the top speed (about 110) stay what they were. Braking,
--- coasting and reversing run on 130: the wheel turns as quickly as the Mustang's. isGasPedalPressed on the client is the
+-- The drive top speed: the script maxSpeed is 130 for the steering's sake (the clamp and, off the throttle, the wheel
+-- rate). While the throttle is down going forward the runtime top speed is the car's driveMaxKmh (L6 102.6,
+-- Cybertruck 90): the force cut-off (CarController:600-613), the gear
+-- (control_ForwardNew: getMaxSpeed / gearRatioCount), 0-100 and the top speed (about 110) follow it. Braking,
+-- coasting and reversing run on 130: the wheel turns quickly. isGasPedalPressed on the client is the
 -- controller's isGas || isGasR of the last update (CarController:942); a car rolling back is reversing. The empty-battery
 -- and load limits apply on top (the lower one).
 local scriptMax = setmetatable({}, { __mode = "k" })
@@ -412,20 +408,20 @@ end
 Battery.updateFn = Parts.updateBattery
 
 ---------------------------------------------------------------------------
--- Drive motor (the vanilla "Engine" part, DESIGN 3.1). Vanilla's engine
+-- Drive motor (the vanilla "Engine" part). Vanilla's engine
 -- update switches all part updates off once the engine has cooled down with
 -- nobody driving (Vehicles.Update.Engine -> setNeedPartsUpdate(false)). Our
 -- fridge, charging and camping must keep running, so re-arm afterwards.
 ---------------------------------------------------------------------------
 
 -- A paused fridge (off the car longer than FridgeOffCarHours) does nothing until the car is powered again, and
--- powering on starts the part updates by itself (the engine runs): it needs no live updates (#253-2; the first
+-- powering on starts the part updates by itself (the engine runs): it needs no live updates (the first
 -- update after the pause is settled as paused, Fridge.update).
 function Parts.needsLiveUpdates(vehicle)
     local st = State.get(vehicle)
     if st.camping or st.charge or st.rexOn or (st.v2l and st.v2l.on) then return true end
-    -- headlights lit with the setting on (keepLights, #389): the low-charge rule above runs in the battery update. Lit:
-    -- at least one headlight part with its bulb (the switch alone, every bulb taken out, drains nothing - #253 cost).
+    -- headlights lit with the setting on (keepLights): the low-charge rule above runs in the battery update. Lit:
+    -- at least one headlight part with its bulb (the switch alone, every bulb taken out, drains nothing).
     -- With the setting off the rule does nothing, so nothing to keep running for
     if st.keepLights == true and Power.lightsDrainSoc(vehicle, 1) > 0 then return true end
     local fp = Fridge.part(vehicle)
@@ -442,10 +438,10 @@ end
 -- Fuel tank (EREV): fuel is only used by the range extender. Vanilla burns
 -- fuel whenever the engine "runs" (= powered on for us) and refuses to run
 -- without fuel (Vehicles.CheckEngine.GasTank), so the tank gets no vanilla
--- update and no checkEngine (M1-PLAN 2.3); vanilla's leak of a worn tank is
--- kept in our update (Parts.leakGasTank, #470).
+-- update and no checkEngine; vanilla's leak of a worn tank is
+-- kept in our update (Parts.leakGasTank).
 --
--- The tank is a vanilla tank (#393 round 2, DESIGN revision 56: the user 11-17, "no car-specific parts", 10-14). Its
+-- The tank is a vanilla tank, no car-specific part. Its
 -- capacity is the item's own maxCapacity (whole litres, saved with the item; vanilla's createPartInventoryItem
 -- rewrites it per part too), so the car's gasTankL (Register.lua: Small / Normal / Big = 3 / 4 / 5 for the L6) is
 -- written on the fitted item at every point a tank can arrive: spawn (createGasTank), install (installGasTank =
@@ -453,7 +449,7 @@ end
 -- (VehiclePart.repair, another mod's setInventoryItem), the tank's part update. Uninstall (uninstallGasTank) puts
 -- the item's script value back. Missing one point = a 55-75 L tank on the car (about 12 x the range).
 -- Fuel: spawn / load / update keep the share of the tank (65 L full -> 4 L full); install drops what does not fit
--- (the user 11-17: a fuller vanilla tank put on the L6 loses the rest). Server only (single player: here); the item
+-- (a fuller vanilla tank put on the L6 loses the rest). Server only (single player: here); the item
 -- and the fuel go to clients with transmitPartItem / transmitPartModData. Not re-installed after the change (the
 -- fridge is, Parts.migrateFridge): setInventoryItem would pour the item's stale itemCapacity back into the part.
 ---------------------------------------------------------------------------
@@ -500,7 +496,7 @@ end
 
 -- the part's init: an admin / debug repair (VehiclePart.repair) puts a new tank of the script capacity in, filled, then
 -- calls it (vanilla's tank has no init); it also runs as the car is added to the world, where the capacity is already
--- right (no-op) (review section 190, reference 1)
+-- right (no-op)
 function Parts.initGasTank(vehicle, part)
     return Parts.fitGasTank(vehicle, part, "scale")
 end
@@ -523,12 +519,12 @@ function Parts.uninstallGasTank(vehicle, part, item)
     item:setMaxCapacity(cap)
 end
 
--- A worn tank leaks as vanilla's does (#470; core charter 2.4 "EREV as vanilla"): Vehicles.Update.GasTank (42.21
+-- A worn tank leaks as vanilla's does: Vehicles.Update.GasTank (42.21
 -- Vehicles.lua:489-494), while the engine runs (= powered on for us, the range extender on or not, as a vanilla car
 -- idling) with fuel in the tank, a tank under condition 70 loses 0.01 L when ZombRand(condition x 2) == 0, once per
 -- part update. The litres are scaled by this tank's share of vanilla's capacity of the item (4 / 65 for the L6
--- normal tank: about 0.0006 L), as the fuel is on spawn and load (#393 "scale"): the share lost is vanilla's, not
--- about 13 x it (#470 E1, by the recommendation; the user may overrule). Server only (single player: here); sent to
+-- normal tank: about 0.0006 L), as the fuel is on spawn and load ("scale"): the share lost is vanilla's, not
+-- about 13 x it. Server only (single player: here); sent to
 -- clients the way vanilla sends its own use (only when the shown litres change: VehicleUtils.compareFloats with
 -- 2 decimals under 0.5 L, else 1), so a slow leak is not a packet per tick.
 Parts.LEAK_BELOW = 70     -- vanilla: condition < 70
@@ -537,9 +533,9 @@ local vanillaCapOf = {}   -- item full type -> vanilla's capacity (Parts.vanilla
 Parts.vanillaCapOf = vanillaCapOf   -- tests
 
 -- the litres one leak takes from this tank: LEAK_L x the item's capacity / vanilla's capacity of the item (LEAK_L when
--- either is unknown). The item's maxCapacity, not the part's capacity: the share is of the tank as fitted (#393), and
+-- either is unknown). The item's maxCapacity, not the part's capacity: the share is of the tank as fitted, and
 -- a script with conditionAffectsCapacity would shrink the part's with wear (VehiclePart.getContainerCapacity:374-376;
--- the L6 has it off, review #470 reference 3)
+-- the L6 has it off)
 function Parts.leakLitres(part, item)
     local full = item:getFullType()
     local vcap = vanillaCapOf[full]
@@ -578,7 +574,7 @@ function Parts.leakGasTank(vehicle, part, elapsedMinutes)
 end
 
 -- no fuel use here (the range extender burns it; a worn tank leaks, above); a tank that came in by a path without
--- install.complete is fitted. The part update runs every tick of a live car (and is timed in the MP runs, #291), so a
+-- install.complete is fitted. The part update runs every tick of a live car, so a
 -- tank item already seen on this car is not fitted again: only the fitting and uninstall change an item's capacity,
 -- and an item taken off comes back through install.complete or as another object. The leak comes after the fitting,
 -- so it is taken from the fitted capacity
@@ -604,7 +600,7 @@ end
 
 -- Wear counts the minutes the extender really ran, as integrated by the
 -- battery update (out.rexMinutes), not this part's elapsed time: over a long
--- catch-up it may have run only part of it (REVIEW 3.2-7).
+-- catch-up it may have run only part of it.
 function Parts.updateRangeExtender(vehicle, part, elapsedMinutes)
     local st = State.get(vehicle)
     local ran = st.rexRunPending or 0
@@ -622,7 +618,7 @@ end
 
 ---------------------------------------------------------------------------
 -- Heater / AC: vanilla needs a hot combustion engine; ours works whenever the
--- cabin is powered (driving or camping), DESIGN 7.2 / M0 V9.
+-- cabin is powered (driving or camping).
 ---------------------------------------------------------------------------
 
 function Parts.updateHeater(vehicle, part, elapsedMinutes)
@@ -652,24 +648,24 @@ function Parts.updateHeater(vehicle, part, elapsedMinutes)
 end
 
 ---------------------------------------------------------------------------
--- Fridge (stand-alone module, DESIGN 7.1)
+-- Fridge (stand-alone module)
 ---------------------------------------------------------------------------
 
 Parts.fridgeAccess = Fridge.access
 
--- Fridge part create (DESIGN 9 revision 17): the library fridge NEVLib.Fridge (first in the part's itemType), never
--- the vanilla glove box the v1.0-v1.2 cars have, which the part still takes so old saves keep their fridge.
+-- Fridge part create: the library fridge NEVLib.Fridge (first in the part's itemType), never the vanilla glove box of
+-- cars from the first versions, which the part still takes so old saves keep their fridge.
 function Parts.createFridge(vehicle, part)
     Util.createFirstItem(part)
 end
 
--- Old saves (#346, user 2026-11-15 "A": a car's fridge becomes 20 too). The capacity travels with the fitted item:
+-- Old saves: a car's fridge is raised to 20 too. The capacity travels with the fitted item:
 -- its MaxCapacity is saved with it (InventoryItem save / load) and every load sets the container's from it
--- (VehiclePart.doInventoryItemStats), so a fridge made at 10 - NEVLib.Fridge, or the v1.0-v1.2 glove box
+-- (VehiclePart.doInventoryItemStats), so a fridge made at 10 - NEVLib.Fridge, or the first versions' glove box
 -- Base.GloveBox2 (MaxCapacity 10) - stays 10 whatever the script says. At load (Parts.track) the server raises the
 -- item's to Fridge.CAPACITY and fits the same item again: the container and what is in it stay, only its capacity
 -- changes. Only up: a fridge already holding as much is left alone, so a second load does nothing. Server only
--- (single player: here); a client gets the item from the server, as the gas tank's (#393).
+-- (single player: here); a client gets the item from the server, as the gas tank's.
 function Parts.migrateFridge(vehicle, part)
     if isClient and isClient() then return false end
     local item = part:getInventoryItem()
@@ -681,8 +677,8 @@ function Parts.migrateFridge(vehicle, part)
     Util.log("FRIDGE", { event = "capacity", item = item:getFullType(), from = from, to = Fridge.CAPACITY })
     return true
 end
--- the fridge is fixed in its part (no install / uninstall, DESIGN 9): its item only comes with the car, so the
--- load (Parts.track) is the one place an old save's fridge is raised (#346 review section 118)
+-- the fridge is fixed in its part (no install / uninstall): its item only comes with the car, so the
+-- load (Parts.track) is the one place an old save's fridge is raised
 Parts.updateFridge = Fridge.update
 
 ---------------------------------------------------------------------------
@@ -690,8 +686,8 @@ Parts.updateFridge = Fridge.update
 -- (VirtualVehicleManager, VirtualVehicle.shouldUpdateInMeta); the owner the
 -- part update receives is then a VirtualVehicle, which has no getModData /
 -- getPartById (VehicleParts.java:388, VirtualVehicle.java:107-130). Our part
--- updates only work on a real BaseVehicle: anything else is left alone
--- (M1-3 issue 2; vanilla sees no NEV logic for that time, like a parked car).
+-- updates only work on a real BaseVehicle: anything else is left alone (no NEV logic runs for that time, like a
+--parked car).
 ---------------------------------------------------------------------------
 
 function Parts.isRealVehicle(vehicle)

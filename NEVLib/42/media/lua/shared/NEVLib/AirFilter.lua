@@ -3,7 +3,7 @@
 -- License, v. 2.0. If a copy of the MPL was not distributed with this
 -- file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
--- NEV Lib: cabin air filter (DESIGN 7.3). Stand-alone module like the fridge:
+-- NEV Lib: cabin air filter. Stand-alone module like the fridge:
 -- it only asks NEVLib.PowerSupply whether the vehicle is powered.
 --
 -- Java (BodyDamage.UpdateIllness) adds corpse sickness rate * multiplier to
@@ -19,8 +19,7 @@ local AirFilter = {}
 NEVLib.AirFilter = AirFilter
 
 -- Vanilla defines.lua: ZomboidGlobals.FoodSicknessDecrease = 0.0015. Java
--- copies it from this Lua table at load (ZomboidGlobals.Load). M0 read the
--- lower-case Java field name and got nil (DESIGN 7.3 correction).
+-- copies it from this Lua table at load (ZomboidGlobals.Load); the lower-case Java field name reads nil here.
 AirFilter.DEFAULT_DECREASE = 0.0015
 
 function AirFilter.naturalDecrease()
@@ -42,8 +41,7 @@ end
 
 -- The first part of cfg.cabinSealParts that keeps the cabin from being
 -- sealed - missing, broken (condition 0 / destroyed window) or open (door
--- open, window rolled down) - or nil when the cabin is sealed (DESIGN 7.3,
--- REVIEW D5, user 2026-10-07: installed, not broken and closed).
+-- open, window rolled down) - or nil when the cabin is sealed (installed, not broken and closed).
 function AirFilter.unsealedPart(vehicle, cfg)
     for _, id in ipairs(cfg.cabinSealParts or {}) do
         local part = vehicle:getPartById(id)
@@ -56,9 +54,8 @@ function AirFilter.unsealedPart(vehicle, cfg)
     return nil
 end
 
--- "on" | "unsealed" | "off" (the vehicle has no filter; the sandbox switch is gone, revision 66).
--- NEVs: powered or not (UI-DESIGN 18 W12, user 2026-10-07; whether it should
--- draw power is a v2 question), but only with a sealed cabin. Non-NEV
+-- "on" | "unsealed" | "off" (the vehicle has no filter; the sandbox switch is gone).
+-- NEVs: powered or not (it draws no power of its own), but only with a sealed cabin. Non-NEV
 -- vehicles that registered a power supply (PowerSupply) keep the powered rule.
 function AirFilter.state(vehicle)
     if not vehicle then return "off" end
@@ -71,13 +68,13 @@ function AirFilter.state(vehicle)
     return (supply ~= nil and supply.isPowered(vehicle)) and "on" or "off"
 end
 
--- What the per-tick / per-frame callers below use (#253-4: in 1.3.1 every server tick re-checked the 11 doors and
--- windows for every passenger, and the client every frame): the state of a car is kept SEAL_CACHE_MS of real time.
--- A door opened takes effect within that; the dashboard lamp asks AirFilter.state itself, uncached.
+-- What the per-tick / per-frame callers below use, so that not every tick or frame re-checks the 11 doors and windows
+-- for every passenger: the state of a car is kept SEAL_CACHE_MS of real time. A door opened takes effect within that;
+-- the dashboard lamp asks AirFilter.state itself, uncached.
 AirFilter.SEAL_CACHE_MS = 1000
 local cache = setmetatable({}, { __mode = "k" })   -- vehicle -> { at, state }
 AirFilter._cache = cache   -- tests
-local any = false   -- #328: the cache may hold an entry (set on each store, cleared by a sweep that leaves none)
+local any = false   -- The cache may hold an entry (set on each store, cleared by a sweep that leaves none)
 function AirFilter.cachedState(vehicle)
     if not vehicle then return "off" end
     local now = getTimestampMs()
@@ -89,10 +86,10 @@ function AirFilter.cachedState(vehicle)
     return s
 end
 
--- #328: an entry is no use after SEAL_CACHE_MS, but the weak keys only let it go once the Java vehicle is collected -
--- F13 found the car A had sat in still there after it left the world. Drop every expired entry (or one from a clock
--- that went back), at most once per SEAL_CACHE_MS. Run from the per-frame / per-tick entries below, not on a cache
--- miss: once A was on foot no car was looked up again.
+-- An entry is no use after SEAL_CACHE_MS, but the weak keys only let it go once the Java vehicle is collected, so a
+-- car that left the world would stay. Drop every expired entry (or one from a clock that went back), at most once per
+-- SEAL_CACHE_MS. Run from the per-frame / per-tick entries below, not on a cache
+-- miss: once the player is on foot no car is looked up again.
 local swept = nil
 function AirFilter.sweep(now)
     if swept and now >= swept and now - swept < AirFilter.SEAL_CACHE_MS then return end
@@ -104,9 +101,8 @@ function AirFilter.sweep(now)
     any = left
 end
 
--- The entries' call. Nobody in a car leaves the cache empty: nothing to sweep, and no clock read every frame (F11
--- 10-22: reading it to throttle an empty sweep took airFilter from 806 to 978 us/s, standing among vanilla cars alike).
--- A flag, not next(): Kahlua has no next().
+-- The entries' call. Nobody in a car leaves the cache empty: nothing to sweep, and no clock read every frame (that
+-- alone is a noticeable cost). A flag, not next(): Kahlua has no next().
 function AirFilter.sweepIfAny()
     if any then AirFilter.sweep(getTimestampMs()) end
 end
@@ -117,8 +113,8 @@ end
 
 -- Takes back what BodyDamage.UpdateIllness just added for this player (the corpse sickness rate x
 -- the multiplier, plus the natural decrease vanilla skipped while corpses are near).
--- No corpses near (rate 0): Java added nothing and there is nothing to zero - return before the stats (#253-4: the
--- stats calls were half of the seated cost once the seal was cached).
+-- No corpses near (rate 0): Java added nothing and there is nothing to zero - return before the stats (the stats
+-- calls are half of the seated cost once the seal is cached).
 function AirFilter.apply(player)
     local vehicle = player:getVehicle()
     if not vehicle then return end
@@ -135,19 +131,19 @@ function AirFilter.apply(player)
     player:setCorpseSicknessRate(0)
 end
 
--- Like a full gas mask (user 2026-10-12, I-223): vanilla's noxious-smell moodle reads the corpse
+-- Like a full gas mask: vanilla's noxious-smell moodle reads the corpse
 -- sickness rate (Moodle.java NOXIOUS_SMELL) and a gas mask with a filter makes that rate 0, so the
--- moodle goes away. Measured in game: set in OnPlayerUpdate the moodle stays at 0 (M3-3, 2026-10-12).
+-- moodle goes away. Set in OnPlayerUpdate the moodle stays at 0.
 function AirFilter.hideSmell(player)
     if AirFilter.active(player:getVehicle()) then player:setCorpseSicknessRate(0) end
 end
 
--- Single player: OnPlayerUpdate. Multiplayer (M3-3 MP-11, I-053, 2026-10-12, read from both ends):
+-- Single player: OnPlayerUpdate. Multiplayer (read from both ends):
 -- corpse sickness is settled on the server and the client only receives the value, and the server
 -- never fires OnPlayerUpdate for players (IsoPlayer.update returns before it there) - so the
 -- server runs the filter from OnTick for every online player, and a multiplayer client does
 -- nothing (taking back what its own side never added; the server overwrites it anyway).
--- #327: the side is read on the first call and kept (it cannot change during a game; OnPlayerUpdate fires about 244
+-- The side is read on the first call and kept (it cannot change during a game; OnPlayerUpdate fires about 244
 -- times a second). AirFilter.resetSide() for the tests that switch sides.
 local side = nil                                         -- "server" / "client" / "single"
 function AirFilter.resetSide() side = nil end
@@ -169,14 +165,12 @@ function AirFilter.serverTick()
     end
 end
 
--- (M3-3 2026-10-12: the registration had slipped inside naturalDecrease() and never ran in the
--- game; tests/unit/nev_airfilter_load_test.lua and tools/check_static.py event-placement guard it.)
--- guardKeep (v1.1, FINAL-REVIEW 2026-10-12 C2): one error (one player, one frame) must not switch the
+-- Registered at file level, never inside a function: there it would not run in the game.
+-- guardKeep: one error (one player, one frame) must not switch the
 -- filter off for everybody until the restart; errors are still logged, at most once a minute.
--- #327: the server part only on the dedicated server (isServer() is set before its Lua loads, GameServer.java:411 /
--- :1356); it returned at once every tick on a multiplayer client and in single player.
--- #327 (coordinator 10-23, option 2b): OnPlayerUpdate fires for every player every frame (246 a second in F11) and
--- has nothing to do for one on foot - 712 us/s standing among 30 L6. It is hooked only while a local player sits in a
+-- The server part only on the dedicated server (isServer() is set before its Lua loads, GameServer.java:411 / :1356);
+-- a multiplayer client and single player have nothing to do in it. OnPlayerUpdate fires for every player every frame
+-- and has nothing to do for one on foot. It is hooked only while a local player sits in a
 -- vehicle (any vehicle: a non-NEV with a power supply has the filter too):
 --   every frame  the client tick (client/NEVLib/Events.lua) passes getPlayer() and whether it sits in one, from the
 --                vehicle it reads anyway - not OnEnterVehicle, which fires about 2.5 s after the game seats the
@@ -184,7 +178,7 @@ end
 --   every LOOK_MS  AirFilter.lookSeats: the list rebuilt from the local players (getPlayer() and the split-screen
 --                ones) alive in a vehicle - the other split-screen players come in, a player no longer there (died,
 --                replaced) goes.
--- Unhooked, the cache is emptied: the sweep (#328) ran from this callback. The dedicated server loads no client/ and
+-- Unhooked, the cache is emptied: the sweep runs from this callback. The dedicated server loads no client/ and
 -- never fires OnPlayerUpdate for players: nothing hooks it there. guardKeep made once, so Remove finds it.
 local onUpdate = NEVLib.Util.guardKeep("airFilter", AirFilter.onPlayerUpdate)
 AirFilter.LOOK_MS = 500

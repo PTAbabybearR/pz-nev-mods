@@ -4,9 +4,7 @@
    file, You can obtain one at https://mozilla.org/MPL/2.0/. */
 module Base
 {
-    /* NEV Lib prop models. Maintained by hand: art/items/gen_props.py export
-       (prop route, art/items/SPEC.md) only writes a snippet of its two blocks
-       to art/items/out/export/ (D334); copy changes in, keep the other blocks. */
+    /* NEV Lib prop models. Maintained by hand: put a changed model's block in, keep the other blocks. */
     model NEV_PowerStation
     {
         mesh = WorldItems/NEV_PowerStation,
@@ -19,8 +17,7 @@ module Base
         texture = WorldItems/NEV_HomeCharger,
         scale = 0.6,
     }
-    /* #416 (user 11-27): traction battery (all 9 kinds and the L6 one), range extender and infotainment screen on
-       the ground, made by art/items/gen_parts.py export (CHOSEN, all A); pasted by hand like the blocks above. */
+    /* traction battery (all 9 kinds and the L6 one), range extender and infotainment screen on the ground. */
     model NEV_TractionBattery
     {
         mesh = WorldItems/NEV_TractionBattery,
@@ -39,8 +36,8 @@ module Base
         texture = WorldItems/NEV_InfotainmentScreen,
         scale = 0.6,
     }
-    /* SUV armour / add-on ground models (v1.3, art segment 5, docs/vehicles/lil6/art/options-record-s5.md): real metres, scale 0.6
-       (ITEMS 2); one texture for all eight (B craft). The Fine grade lies on the ground as its normal one. */
+    /* SUV armour / add-on ground models: real metres, scale 0.6; one texture for all eight. The Fine grade lies on
+       the ground as its normal one. */
     model NEV_SUV_WindowGuard
     {
         mesh = WorldItems/NEV_SUV_WindowGuard,
@@ -89,8 +86,7 @@ module Base
         texture = WorldItems/NEV_SUV_Options,
         scale = 0.6,
     }
-    /* Tire guard ground models (DESIGN 9.1 revision 21, #272 / #286; version c, user 10-18; art/items/tire_guard_export.py):
-       real metres, scale 0.6; one texture for both classes (craft B). */
+    /* Tire guard ground models: real metres, scale 0.6; one texture for both classes. */
     model NEV_Pickup_TireGuard
     {
         mesh = WorldItems/NEV_Pickup_TireGuard,
@@ -103,8 +99,8 @@ module Base
         texture = WorldItems/NEV_TireGuard_Ground,
         scale = 0.6,
     }
-    /* Pickup-class armour ground models (DESIGN 9.1 revision 21, #272): generated from the Cybertruck pieces on the car
-       (#273 v9 low poly; art/vehicles/cybertruck/options/ground_ct.py): real metres, scale 0.6, one craft-B1 texture. */
+    /* Pickup-class armour ground models: generated from the Cybertruck pieces on the car
+       (low poly): real metres, scale 0.6, one texture. */
     model NEV_Pickup_DoorArmor
     {
         mesh = WorldItems/NEV_Pickup_DoorArmor,

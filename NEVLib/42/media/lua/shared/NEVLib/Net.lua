@@ -3,10 +3,8 @@
 -- License, v. 2.0. If a copy of the MPL was not distributed with this
 -- file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
--- NEV Lib: every state-changing player action goes through Net.run (M1-PLAN
--- 2.14). Single player / host: runs right away. Multiplayer client: sent to
--- the server, which runs the same action (server-authoritative). Only single
--- player is tested for now (DESIGN 16.2).
+-- NEV Lib: every state-changing player action goes through Net.run. Single player / host: runs right away.
+-- Multiplayer client: sent to the server, which runs the same action (server-authoritative).
 require "NEVLib/Util"
 require "NEVLib/State"
 require "NEVLib/Power"
@@ -30,21 +28,21 @@ Net.actions = {
         return target == "drive", blocker
     end,
     -- energy mode: "setMode" (picked directly), registered by NEVLib/EnergyMode
-    -- vehicle settings (UI-DESIGN 19): exit turns off every device incl. the fridge
+    -- vehicle settings: exit turns off every device incl. the fridge
     toggleExitAllOff = function(vehicle)
         local st = State.get(vehicle)
         st.exitAllOff = not st.exitAllOff
         Util.log("SETTING", { exitAllOff = st.exitAllOff })
         return true
     end,
-    -- the headlights stay as they were when the last one gets out (#389)
+    -- the headlights stay as they were when the last one gets out
     toggleKeepLights = function(vehicle)
         local st = State.get(vehicle)
         st.keepLights = not st.keepLights
         Util.log("SETTING", { keepLights = st.keepLights })
         return true
     end,
-    -- the simulated engine sound of this car, on / off (#236; user 11-05: kept on the car, for everybody in it)
+    -- the simulated engine sound of this car, on / off (kept on the car, for everybody in it)
     toggleEngineSound = function(vehicle)
         local st = State.get(vehicle)
         st.engineSoundOff = st.engineSoundOff ~= true
@@ -55,7 +53,7 @@ Net.actions = {
         Fridge.setOn(vehicle, not Fridge.isOn(Fridge.part(vehicle)))
         return true
     end,
-    -- cool / freeze / heat (DESIGN 7.1 revision 15); an unknown mode is refused by Fridge.setMode
+    -- cool / freeze / heat; an unknown mode is refused by Fridge.setMode
     setFridgeMode = function(vehicle, args)
         if not Fridge.setMode(vehicle, args and args.mode) then return false, "badMode" end
         return true
@@ -75,7 +73,7 @@ Net.actions = {
         Charging.stop(vehicle, "manual")
         return true
     end,
-    -- vehicle-to-load (v2l-design 3.0 / 3.1): the server checks the conditions again
+    -- vehicle-to-load: the server checks the conditions again
     v2lUnlock = function(vehicle, args, player)
         return V2L.unlock(vehicle, player)
     end,
@@ -87,18 +85,18 @@ Net.actions = {
     end,
 }
 
--- Multiplayer: the power state machine runs on the server (REVIEW 3.1-6).
+-- Multiplayer: the power state machine runs on the server.
 -- Clients report seat changes, the gas pedal and the 1 s check with this
 -- command; the server decides and the engine state reaches everyone the
 -- vanilla way. why = "enter" | "switchSeat" | "seated" | "exit" | "tick" | "pedal".
--- #382: vanilla sends the engine state once, when it changes (transmitEngine: VehicleUpdate flag 4); a full update
+-- Vanilla sends the engine state once, when it changes (transmitEngine: VehicleUpdate flag 4); a full update
 -- going to that client in the same server update drops it, and a vehicle the client already has keeps its old engine
 -- (a driver rejoining and sitting down again: Idle there, Running on the server and the others, for good). The 1 s
--- tick carries what the client sees (`running`); when it differs, the server sends the engine state again (DESIGN
--- 13.6). An older client sends no `running`: nothing is re-sent. Only from Running or Idle: re-sending ShuttingDown
--- would make each client clear the heater again (vanilla does it on parsing that state) after Power put it back for
--- camping (#324); a state in passing is sent by vanilla anyway when it ends. Logged as ENGINE, not POWER: the e2e
--- scenarios read the last POWER line as the power state (S5).
+-- tick carries what the client sees (`running`); when it differs, the server sends the engine state again. An older
+-- client sends no `running`: nothing is re-sent. Only from Running or Idle: re-sending ShuttingDown would make each
+-- client clear the heater again (vanilla does it on parsing that state) after Power put it back for camping; a state
+-- in passing is sent by vanilla anyway when it ends. Logged as ENGINE, not POWER: the multiplayer tests read the last
+-- POWER line as the power state.
 local STEADY = { Running = true, Idle = true }
 function Net.resyncEngine(vehicle, args, player)
     if type(args.running) ~= "boolean" then return false end
@@ -125,7 +123,7 @@ Net.actions.evaluatePower = function(vehicle, args, player)
     return true
 end
 
--- Who may send what (REVIEW 3.1-5): "inside" = the player sits in that car;
+-- Who may send what: "inside" = the player sits in that car;
 -- "near" = within NEAR_TILES of it (outside actions such as charging or the
 -- fridge through the door). Anything not listed is refused.
 Net.NEAR_TILES = 6
@@ -178,17 +176,17 @@ function Net.run(name, vehicle, args, player)
 end
 
 -- Our state of the vehicle as one string: compared before / after a command so the state goes out only when it
--- changed (REVIEW 3.2-5: every player in a car sent a 1 s "tick" and each one re-sent the whole modData).
+-- changed (every player in a car sends a 1 s "tick", and each one would re-send the whole modData).
 -- transmitModData sends the vehicle's own modData and nothing else (ObjectModDataPacket writes
 -- getObject().getModData()); a part's modData travels with transmitPartModData, which the actions send themselves
--- (Fridge.setOn / setMode). So only our table in the vehicle's modData counts (#253-5: 1.3.1 flattened the whole
--- vehicle modData, other mods' keys too, and all 54 parts' modData twice per command, 0.4-0.5 ms).
+-- (Fridge.setOn / setMode). So only our table in the vehicle's modData counts, not other mods' keys or the parts'
+-- modData.
 local function flat(t, depth)
     if type(t) ~= "table" then return tostring(t) end
     if depth > 3 then return "{...}" end
     local keys = {}
     for k in pairs(t) do keys[#keys + 1] = tostring(k) end
-    -- The 1 s power checks build this key twice per seated player (#580).
+    -- The 1 s power checks build this key twice per seated player.
     -- Sort strings directly and reuse the sorted array for the flattened values.
     Util.sortKeys(keys)
     for i, k in ipairs(keys) do
@@ -203,9 +201,9 @@ function Net.stateKey(vehicle)
     return flat(vehicle:getModData()[State.KEY], 0)
 end
 
--- A refused or failed command: tell that player why (REVIEW 3.2-4: on a
--- multiplayer client Net.run returns true at once, so the menu's own
--- message never came). Shown by client/NEVLib/ServerCommands.lua.
+-- A refused or failed command: tell that player why (on a
+-- multiplayer client Net.run returns true at once, so the menu's own message never comes). Shown by
+-- client/NEVLib/ServerCommands.lua.
 function Net.reply(player, vehicle, why)
     if not player or not why or not sendServerCommand then return end
     sendServerCommand(player, Net.MODULE, "reason", { vehicle = vehicle and vehicle:getId() or -1, why = tostring(why) })

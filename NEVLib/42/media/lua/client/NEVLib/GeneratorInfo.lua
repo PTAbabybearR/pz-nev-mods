@@ -3,13 +3,12 @@
 -- License, v. 2.0. If a copy of the MPL was not distributed with this
 -- file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
--- NEV Lib: NEV charging in the vanilla generator info window (M1 issue 15,
--- DESIGN 6.3). The window's "power consumption" list comes from map objects
--- only (IsoGenerator.setSurroundingElectricity); a placed home charger is an
+-- NEV Lib: NEV charging in the vanilla generator info window. The window's "power consumption" list comes from map
+-- objects only (IsoGenerator.setSurroundingElectricity); a placed home charger is an
 -- item, and the fuel of every charge on generator power (home charger or
--- pump) is taken per kWh by NEVLib.Charging.burnFuelKWh (#393). This only adds the line
+-- pump) is taken per kWh by NEVLib.Charging.burnFuelKWh. This only adds the line
 -- and the total to the text - the fuel accounting stays as it is. A power
--- station charging on the generator gets its own line (round 4).
+-- station charging on the generator gets its own line.
 require "NEVLib/Util"
 require "ISUI/ISGeneratorInfoWindow"
 require "NEVLib/Charging"

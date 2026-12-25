@@ -3,7 +3,7 @@
 -- License, v. 2.0. If a copy of the MPL was not distributed with this
 -- file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
--- NEV Lib: keep the picked models (NEVLib/ModelVariants, GitHub #452) right where a part's item changes. With
+-- NEV Lib: keep the picked models (NEVLib/ModelVariants) right where a part's item changes. With
 -- setAllModelsVisible = false vanilla shows no model when a part is installed and hides none when it is taken off,
 -- and VehicleUtils.RemoveTire (a blown or worn-out tire, Vehicles.Update.Tire) hides only the model with the id
 -- InflatedTirePlusWheel (server/Vehicles/Vehicles.lua:1356-1359): another wheel would float where the tire was. So
@@ -14,7 +14,7 @@
 -- arguments and result pass through unchanged; a car without a declaration costs one Registry lookup.
 -- Wrapped on OnGameBoot, not at load: vanilla's server/Vehicles/Vehicles.lua rebuilds the whole table
 -- (VehicleUtils = {}, :1002), and a wrapper put on before that would be lost (the NEVLib/WallCharger way). In single
--- player server/ is not loaded yet at OnGameBoot (NEVLib/WallChargerCursor, #183 probe 11-03), so RemoveTire is
+-- player server/ is not loaded yet at OnGameBoot (as in NEVLib/WallChargerCursor), so RemoveTire is
 -- missing there: tried again at OnGameStart (single player, clients) and OnServerStarted (the dedicated server). Each
 -- is wrapped once (the classes marked, RemoveTire known by its wrapper); one still missing at those last two is
 -- skipped with a WARN line (another mod took it away).
@@ -56,8 +56,8 @@ local function wrapRemoveTire()
     return true
 end
 
--- Whether each of the three is wrapped now (L2 SelfTest, tests): the classes' marks; RemoveTire by being our wrapper
--- (a VehicleUtils rebuilt after the wrap holds vanilla's own again).
+-- Whether each of the three is wrapped now (for the self test and unit tests): the classes' marks; RemoveTire by
+-- being our wrapper (a VehicleUtils rebuilt after the wrap holds vanilla's own again).
 function Hooks.installed()
     local i, u, vu = rawget(_G, "ISInstallVehiclePart"), rawget(_G, "ISUninstallVehiclePart"), rawget(_G, "VehicleUtils")
     return {

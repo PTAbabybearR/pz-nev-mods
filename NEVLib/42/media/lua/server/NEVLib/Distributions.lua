@@ -4,13 +4,12 @@
 -- file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
 -- NEV Lib: where the portable power station and the home charger are found.
--- v1.0.3 (DESIGN 6.1 / 6.4, I-240, user 10-13): the power station is "the petrol can's
--- stand-in, easy to find" (S2): every vanilla list with the empty petrol can gets the
--- station at CAN_RATIO of the can's total weight in that list (v1.0.3: 1/2; v1.0.4 I-256, user 10-14:
--- 1/3 - "感觉可以再往下调一点") (vanilla 42.21:
+-- The power station is the petrol can's stand-in and easy to find: every vanilla list with the empty petrol can gets
+-- the
+-- station at CAN_RATIO of the can's total weight in that list (1/3) (vanilla 42.21:
 -- ProceduralDistributions, VehicleDistributions, Distributions.lua Bag_BreakdownBag),
--- plus the electronics / camping / generator lists it had since v1.0. The charger is
--- rare (C1): mechanic electric shelves and appliance stores only; it can still be crafted.
+-- plus the electronics / camping / generator lists. The charger is rare: mechanic electric shelves and appliance
+-- stores only; it can still be crafted.
 require "NEVLib/Util"
 require "NEVLib/Registry"
 require "NEVLib/PowerStation"
@@ -25,7 +24,7 @@ local Distributions = {}
 NEVLib.Distributions = Distributions
 
 -- The station's weight in a list = the vanilla empty petrol can's total weight there x this. The tables below
--- hold the CAN's weights (as in vanilla) through can(); the L2 check loot-station-follows-can uses the same ratio.
+-- hold the CAN's weights (as in vanilla) through can(); the self test loot-station-follows-can uses the same ratio.
 Distributions.CAN_RATIO = 1 / 3
 local function can(w) return w * Distributions.CAN_RATIO end
 
@@ -48,13 +47,12 @@ Distributions.ADD_VEHICLE = {
         FossoilTruckBed = can(90), FossoilSeatFront = can(10), ArmyHeavyTruckBed = can(10), MechanicTruckBed = can(10),
     },
 }
--- bags: SuburbsDistributions[name] (can weights 20 and 0.005; the trash bag one is in
--- Distribution_BinJunk.lua, found by the L2 check V103-LR-3)
+-- bags: SuburbsDistributions[name] (can weights 20 and 0.005; the trash bag one is in Distribution_BinJunk.lua)
 Distributions.ADD_BAG = {
     ["NEVLib.PortablePowerStation"] = { Bag_BreakdownBag = can(20), Bag_TrashBag = can(0.005) },
 }
 -- clutter: ClutterTables[name] (can weights: closet 0.01, Distribution_ClosetJunk.lua; vehicle
--- trunk 10, VehicleDistribution_TrunkJunk.lua - both found by the L2 check V103-LR-3). The trash
+-- trunk 10, VehicleDistribution_TrunkJunk.lua). The trash
 -- bag's list is the bins' clutter list (ClutterTables.BinItems), so bins are covered above.
 Distributions.ADD_CLUTTER = {
     ["NEVLib.PortablePowerStation"] = { ClosetJunk = can(0.01), TrunkJunk = can(10) },
@@ -86,11 +84,11 @@ Distributions.added = Distributions.apply(ProceduralDistributions and Procedural
     + Distributions.apply(SuburbsDistributions, Distributions.ADD_BAG)
     + Distributions.apply(ClutterTables, Distributions.ADD_CLUTTER)
 
--- Class modification manuals (#555, DESIGN 9.1): automotive locations get a fixed weight.
+-- Class modification manuals: automotive locations get a fixed weight.
 -- Elsewhere use the level 1 mechanics book or a quarter of the highest mechanics magazine weight.
 -- Reduce that weight by a further factor of four if the estimated chance per container reaches 10%.
 Distributions.MANUAL_RATIO = 1 / 4
-Distributions.MANUALS = { "NEVLib.Manual_SUV", "NEVLib.Manual_Pickup" }   -- Pickup: DESIGN 9.1 revision 21, #272
+Distributions.MANUALS = { "NEVLib.Manual_SUV", "NEVLib.Manual_Pickup" }   -- Pickup
 local AUTOMOTIVE_MANUAL_WEIGHT = 5
 local AUTOMOTIVE_MANUAL_LISTS = {
     MechanicShelfBooks = true, CarSupplyLiterature = true, BookstoreAutomotive = true,
@@ -141,10 +139,10 @@ end
 Distributions.manualsAdded = Distributions.followMechanics(ProceduralDistributions and ProceduralDistributions.list)
 
 -- After the game fills a container with loot: power stations get their random
--- 0 - 50 % charge (DESIGN 6.4). Returns how many were set.
+-- 0 - 50 % charge. Returns how many were set.
 -- The third argument is not always an ItemContainer: for a zombie's bag the
 -- game passes the bag's loot definition (ItemPickerJava: "Zombie Bag",
--- ItemPickerContainer) - first game test, the handler threw and was disabled.
+-- ItemPickerContainer), and a handler that throws is disabled by the game.
 function Distributions.onFillContainer(roomName, containerType, container)
     if not instanceof(container, "ItemContainer") then return 0 end
     local items = container:getItems()
@@ -157,9 +155,9 @@ function Distributions.onFillContainer(roomName, containerType, container)
 end
 Events.OnFillContainer.Add(Util.guard("fillContainer", Distributions.onFillContainer))
 
--- Vehicle loot (#439, M045, DESIGN 10.1b; core charter 2.4): vanilla fills a car's containers when the car is first
+-- Vehicle loot: vanilla fills a car's containers when the car is first
 -- spawned (BaseVehicle.createPhysics -> randomizeContainers) from VehicleDistributions[1][<script short name>] and
--- does nothing for a car without an entry - ours had none, so they spawned empty. Every registered NEV gets the
+-- does nothing for a car without an entry, so it would spawn empty. Every registered NEV gets the
 -- entry of its vanilla class (Register.lua `vehicleLoot`, default CarNormal): its Normal and each Specific room
 -- copied (shallow: the vanilla rooms and lists are shared by every vanilla car and other mods, never changed), plus
 -- our own container parts vanilla does not know. Built in OnPostDistributionMerge: after every pack's Register.lua,
@@ -289,20 +287,20 @@ function Distributions.onSpawnEnd(vehicle)
 end
 Events.OnSpawnVehicleEnd.Add(Util.guardKeep("Distributions.onSpawnEnd", Distributions.onSpawnEnd))
 
--- Old saves (#439, DESIGN 10.1b): every createPhysics (each load, a chunk coming back) runs randomizeContainers,
--- which empties and refills every container not yet searched (`explored`) and marks it searched. With no entry it
--- returned first, so a car of ours saved before this version can still have unsearched containers - with the entry,
--- reading it back would empty them (on a server the flag is not set when a player opens the container), the
--- player's things gone. A car read from a save (OnSpawnVehicleStart with isCreated() true, as Armor #392) has all its
+-- Old saves: every createPhysics (each load, a chunk coming back) runs randomizeContainers,
+-- which empties and refills every container not yet searched (`explored`) and marks it searched. Without an entry it
+-- returns first, so a car of ours saved before vehicle loot was added can still have unsearched containers - with the
+-- entry, reading it back would empty them (on a server the flag is not set when a player opens the container), the
+-- player's things gone. A car read from a save (OnSpawnVehicleStart with isCreated() true, as in Armor) has all its
 -- containers marked searched first: old cars get nothing and lose nothing; the flag is saved, so later loads are the
 -- same. A new car (isCreated() false) is left to vanilla. Only where the containers are filled (single player, the
 -- server): a multiplayer client asks the server for a container's items only while it is unsearched
 -- (ISInventoryPage.checkExplored), so marking its copy would hide them. Returns the number of containers marked.
--- #553 (F4: this ran over every part, about 70, on every load of every car - 75-94 us/s entering a lot of 30): once a
--- pass has found every container searched, the car's part count is kept in its modData (saved with it) and later
--- loads with the same count return before the parts. A save-game part added by a later version (DESIGN 10.1b, the
--- L6 roof rack) changes the count, so that load walks the parts again and marks it as before. Nothing else makes a
--- searched container unsearched on a car of ours (vanilla's softReset refills it in the same call, DESIGN 10.1b).
+-- Walking every part, about 70, on every load of every car is noticeable when entering a full lot, so once a pass has
+-- found every container searched, the car's part count is kept in its modData (saved with it) and later loads with
+-- the same count return before the parts. A save-game part added by a later version (the L6 roof rack) changes the
+-- count, so that load walks the parts again and marks it. Nothing else makes a searched container unsearched on a car
+-- of ours (vanilla's softReset refills it in the same call).
 Distributions.MARKED_KEY = "NEVLibLootMarked"   -- vehicle modData: the part count of the last full pass
 function Distributions.onSpawnStart(vehicle)
     if isClient and isClient() then return 0 end

@@ -3,10 +3,9 @@
 -- License, v. 2.0. If a copy of the MPL was not distributed with this
 -- file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
--- NEV Lib: traction battery. It occupies the vanilla "Battery" part (DESIGN
--- 3.1), so the game's own lights / radio / dashboard read it through
--- getBatteryCharge(). The item must be drainable; the part script must say
--- specificItem = false (DESIGN 13.5-3).
+-- NEV Lib: traction battery. It occupies the vanilla "Battery" part, so the game's own lights / radio / dashboard
+-- read it through getBatteryCharge(). The item must be drainable; the part script must say
+-- specificItem = false.
 require "NEVLib/Util"
 require "NEVLib/State"
 require "NEVLib/Registry"
@@ -22,11 +21,9 @@ function Battery.part(vehicle)
 end
 
 -- Item weight of a traction battery of `kwh`: capacity x 0.8, rounded, plus the
--- heavy-item tag (DESIGN 9, REVIEW D4). The weight itself lives in the item
--- scripts; tools/balance_model.py and the self test check them against this.
+-- heavy-item tag. The weight itself lives in the item scripts; the self test checks them against this.
 Battery.WEIGHT_PER_KWH = 0.8
--- At most the heaviest carryable vanilla item (DESIGN 5.3 / 9, REVIEW U8:
--- generator and anvil, 40, both heavy items).
+-- At most the heaviest carryable vanilla item (generator and anvil, 40, both heavy items).
 Battery.MAX_WEIGHT = 40
 
 function Battery.itemWeight(kwh)
@@ -34,9 +31,8 @@ function Battery.itemWeight(kwh)
 end
 
 -- The item stores its charge in whole UseDelta steps (0.00001 of the battery):
--- setUsedDelta rounds to the nearest one, so a small load settled every game
--- minute (a parked fridge: 1.3e-6) was rounded away and ran free forever
--- (M3-3 N-1, 2026-10-11). The exact value is kept on the item (it travels with
+-- setUsedDelta rounds to the nearest one, so a small load settled every game minute (a parked fridge: 1.3e-6) would
+-- be rounded away and run free forever. The exact value is kept on the item (it travels with
 -- the battery) and used while the item still shows its rounding; a change by
 -- anyone else (vanilla, another mod, a debug edit) moves the item further than
 -- half a step, and then the item wins.
@@ -72,7 +68,7 @@ function Battery.setSoc(vehicle, soc)
     if math.abs(item:getCurrentUsesFloat() - before) > 1e-9 then vehicle:transmitPartUsedDelta(part) end
 end
 
--- Nominal kWh of the battery fitted (DESIGN 5.1 revision 17: the capacity is the item's), 0 without one.
+-- Nominal kWh of the battery fitted (the capacity is the item's), 0 without one.
 function Battery.nominalKWh(vehicle)
     return Registry.installedBatteryKWh(vehicle)
 end
@@ -107,18 +103,18 @@ end
 
 function Battery.isPowered(vehicle)
     local part = Battery.part(vehicle)
-    if not part or not part:getInventoryItem() then return false end -- REVIEW 3.1-3
+    if not part or not part:getInventoryItem() then return false end -- no battery fitted: never powered
     if vehicle:isEngineRunning() then return true end
     return NEVLib.State.get(vehicle).camping == true
 end
 
--- #467: the charge a car that is neither easy-use nor a "good car" spawns with follows the vanilla "initial gas" and
--- "chance has gas" sandbox options (core charter 4.4: the traction battery's charge goes with the fuel). Effective level
+-- The charge a car that is neither easy-use nor a "good car" spawns with follows the vanilla "initial gas" and
+-- "chance has gas" sandbox options (the traction battery's charge goes with the fuel). Effective level
 -- = InitialGas (1 very low .. 5 very high, 6 full) + (ChanceHasGas - 2) (1 low / 2 normal / 3 high), kept to 1..5;
 -- "full" ignores the chance. Vanilla's "low chance" leaves some tanks empty; an empty traction battery is a car that
 -- cannot move, so the chance moves the whole range one level instead. Level 2 ("low", what the most used vanilla
 -- presets -- Apocalypse, Six Months Later, ... -- set) is the car's registered initialSocMin..Max (20-80 %), so those
--- worlds spawn exactly as before (user's choice on #467); the default "normal" and above give more, level 5 is full.
+-- worlds spawn cars with that range; the default "normal" and above give more, level 5 is full.
 Battery.SPAWN_SOC_LEVELS = {
     { 0.10, 0.40 },
     false,          -- the car's own initialSocMin / initialSocMax
@@ -137,7 +133,7 @@ function Battery.spawnSocRange(cfg)
     return cfg.initialSocMin, cfg.initialSocMax
 end
 
--- Part "create": one of the car's powertrain's three batteries at random (DESIGN 5.1 revision 17, like the vanilla
+-- Part "create": one of the car's powertrain's three batteries at random (like the vanilla
 -- gas tanks) with a random initial charge. Made here, not by VehicleUtils.createPartInventoryItem: that picks any
 -- entry of the part's itemType list, which also names the old batteries kept for old saves (never spawned).
 function Battery.create(vehicle, part)
@@ -150,13 +146,13 @@ function Battery.create(vehicle, part)
     end
     part:setRandomCondition(item)
     part:setInventoryItem(item)
-    local lo, hi = Battery.spawnSocRange(cfg)   -- #467
+    local lo, hi = Battery.spawnSocRange(cfg)   -- follows the world's fuel options
     local soc = lo
-    -- #422: the vanilla "easy use" sandbox option spawns cars with a full battery (Vehicles.Create.Battery)
+    -- The vanilla "easy use" sandbox option spawns cars with a full battery (Vehicles.Create.Battery)
     if SandboxVars and SandboxVars.VehicleEasyUse then
         soc = 1
     elseif vehicle.isGoodCar and vehicle:isGoodCar() then
-        -- #469: a vanilla "good car" (rolled once per car from the "recently maintained vehicles" sandbox option,
+        -- a vanilla "good car" (rolled once per car from the "recently maintained vehicles" sandbox option,
         -- about 30 % by default) spawns with 80-100 % charge, like Vehicles.Create.Battery
         soc = ZombRandFloat and ZombRandFloat(0.8, 1) or 0.8
     elseif ZombRandFloat then
@@ -165,7 +161,7 @@ function Battery.create(vehicle, part)
     item:setUsedDelta(soc)
 end
 
--- #319: powered on at least once. Set at every power-on (Power enter); a car powered before this field existed
+-- powered on at least once. Set at every power-on (Power enter); a car powered before this field existed
 -- (old saves) left a trace: the devices remembered at its last power-off (State.snap, cleared only by the next
 -- power-on) or its range estimate (State.kwhPerKm, set while driving). A freshly spawned car has neither. What is
 -- found (or powered now) is written down, so the answer stays once the trace is gone.

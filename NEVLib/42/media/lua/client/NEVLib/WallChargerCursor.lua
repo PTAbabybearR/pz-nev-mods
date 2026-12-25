@@ -4,12 +4,12 @@
 -- file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
 -- NEV Lib: the placing cursor shows the wall box where the home charger will
--- hang on a wall (#183; the choice itself is made in shared/NEVLib/WallCharger.lua
+-- hang on a wall (the choice itself is made in shared/NEVLib/WallCharger.lua
 -- when the place action is built). Vanilla's ISMoveableCursor:isValid picks the
 -- standing sprite for the cursor's facing; with a wall on that side the wall
 -- sprite is shown instead, with vanilla's own wall-object placing check.
 -- ISMoveableCursor lives in server/ (loaded after client/). At OnGameBoot it is not
--- there yet in single player (#183 probe 11-03: cursorInstalled nil), so the wrap is
+-- there yet in single player, so the wrap is
 -- tried again at OnGameStart; installCursor runs once.
 require "NEVLib/Util"
 require "NEVLib/WallCharger"

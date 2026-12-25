@@ -10,11 +10,10 @@ module NEV_LiL6
     }
 
     /* L6 traction battery (51 kWh). Occupies the vanilla "Battery" part; must
-       be drainable for BaseVehicle.getBatteryCharge() (DESIGN 3.1). No
+       be drainable for BaseVehicle.getBatteryCharge(). No
        base:carbattery tag: vanilla battery chargers / recipes must not take it.
        Weight = capacity x 0.8, rounded, at most 40 (51 kWh -> 40), carried in
-       both hands like the vanilla generator (DESIGN 9, REVIEW D4, user
-       2026-10-07; cap: DESIGN 5.3, REVIEW U8, the heaviest vanilla item). SelfTest item-weights checks it against
+       both hands like the vanilla generator (the cap: the heaviest vanilla item). The self test checks it against
        NEVLib.Battery.itemWeight(cfg). */
     item TractionBattery
     {

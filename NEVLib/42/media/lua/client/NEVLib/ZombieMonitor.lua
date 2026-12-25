@@ -3,10 +3,10 @@
 -- License, v. 2.0. If a copy of the MPL was not distributed with this
 -- file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
--- NEV Lib: pedestrian monitor (DESIGN 11 "行人监控", #182). A local player sitting in a powered NEV (driving or
--- camping: Battery.isPowered; M-PED, user 12-05) sees the zombies around
+-- NEV Lib: pedestrian monitor. A local player sitting in a powered NEV (driving or
+-- camping: Battery.isPowered) sees the zombies around
 -- on vanilla's minimap - drawn over it, only where it shows the world and only on squares the map shows (known or
--- visited; user 11-04) - and, asleep in the car, a zombie within the
+-- visited) - and, asleep in the car, a zombie within the
 -- sandbox radius wakes them the way vanilla's sleep does (Monitor.wake). Client only, each local player their own; the
 -- power it draws is billed by the battery update on the server (Parts.monitorKW), no network messages of ours (vanilla's wakeUp and addSound send theirs). One scan every SCAN_MS
 -- (NEVLib/Schedule); the minimap draws the last scan.
@@ -23,11 +23,10 @@ local Monitor = {}
 NEVLib.ZombieMonitor = Monitor
 
 Monitor.SCAN_MS = 250
-Monitor.MAX_DOTS = 200                                   -- a horde: the nearest 200 (260 drew in about 0.4 ms a frame)
-Monitor.DOT = 4                                          -- px, a square (DESIGN 11)
+Monitor.MAX_DOTS = 200                                   -- a horde: the nearest 200 (260 draw in about 0.4 ms a frame)
+Monitor.DOT = 4                                          -- px, a square
 -- dark red (170, 30, 0): vanilla's own player / car marker is a 6 px pure red square; 255,140,0 sank into the
--- residential and medical fills (user 11-04), so a darker red, clear of both and of vanilla's marker (CIEDE2000 36.6 /
--- 35.5 / 16.8; user 11-04 via the coordinator: candidate C)
+-- residential and medical fills, so a darker red, clear of both and of vanilla's marker (CIEDE2000 36.6 / 35.5 / 16.8)
 Monitor.COLOR = { a = 1, r = 170 / 255, g = 30 / 255, b = 0 }
 Monitor.WAKE_RETRY_MS = 2000                             -- one wakeUp per player per 2 s (MP: until the server's reply)
 
@@ -82,7 +81,7 @@ end
 -- One local player: keep their zombies (same level, alive, on a square the minimap shows, nearest MAX_DOTS) and wake
 -- them when asleep and one is within the radius - any one, mapped or not. zombies: the cell's zombie list (Java
 -- ArrayList). Vanilla's minimap always hides what the player hasn't seen (ISMiniMap.lua:726 HideUnvisited) and draws a
--- square known (greyed) or visited (#182 probe 11-04: tile coordinates, either one shows it).
+-- square known (greyed) or visited (tile coordinates, either one shows it).
 function Monitor.scanPlayer(player, zombies, now)
     local n = player:getPlayerNum()
     local px, py, pz = player:getX(), player:getY(), math.floor(player:getZ())
@@ -141,7 +140,7 @@ function Monitor.scan()
 end
 
 -- Draw the dots of one minimap (an ISMiniMapInner). World -> UI is affine in both the flat and the isometric view:
--- three mapAPI points a frame, then plain arithmetic a zombie (#182 probe: 2e-5 px from worldToUIX/Y). Only what
+-- three mapAPI points a frame, then plain arithmetic a zombie (within 2e-5 px of worldToUIX/Y). Only what
 -- falls inside the map's own rectangle is drawn - the minimap's visible range.
 function Monitor.draw(inner, d)
     local api = inner.mapAPI

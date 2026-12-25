@@ -3,7 +3,7 @@
 -- License, v. 2.0. If a copy of the MPL was not distributed with this
 -- file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
--- NEV Lib: drawing tools for a car's own look (NEVLib/DashSkin, #438): pictures, texts in design sizes, hit areas, the
+-- NEV Lib: drawing tools for a car's own look (NEVLib/DashSkin): pictures, texts in design sizes, hit areas, the
 -- list of the check view, and the picture kept between readings. Coordinates are design pixels from the panel's top
 -- left, times the scale s.
 --   local D = NEVLib.SkinDraw.new("NEV_LiL6/screen", ART)   pictures media/ui/<folder>/<name>.png, their places in ART

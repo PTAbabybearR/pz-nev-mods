@@ -6,26 +6,24 @@
    parts are not covered by this licence. See NOTICE.txt. */
 module Base
 {
-    /* Tesla Cybertruck, Premium All-Wheel Drive (BEV pickup; ships with v2.0 - the pack carries
-       UNRELEASED.txt until then). Body: the art pass (docs/art/CT-*), written into this file by
-       art/common/vehicle/build_mod.py from art/vehicles/cybertruck/car.json; numbers docs/vehicles/cybertruck/design/stats-design.md
-       (DESIGN 5.1 / 5.4 / 5.5). Derived from nev_lil6.txt (NEW-CAR-CHECKLIST 2-2). Differences to the vanilla
+    /* Tesla Cybertruck, Premium All-Wheel Drive (BEV pickup). Differences to the vanilla
        templates:
        - traction battery in the "Battery" part (drainable, specificItem = false): the library's BEV ones
        - "Engine" part = drive motor; its update keeps part updates alive
        - no GasTank, no range extender, no fridge (the real car has none), no muffler; engineLoudness 0
        - single-speed drive: gearRatioCount 1 + NEVLib rpm script NEVLib_EV
-       - TrunkDoor carries two models: the tailgate and the tonneau cover (hidden while open, #238) */
+       - TrunkDoor carries two models: the tailgate and the tonneau cover (hidden while open) */
     vehicle NEV_Cybertruck
     {
-        /* 2: the pickup class (DESIGN 5.4 P2); vanilla type-2 parts throughout (DESIGN 9.1 revision 17) */
+        /* 2: the pickup class; vanilla type-2 parts throughout */
         mechanicType = 2,
         engineRepairLevel = 5,
         playerDamageProtection = 1.3,
-        /* DESIGN 5.5 off-road ruler: full-time AWD with front and rear lockers = the locker tier, grass / road
-           1.66 like part-time / low-range 4WD (#242, user 10-16); measured 1.696 at 0.975 (tools/perf_rulers.py) */
+        /* off-road: full-time AWD with front and rear lockers = the locker tier, grass / road
+           1.66 like part-time / low-range 4WD; measured 1.696 at 0.975 */
         offRoadEfficiency = 0.975,
-        /* stainless + 10 Tesla wrap colours, one picked per new car: stainless 90 %, the wraps the rare tier (Register.lua rarePaints, DESIGN 10.1a) */
+        /* stainless + 10 Tesla wrap colours, one picked per new car: stainless 90 %, the wraps the rare tier
+           (Register.lua rarePaints) */
         skin
         {
             texture = Vehicles/nev_cybertruck_shell_stainless,
@@ -82,16 +80,16 @@ module Base
         {
             file = NEV_Cybertruck,
             scale = 1.82,
-            /* #368 C4 (DESIGN 5.4, revision 43): the origin (the centre of mass when the car uses box physics) lowered -
+            /* The origin (the centre of mass when the car uses box physics) lowered -
                this offset and the 4 physics boxes + 0.085 (15.5 cm) together, so the body, wheels, parts and
-               ground clearance stay where they were (#368 C3 offset list: h0 unchanged) */
+               ground clearance stay where they are */
             offset = 0.0 0.436 0.0,
         }
         sound
         {
             alarmLoop = VehicleAlarmA VehicleAlarmB VehicleAlarmC VehicleAlarmD VehicleAlarmE,
             /* silent motor (NEVLib nev_sounds.txt); the range extender plays the
-               vanilla generator loop from NEVLib/RexSound.lua (D1, 2026-10-08) */
+               vanilla generator loop from NEVLib/RexSound.lua */
             engine = NEVLibSilent,
             engineStart = NEVLibSilent,
             engineTurnOff = NEVLibSilent,
@@ -99,48 +97,40 @@ module Base
             ignitionFail = VehicleIgnitionFailSUV,
         }
         extents = 1.0328 0.6374 2.7917,
-        /* DESIGN 5.5 ruler (revision 43, #368 C4): real 3009 kg x k 0.30 (tools/perf_rulers.py) */
+        /* real 3009 kg x k 0.30 */
         mass = 903,
         physicsChassisShape = 1.0328 0.6374 2.7917,
-        /* box branch: only the spawn height and the shadow (VehicleScript, #368 C3 offset list); the reference car's ratio */
+        /* box branch: only the spawn height and the shadow (VehicleScript); the reference car's ratio */
         centerOfMassOffset = 0.0 0.1504 0.0,
-        /* DESIGN 5.5 (revision 43, #368 C4; handling-rulers-design.md 16.2): calibrated on 0-100 - target 6.5 s
-           (user 10-26: 6-8 s), measured 6.36-6.38 s at mass 903 (#368 C4 self check;
-           tools/perf_rulers.py accel). Saved with the car: new cars only (9240 before #368) */
+        /* calibrated on 0-100 - target 6.5 s (6-8 s), measured 6.36-6.38 s at mass 903. Saved with the car: a change
+           reaches new cars only */
         engineForce = 7080,
         gearRatioCount = 1,
         engineRPMType = NEVLib_EV,
-        /* DESIGN 5.5 (#368 C4, user 2026-10-28 "both agreed"): 130 for every NEV - the steering of the user's reference
-           car (Mustang UBC: clamp 0.3 + 0.6 x (1 - speed / 130), wheel rate 1 - speed / runtime top speed). The speed the
-           car reaches is the ruler's: Register.lua driveMaxKmh 90 is set as the runtime top speed while the throttle is
-           down (NEVLib Parts.applyLimp) -> game about 109.8. Read from the script on load */
+        /* 130 for every NEV, for the steering of the reference car (Mustang UBC: clamp 0.3 + 0.6 x (1 - speed / 130),
+           wheel rate 1 - speed / runtime top speed). The speed the car reaches is the ruler's: Register.lua
+           driveMaxKmh 90 is set as the runtime top speed while the throttle is down (NEVLib Parts.applyLimp) -> game
+           about 109.8. Read from the script on load */
         maxSpeed = 130.0,
-        /* DESIGN 5.5 reverse (#368 C4): the Mustang's 30 (vanilla default 40) - reverse holds at about 20 km/h
+        /* reverse: the Mustang's 30 (vanilla default 40) - reverse holds at about 20 km/h
            (CarController:744-748: speed x 1.5 against -maxSpeedReverse). Read from the script on load */
         maxSpeedReverse = 30.0,
         engineLoudness = 0,
         engineQuality = 100,
-        /* not parsed by VehicleScript (VEHICLE-ATTRS 0.2): braking = the brake parts */
+        /* not parsed by VehicleScript: braking = the brake parts */
         brakingForce = 48,
         stoppingMovementForce = 4.0,
-        /* I-242 (player report on v1.0.0, fixed in v1.0.2): with 1.0 a fast turn pushed the outer wheels past the
-           physics' suspension force limit (it grows with the total mass: 1150 + cargo), the body dropped onto the
-           ground and the turn counted as a crash. 0.5 held in the whole speed x steering matrix, empty and fully
-           loaded, both sides (docs/testing/sharp-turn-test-design.md 5); vanilla heavy vehicles also lower it (PickUpVan 0.6).
-           Cybertruck: full load is always >= 1100 (DESIGN 5.4 P6 before the pickup class's 0.6-1.0). User 10-19: the
-           full load (every container but the driver's seat, all add-ons) estimated 1794 -> tier 1800 = 0.35
-           (tools/perf_rulers.py; #271 measures it).
-           #368 (DESIGN 5.4 P6 revision 41): the roll follows the top speed (driveMaxKmh, #368 C4) - 90 is in the band 0.95-1.0, the top
-           1.0 (pickup class 0.6-1.0, no exception any more); the full load is checked against M_pass.
-           #368 C4 (revision 43, 16.2): the band from 0.80, the value the reference car's 0.98 (the user's trial);
-           full load at top speed, steering full (#368 formal measurement): the body box scrapes the ground at 1666 /
-           1690 kg (no damage), clear at 0.90 - M_pass open, the value waits for the user (#368) */
+        /* Too much roll: in a fast turn the outer wheels go past the physics' suspension force limit (it grows with
+           the total mass: 1150 + cargo), the body drops onto the ground and the turn counts as a crash. Too little:
+           braking while steering spins the car. The roll follows the top speed (driveMaxKmh): for 90 the band starts
+           at 0.80, and the value is the reference car's 0.98. Known: full load at top speed, steering full, the body
+           box scrapes the ground at 1666 / 1690 kg (no damage); it is clear at 0.90. */
         rollInfluence = 0.98,
         steeringIncrement = 0.04,
         steeringClamp = 0.3,
-        /* #368 C4 (DESIGN 5.4, revision 43; user 10-29: C4 accepted): the reference car's suspension (Mustang UBC,
+        /* the reference car's suspension (Mustang UBC,
            69fordMustangUBC.txt) - rest length and travel in the same game metres (x its scale / ours), stiffness /
-           compression / damping copied. wheelFriction and brakingForce are not parsed (VEHICLE-ATTRS 0.2: the tyre
+           compression / damping copied. wheelFriction and brakingForce are not parsed (the tyre
            and brake parts decide), copied with it */
         suspensionStiffness = 37,
         suspensionCompression = 4.83,
@@ -150,7 +140,7 @@ module Base
         wheelFriction = 1.75,
         /* no front / rear end durability: the engine does not parse frontEndHealth, and the real key
            (frontEndDurability) is only a counter - parts are damaged anyway (BaseVehicle.addDamageFront).
-           Removed in v1.0.3 (DESIGN 5.2, user 10-13 A2); a sturdier front comes from armour (PARTS). */
+           A sturdier front comes from armour (PARTS). */
         seats = 5,
         wheel FrontLeft
         {
@@ -204,7 +194,7 @@ module Base
         {
             xywh = -0.7527 -0.797 0.4725 0.4725,
         }
-        /* Charging port on the left rear, where the real car has it (#303, user 10-18: every NEV's port sits where
+        /* Charging port on the left rear, where the real car has it (every NEV's port sits where
            the real car's does; car.json charge_port). A charger must be within 2 tiles of its centre, like
            vanilla refuelling (NEVLib.Charging). */
         area ChargePort
@@ -236,7 +226,7 @@ module Base
         template = Suspension,
         template = Radio,
         template = Headlight,
-        /* BEGIN visual part lines (model names: art/vehicles/cybertruck/car.json "models") */
+        /* BEGIN visual part lines */
         part DoorFrontLeft
         {
             model Default
@@ -388,10 +378,10 @@ module Base
             {
                 file = NEV_Cybertruck_Tailgate,
             }
-            /* rates halved (#249): the TonneauCover part below plays this part's animation player (parent = TrunkDoor,
+            /* rates halved: the TonneauCover part below plays this part's animation player (parent = TrunkDoor,
                BaseVehicle.ModelInfo.getAnimationPlayer) and the engine updates that player once per model using it
-               (BaseVehicle.postupdate), so with the cover shown the track runs twice as fast: 0.5 / 0.75 = the old
-               1.0 / 1.5 */
+               (BaseVehicle.postupdate), so with the cover shown the track runs twice as fast: 0.5 / 0.75 play as 1.0
+               / 1.5 */
             anim Open
             {
                 anim = trunk_open,
@@ -415,10 +405,10 @@ module Base
                 animate = false,
             }
         }
-        /* the tonneau cover (#249, user 2026-10-17: it slides forward into the front of the bed as the tailgate opens,
+        /* the tonneau cover (it slides forward into the front of the bed as the tailgate opens,
            like the real car): its own part so that it plays the tailgate's trunk_open (the engine animates only a
-           part's first model; a child part uses its parent's animation player). Its 9 strips are on their own bones
-           (art/vehicles/cybertruck/gen/rig_ct.py), weighted by the tailgate model (nev_cybertruck_models.txt). No item: the
+           part's first model; a child part uses its parent's animation player). Its 9 strips are on their own bones,
+ weighted by the tailgate model (nev_cybertruck_models.txt). No item: the
            mechanics window does not list it (nodisplay) and NEVLib shows its model while the tailgate is fitted
            (Register.lua hideWhenOpen showOpen; vanilla shows a part's models only when an item is set). */
         part TonneauCover
@@ -579,9 +569,9 @@ module Base
         }
         /* Glove box: vanilla's GloveBox template (template_glovebox.txt) written out here instead of
            "template = GloveBox", so the part comes after the 5th seat (NEVSeatRearMiddle) - the loot window lists
-           container buttons in part order and a template part sits before every part defined in the body (#302,
-           as the L6 #250). Saved cars match parts by id (VehicleParts.setScript). itemType stays Base.GloveBox: the
-           car's mechanicType 2 makes it Base.GloveBox2 (specificItem not set), as before. */
+           container buttons in part order and a template part sits before every part defined in the body. Saved cars
+           match parts by id (VehicleParts.setScript). itemType stays Base.GloveBox: the car's mechanicType 2 makes it
+           Base.GloveBox2 (specificItem not set), as before. */
         part GloveBox
         {
             model Interior
@@ -606,9 +596,9 @@ module Base
                 create = Vehicles.Create.Default,
             }
         }
-        /* the library's frunk (#306, docs/design/parts/frunk-design.md): after the glove box (#304 R1). A template's parts
+        /* the library's frunk: after the glove box. A template's parts
            are added where the line is written (VehicleScript.Load walks the block's elements in order), so the line
-           sits here, after the glove box written out above (#302), not up with the other templates. */
+           sits here, after the glove box written out above, not up with the other templates. */
         template = NEVFrunk,
         part TireFrontLeft
         {
@@ -638,22 +628,22 @@ module Base
                 file = NEV_Cybertruck_WheelR,
             }
         }
-        /* END C: visual part lines */
+        /* END visual part lines */
         part Radio
         {
-            /* infotainment screen instead of a radio (docs/design/cabin/tv-design.md);
+            /* infotainment screen instead of a radio;
                part id stays "Radio" so the vanilla dashboard button and
                device menu keep working */
             specificItem = false,
             itemType = NEVLib.InfotainmentScreen;NEVLib.InfotainmentScreenRadio,
             mechanicArea = SeatFrontLeft,
             area = SeatFrontLeft,
-            /* sandbox InfotainmentTV off -> radio only (DESIGN 7.5):
+            /* sandbox InfotainmentTV off -> radio only:
                re-applied on every load and after an install. A "table"
                merges key by key into the template's, but a "lua" block
                replaces the template's whole block (server self test
                screen-hooks), so vanilla's create is repeated; the update
-               wraps vanilla's (screen power, DESIGN 5.3). */
+               wraps vanilla's (screen power). */
             table install
             {
                 complete = NEVLib.Screen.installComplete,
@@ -667,8 +657,8 @@ module Base
         }
         /* Install / uninstall rules of the vanilla SUV template
            (vehicle_suv_template.txt:136-275), which the generic part
-           templates above do not carry: aligned with the vanilla SUV
-           (user decision 2026-10-07, issue 26). Must follow the template
+           templates above do not carry: aligned with the vanilla SUV.
+ Must follow the template
            lines - a wildcard part merges into the parts existing so far. */
         part TrunkDoor
         {
@@ -753,12 +743,11 @@ module Base
         }
         part Battery
         {
-            /* specificItem defaults to true and would add the mechanicType (DESIGN 13.5-3). The library's three
-               BEV batteries (DESIGN 5.1 revision 17; a new car spawns with one of them, NEVLib.Battery.create) */
+            /* specificItem defaults to true and would add the mechanicType. The library's three
+               BEV batteries (a new car spawns with one of them, NEVLib.Battery.create) */
             specificItem = false,
             itemType = NEVLib.TractionBatteryBEV_Low;NEVLib.TractionBatteryBEV_Mid;NEVLib.TractionBatteryBEV_High,
-            /* Install / uninstall (user decisions 2026-10-07, issue 25):
-               Electricity 2, screwdriver + wrench, time 300. The keys merge
+            /* Install / uninstall: Electricity 2, screwdriver + wrench, time 300. The keys merge
                into the vanilla Battery template's tables (VehicleScript.
                LoadTable): item 1 (screwdriver) stays, item 2 adds the wrench.
                Like every vanilla part the skill is not a hard gate: below
@@ -791,7 +780,7 @@ module Base
                 }
                 time = 300,
                 skills = Electricity:2,
-                /* vanilla rule + not while camping / charging (DESIGN 9) */
+                /* vanilla rule + not while camping / charging */
                 test = NEVLib.Parts.batteryUninstallTest,
             }
             lua
@@ -817,7 +806,7 @@ module Base
                 update = NEVLib.Parts.updateHeater,
             }
         }
-        /* #402 the charging gun in the charge port while the car charges (charge-gun-design.md 4): Fast / Slow by the
+        /* the charging gun in the charge port while the car charges: Fast / Slow by the
            charge's kind, shown on each client by NEVLib ChargeLook, both hidden otherwise. No item: it cannot be
            fitted or taken off, and the mechanics window does not list it (nodisplay). */
         part NEVChargeGun
@@ -843,7 +832,7 @@ module Base
         }
         part TruckBed
         {
-            /* the vanilla pickup's bed (DESIGN 5.4 P3 / CYBERTRUCK-DESIGN 6): vanilla type-2 trunk item, the part's
+            /* the vanilla pickup's bed: vanilla type-2 trunk item, the part's
                capacity 110 like vehicle_pickuptruck_template.txt; behind the tailgate, not reachable from the cabin
                (the template's TruckBed access) */
             container
@@ -853,7 +842,7 @@ module Base
         }
         part NEVFrunk
         {
-            /* the frunk (#306): real 200 L x 0.175 = 35 (frunk-design 4); in front of the car, lid open */
+            /* the frunk: real 200 L x 0.175 = 35; in front of the car, lid open */
             container
             {
                 capacity = 35,
@@ -872,19 +861,19 @@ module Base
                 recipes = Intermediate Mechanics,
             }
         }
-        /* BEGIN armour add-ons (#273; DESIGN 9.1 revision 21, docs/design/parts/pickup-armor-design.md 4 / 5): the library's
+        /* BEGIN armour add-ons: the library's
            pickup class items (NEVLib.Pickup_*, normal;Fine - the normal grade first, NEVLib.Armor.createNormal; the roof rack has
-           one grade). Car models nev_cybertruck_options_models.txt (docs/vehicles/cybertruck/art/armor-record-c4.md).
+           one grade). Car models nev_cybertruck_options_models.txt.
            A door plate needs its door and window and locks both; a tire guard needs its tire and locks it.
            A bull bar needs its frunk lid or tailgate installed when fitted. Neither bar locks its lid: the frunk lid
-           (#530) and the tailgate (#531) come off with the bar on (Cybertruck charter 6).
+ and the tailgate come off with the bar on.
            requireUninstalled names ONE part (vanilla Vehicles.UninstallTest.Default: getPartById of the whole
            value), and a part block here would replace the template's: so the door keeps the vanilla template's lock (window first)
            and the window is locked by the plate - with a plate on, neither comes off.
            Each bull bar is one part with two models. At the front, Default is fixed to the body and DefaultTrunk swings with
            EngineDoor. At the rear, Default is fixed and DefaultTrunk swings with TrunkDoor (as the L6 rear bar).
-           NEVLib.Armor.applyModels hides DefaultTrunk when the lid or tailgate is removed. The pickup class has no Cat model (pickup-armor-design 4.3).
-           After the template and wildcard lines, so the locks merge last. */
+           NEVLib.Armor.applyModels hides DefaultTrunk when the lid or tailgate is removed. The pickup class has no
+           Cat model. After the template and wildcard lines, so the locks merge last. */
         part NEVArmorWindowFrontLeft
         {
             model Default
@@ -1708,7 +1697,7 @@ module Base
         }
         template = PassengerSeat4,
         /* own collision: four axis-aligned boxes around the body mesh (lower body, front upper, cabin, bed),
-           written by build_mod.py from the model and the profile's collision {belt, ws_y, rear_up} */
+           worked out from the model */
         useChassisPhysicsCollision = false,
         physics box
         {

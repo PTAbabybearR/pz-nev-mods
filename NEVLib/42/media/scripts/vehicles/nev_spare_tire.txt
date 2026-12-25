@@ -1,6 +1,6 @@
 module Base
 {
-    /* M044. Set the part's area, mechanicArea and itemType in the vehicle script.
+    /* Set the part's area, mechanicArea and itemType in the vehicle script.
        Copy the road tires' item list and specificItem setting.
        In Register.lua, declare spareTire = { part = "NEVSpareTire", side = "Rear",
        damageParts = { "TrunkDoor", "TruckBed" } }, using the model's body parts

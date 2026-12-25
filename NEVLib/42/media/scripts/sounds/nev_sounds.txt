@@ -4,8 +4,7 @@
    file, You can obtain one at https://mozilla.org/MPL/2.0/. */
 module Base
 {
-    /* NEV Lib: a silent engine (LEGACY-ISSUES 1 option B, user 2026-10-08 D1).
-       A vehicle script's engine / engineStart / engineTurnOff left empty fall
+    /* NEV Lib: a silent engine. A vehicle script's engine / engineStart / engineTurnOff left empty fall
        back to the vanilla default engine sound, so NEVs name this instead:
        the file does not exist, nothing plays and nothing is logged (the KI5
        way, e.g. 87fordB700_sounds.txt). The range extender's sound is played
@@ -23,8 +22,8 @@ module Base
         }
     }
 
-    /* Vehicle-to-load (#180, v2l-design.md 3.2): the invisible generator's
-       tile names this prefix (GeneratorSound = NEVLibV2L, art/items/gen_tiles.py);
+    /* Vehicle-to-load: the invisible generator's
+       tile names this prefix (GeneratorSound = NEVLibV2L);
        vanilla plays <prefix>Loop / Starting / Stopping / Backfire /
        FailedToStart (IsoGenerator.getSoundPrefix, playGeneratorSound) - all
        silent, the NEVLibSilent way. */

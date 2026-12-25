@@ -3,7 +3,7 @@
 -- License, v. 2.0. If a copy of the MPL was not distributed with this
 -- file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
--- NEV Lib: door pictures follow the door state in multiplayer (GitHub #337; design docs/design/parts/door-anim-sync-design.md).
+-- NEV Lib: door pictures follow the door state in multiplayer.
 -- Vanilla plays a door's Open / Close animation only on the client that runs ISOpenVehicleDoor / ISCloseVehicleDoor
 -- (start(): "TODO: sync part animation"); the state is set on the server (complete()) and a client that receives it
 -- only stores it. When an animation ends, BaseVehicle.updateAnimationPlayer puts the still pose Opened / Closed for
@@ -14,8 +14,8 @@
 --   B a state changes and the local player has not started the same move on that door: play Open / Close.
 --   C it changes and the local player has (pend): no second animation; once every local move on that door has come
 --     back (pend empty) and the last one's animation is over (last + SETTLE_MS), put the still pose of the state then.
--- The door state itself is never touched (the server owns it). Cost (design 3.5, the F11 run of the first version):
--- the cars within Nearby.NEAR are read on every check, the others of the scan list once every FAR_MS each.
+-- The door state itself is never touched (the server owns it). To keep the cost down with many cars around, the cars
+-- within Nearby.NEAR are read on every check, the others of the scan list once every FAR_MS each.
 require "NEVLib/Util"
 require "NEVLib/Nearby"
 require "NEVLib/Schedule"

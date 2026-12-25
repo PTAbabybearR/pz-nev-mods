@@ -3,20 +3,20 @@
 -- License, v. 2.0. If a copy of the MPL was not distributed with this
 -- file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
--- NEV Lib: debug / admin "repair vehicle" and "repair part" on a new-energy car (GitHub #232).
--- Vanilla VehiclePart.repair (42.x, decompiled line 976) fills an EMPTY part with a random entry of its itemType
+-- NEV Lib: debug / admin "repair vehicle" and "repair part" on a new-energy car.
+-- Vanilla VehiclePart.repair (42.x, line 976) fills an EMPTY part with a random entry of its itemType
 -- and calls its init: on our parts that is the Fine grade or the cat ears of an armour add-on, the old L6 battery,
 -- the old glove box (the lists keep them for old saves and hand fitting). Repairing fixes, it does not fit
 -- add-ons, so after vanilla's repair a part of ours that was empty before:
 --   - an armour add-on (create = NEVLib.Armor.create): empty again;
 --   - any other library part (battery, fridge, range extender): emptied and made again by its own create, i.e.
 --     what a new car gets, then repaired by vanilla (condition 100, full charge). The spare tire goes through
---     SpareTire.refill instead: its create only answers while a new car spawns (#453).
+--     SpareTire.refill instead: its create only answers while a new car spawns.
 -- A part that already had an item is left to vanilla (a fitted Fine guard stays Fine, at condition 100).
 -- Hooked on the Java methods through their class metatables, so every Lua caller is covered: the server command
 -- "vehicle"/"repair" and "repairPart" (debug spawner, mechanics window cheat, admin), the debug scenarios.
 -- Java calling repair directly is not covered: the admin command /addvehicle does (AddVehicleCommand.java:96, every
--- armour part filled); the user chose not to fix that (#248: an admin tool, not normal play).
+-- armour part filled); left so on purpose (an admin tool, not normal play).
 require "NEVLib/Registry"
 
 NEVLib = NEVLib or {}

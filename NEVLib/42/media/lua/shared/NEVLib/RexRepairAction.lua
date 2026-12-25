@@ -5,15 +5,13 @@
 -- Parts of this file reuse Project Zomboid content, (c) The Indie Stone; those
 -- parts are not covered by this licence. See NOTICE.txt.
 
--- NEV Lib: "Repair range extender" (DESIGN 9, LEGACY-ISSUES 2 option A, user 2026-10-08 D2), the library's own
--- action since 42.22. Until 42.21 the mechanics menu queued vanilla ISRepairEngine on our NEVRangeExtender part:
--- its complete() repaired whatever part it was given. 42.22 added
---   if not self.part or self.part:getId() ~= "Engine" then print('no such part Engine') return false end
--- (ISRepairEngine.lua:39), so on the range extender the bar ran to the end and nothing changed (#372 item 1).
--- This action is vanilla's in every other respect: it derives from ISRepairEngine (start / update / duration /
--- animation and new() are vanilla's) and complete() is vanilla's 42.21 / 42.22 body (lines 37-89, the same in both
--- builds except the part check) for our part: condition per Engine Parts item 1 + (Mechanics - engineRepairLevel) / 2,
--- at most 5, up to 100; the parts used are taken; XP and the mechanics-item records as vanilla.
+-- NEV Lib: "Repair range extender", the library's own action. Vanilla ISRepairEngine cannot be used on our
+--   NEVRangeExtender part: 42.22 checks if not self.part or self.part:getId() ~= "Engine" then print('no such part
+-- Engine') return false end (ISRepairEngine.lua:39), so on the range extender the bar would run to the end and
+-- nothing would change. This action is vanilla's in every other respect: it derives from ISRepairEngine (start /
+-- update / duration / animation and new() are vanilla's) and complete() is vanilla's 42.21 / 42.22 body (lines 37-89,
+-- the same in both builds except the part check) for our part: condition per Engine Parts item 1 + (Mechanics -
+-- engineRepairLevel) / 2, at most 5, up to 100; the parts used are taken; XP and the mechanics-item records as vanilla.
 --
 -- A B42 network timed action, like NEVConnectChargerAction: in multiplayer the server rebuilds it from the client's
 -- fields named like new()'s parameters (character, part, item, maxTimeInit: vanilla's new(), inherited) and runs

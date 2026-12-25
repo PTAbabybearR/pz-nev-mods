@@ -3,12 +3,12 @@
 -- License, v. 2.0. If a copy of the MPL was not distributed with this
 -- file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
--- NEV Lib: what the multiplayer server sends one player (REVIEW 3.2-4):
+-- NEV Lib: what the multiplayer server sends one player:
 --   tell   { key, bad }   a notice (NEVLib.Power.tell on the server)
 --   reason { vehicle, why } a refused / failed command (NEVLib.Net.reply)
--- and every client (#322):
+-- and every client:
 --   radio  { vehicle, on, channel, volume } the radio / screen the power state switched (NEVLib.Power.applyRadio)
---   v2lClear { x, y } the server cleared the building whose centre square this is (#401 r2, NEVLib.V2L.onServerClear)
+--   v2lClear { x, y } the server cleared the building whose centre square this is (NEVLib.V2L.onServerClear)
 require "NEVLib/Util"
 require "NEVLib/Menu"
 require "NEVLib/Power"

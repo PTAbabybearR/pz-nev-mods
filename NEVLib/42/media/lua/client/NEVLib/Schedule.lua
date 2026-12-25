@@ -3,11 +3,11 @@
 -- License, v. 2.0. If a copy of the MPL was not distributed with this
 -- file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
--- NEV Lib: one OnTick for the client's "every N ms of real time" work (#327). The client fires OnTick about 244
--- times a second; each module with its own OnTick paid a call and a clock read every tick even when it had nothing
--- to do. Now one tick compares the clock with the earliest due time and returns; a due task runs under its own
--- guardKeep name (errors kept apart, Util.profile reads each task by name as before). Same pacing rule as the
--- modules had: after a run the task is due again `ms` later, missed runs are not made up.
+-- NEV Lib: one OnTick for the client's "every N ms of real time" work. The client fires OnTick about 244
+-- times a second; with an OnTick of its own each module would pay a call and a clock read every tick even with
+-- nothing to do. So one tick compares the clock with the earliest due time and returns; a due task runs under its own
+-- guardKeep name (errors kept apart, Util.profile reads each task by name). Pacing: after a run the task is due again
+-- `ms` later, missed runs are not made up.
 require "NEVLib/Util"
 
 local Util = NEVLib.Util
@@ -35,7 +35,7 @@ function Schedule.tick()
     local now = getTimestampMs()
     if now < nextDue then return end
     local due = nil
-    for i = 1, #tasks do                                 -- not ipairs: an iterator call per task (#327 5-6)
+    for i = 1, #tasks do                                 -- not ipairs: an iterator call per task
         local t = tasks[i]
         if now >= t.next then
             t.next = now + t.ms

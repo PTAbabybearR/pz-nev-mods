@@ -3,16 +3,16 @@
 -- License, v. 2.0. If a copy of the MPL was not distributed with this
 -- file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
--- NEV Lib: vehicle-to-load (#180, docs/design/energy/v2l-design.md). A parked NEV powers the area around it from
+-- NEV Lib: vehicle-to-load. A parked NEV powers the area around it from
 -- its traction battery: an invisible vanilla generator (item NEVLib.V2LGenerator, transparent tile nev_v2l_01_0) on
 -- the car's square, with vanilla's range and vanilla's per-appliance loads. Players only see the car's menu
 -- ("unlock" once with a vanilla generator in the car, then "start" / "stop"); the generator's own menu is removed
 -- (client/NEVLib/Menu.lua) and the server refuses the vanilla generator actions on it (below).
 --
--- Accounting (3.5): vanilla burns the generator's fuel by the hour (load x GeneratorFuelConsumption, catch-up after a
--- reload included); every battery update takes what it burnt since the last write, x E kWh (Registry.FUEL_KWH_PER_L, #393), off the battery and
--- writes the fuel again. More fuel than written (nobody can add any: refused below) counts as 0.
--- The small tank (3.10.1, r15): the fuel written is the charge above the cutoff, (charge - cutoff) x capacity / E
+-- Accounting: vanilla burns the generator's fuel by the hour (load x GeneratorFuelConsumption, catch-up after a
+-- reload included); every battery update takes what it burnt since the last write, x E kWh (Registry.FUEL_KWH_PER_L),
+-- off the battery and writes the fuel again. More fuel than written (nobody can add any: refused below) counts as 0.
+-- The small tank: the fuel written is the charge above the cutoff, (charge - cutoff) x capacity / E
 -- litres, but never more than about 2 hours at the present load (1.9 h x getTotalPowerUsing). With the mod gone
 -- nobody refills it, and vanilla switches the left-over generator off within about 2 game hours. So that a chunk
 -- away for hours does not run dry on its return, the settlement is noted on the generator (its modData, saved with
@@ -31,7 +31,7 @@ require "NEVLib/State"
 require "NEVLib/Battery"
 require "NEVLib/Charging"
 require "NEVLib/Power"
--- the vanilla actions refused on our generator (3.9) and the battery uninstall (3.1)
+-- the vanilla actions refused on our generator and the battery uninstall
 require "TimedActions/ISActivateGenerator"
 require "TimedActions/ISPlugGenerator"
 require "TimedActions/ISTakeGenerator"
@@ -49,24 +49,24 @@ V2L.ITEM = Charging.V2L_ITEM
 V2L.SPRITE = Charging.V2L_SPRITE
 V2L.SHELL = Charging.V2L_SHELL
 V2L.MAX_FUEL = 10              -- vanilla clamps the fuel to 0 - 10 (IsoGenerator.setFuel)
-V2L.START_MARGIN = 0.01        -- start only 1 point above the cutoff (U4)
-V2L.REX_MARGIN = 0.03          -- the range extender starts 3 points above the cutoff while powering (3.1)
+V2L.START_MARGIN = 0.01        -- start only 1 point above the cutoff
+V2L.REX_MARGIN = 0.03          -- the range extender starts 3 points above the cutoff while powering
 V2L.REX_MIN_FUEL = 0.05        -- litres kept in while the range extender supplies, so vanilla does not stop it
-                               -- (never above the ceiling, 3.10.1 / review 40.4)
+                               -- (never above the ceiling)
 V2L.FUEL_WRITE_EPS = 0.01      -- litres: smaller raises are not written (each setFuel is a packet on a server)
-V2L.CAP_HOURS = 1.9            -- the ceiling: hours of the present load (3.10.1; 2 h sits on vanilla's hour boundary)
+V2L.CAP_HOURS = 1.9            -- the ceiling: hours of the present load (2 h sits on vanilla's hour boundary)
 V2L.CAP_FLOOR = 0.001          -- litres, the ceiling only when the load is 0 (fuel consumption 0: never 0 fuel)
-V2L.FUEL_DOWN_EPS = 1e-6       -- litres: more fuel than the target by this is written down (no step, review 41.3);
-                               -- above float32 noise (vanilla stores the fuel as a float, review 49.3)
-V2L.PAID_EPS = 1e-9            -- kWh still owed that counts as paid (3.10.1 fallback)
+V2L.FUEL_DOWN_EPS = 1e-6       -- litres: more fuel than the target by this is written down (no step);
+                               -- above float32 noise (vanilla stores the fuel as a float)
+V2L.PAID_EPS = 1e-9            -- kWh still owed that counts as paid
 V2L.SOC_EPS = 1e-6             -- the charge must be this far above the cutoff to switch on again (not float noise)
 V2L.MAX_SPEED = 1              -- km/h: "stopped", as camping (Camping.MAX_SPEED)
 V2L.SKILL = 3                  -- Electrical, the vanilla generator rule (ISWorldObjectContextMenuLogic.java:1448)
 V2L.VANILLA_LOWER_CHANCE = 30  -- the vanilla generator's ConditionLowerChanceOneIn: wear factor 1
 V2L.DEFAULT_LOWER_CHANCE = 10  -- an item script without the line (Item.conditionLowerChance default)
-V2L.WEAR_PER_HOUR = 0.05       -- battery condition points per game hour at the reference load (3.4, U8)
+V2L.WEAR_PER_HOUR = 0.05       -- battery condition points per game hour at the reference load
 V2L.REF_LOAD = 0.278           -- one household's load before the fuel factor (10 L / 360 h at 0.1 L per load)
-V2L.RECHECK_TICKS = 30         -- a generator tile loaded: look for its car this many ticks later (3.10)
+V2L.RECHECK_TICKS = 30         -- a generator tile loaded: look for its car this many ticks later
 
 function V2L.data(vehicle)
     return State.get(vehicle).v2l
@@ -100,7 +100,7 @@ function V2L.chargeFuel(soc, capKWh, cutoff)
     return Util.clamp(l, 0, V2L.MAX_FUEL)
 end
 
--- The fuel ceiling at `using` (getTotalPowerUsing, L/h): 1.9 h of it; CAP_FLOOR only when that is 0 (3.10.1).
+-- The fuel ceiling at `using` (getTotalPowerUsing, L/h): 1.9 h of it; CAP_FLOOR only when that is 0.
 function V2L.fuelCap(using)
     local c = V2L.CAP_HOURS * (tonumber(using) or 0)
     if c <= 0 then return V2L.CAP_FLOOR end
@@ -108,7 +108,7 @@ function V2L.fuelCap(using)
 end
 
 -- Litres to keep in the generator: the charge's, at least the range extender's floor while it supplies, never above
--- the ceiling - the floor included: min(REX_MIN_FUEL, ceiling) while it supplies (3.10.1, review 40.4).
+-- the ceiling - the floor included: min(REX_MIN_FUEL, ceiling) while it supplies.
 function V2L.fuelFor(soc, capKWh, cutoff, using, rexSupplying)
     local l = V2L.chargeFuel(soc, capKWh, cutoff)
     if rexSupplying then l = math.max(l, V2L.REX_MIN_FUEL) end
@@ -116,14 +116,14 @@ function V2L.fuelFor(soc, capKWh, cutoff, using, rexSupplying)
 end
 
 -- Litres the battery can pay for (nevCap): the charge's; at least the ceiling while the range extender supplies (it
--- keeps the charge near the cutoff, review 40.4).
+-- keeps the charge near the cutoff).
 function V2L.payable(soc, capKWh, cutoff, using, rexSupplying)
     local l = V2L.chargeFuel(soc, capKWh, cutoff)
     if rexSupplying then l = math.max(l, V2L.fuelCap(using)) end
     return math.min(l, V2L.MAX_FUEL)
 end
 
--- Write `target` over `now`? Down at once (a lower load lowers the ceiling, review 41.3); up only by
+-- Write `target` over `now`? Down at once (a lower load lowers the ceiling); up only by
 -- min(FUEL_WRITE_EPS, ceiling / 3) (each setFuel is a packet; the ceiling at the base load is below 0.01 L).
 function V2L.shouldWrite(now, target, ceiling)
     if now > target + V2L.FUEL_DOWN_EPS then return true end
@@ -147,7 +147,7 @@ function V2L.drawKWh(written, now)
     return used * Registry.FUEL_KWH_PER_L
 end
 
--- Wear factor of the generator used to unlock: 30 / its ConditionLowerChanceOneIn (3.4).
+-- Wear factor of the generator used to unlock: 30 / its ConditionLowerChanceOneIn.
 function V2L.wearFactor(lowerChance)
     local c = tonumber(lowerChance)
     if not c or c <= 0 then c = V2L.DEFAULT_LOWER_CHANCE end
@@ -155,7 +155,7 @@ function V2L.wearFactor(lowerChance)
 end
 
 -- Battery condition points for `hours` at `powerUsing` (getTotalPowerUsing: load x GeneratorFuelConsumption).
--- The sandbox fuel factor only changes the fuel: it is taken out again, so the wear follows the load (3.4).
+-- The sandbox fuel factor only changes the fuel: it is taken out again, so the wear follows the load.
 function V2L.wearPoints(wearK, powerUsing, consumption, hours)
     if not consumption or consumption <= 0 or not hours or hours <= 0 then return 0 end
     return V2L.WEAR_PER_HOUR * (wearK or 1) * (powerUsing / consumption) / V2L.REF_LOAD * hours
@@ -167,7 +167,7 @@ function V2L.hoursLeft(soc, capKWh, cutoff, kw)
     return math.max(0, (soc - cutoff) * capKWh / kw)
 end
 
--- The range extender's floor while powering: thresholds below it are raised to it (3.1).
+-- The range extender's floor while powering: thresholds below it are raised to it.
 function V2L.rexFloor(cutoff)
     return cutoff + V2L.REX_MARGIN
 end
@@ -192,7 +192,7 @@ function V2L.generator(vehicle)
     return nil
 end
 
--- The settlement noted on the generator (3.10.1; its modData is saved with it): now, the load, the litres the battery
+-- The settlement noted on the generator (its modData is saved with it): now, the load, the litres the battery
 -- can pay. Written after the fuel, also right after switching on again (nevT is then that moment).
 function V2L.note(gen, using, payable)
     local md = gen:getModData()
@@ -201,7 +201,7 @@ function V2L.note(gen, using, payable)
     md.nevCap = payable
 end
 
--- Off first, then removed (G9: switching off recomputes the power around it and clears the building's toxicity).
+-- Off first, then removed (switching off recomputes the power around it and clears the building's toxicity).
 local function removeGenerator(gen)
     if not gen then return end
     if gen:isActivated() then gen:setActivated(false) end
@@ -210,7 +210,7 @@ end
 V2L.removeGenerator = removeGenerator
 
 ---------------------------------------------------------------------------
--- Unlock (3.0)
+-- Unlock
 ---------------------------------------------------------------------------
 
 -- The vanilla rule for connecting a generator.
@@ -261,7 +261,7 @@ function V2L.unlock(vehicle, chr)
 end
 
 ---------------------------------------------------------------------------
--- Start / stop (3.1)
+-- Start / stop
 ---------------------------------------------------------------------------
 
 function V2L.cannotStart(vehicle)
@@ -279,14 +279,14 @@ function V2L.cannotStart(vehicle)
     return nil
 end
 
--- Vehicles powering right now, for the per-tick toxicity check (3.3): vehicle -> true. Weak keys: a car that left
+-- Vehicles powering right now, for the per-tick toxicity check: vehicle -> true. Weak keys: a car that left
 -- the world is not kept alive by it.
 local active = setmetatable({}, { __mode = "k" })
 V2L.active = active   -- tests
-local otherMemo = {}  -- building -> { hour, found }: another running vanilla generator in it (3.3)
+local otherMemo = {}  -- building -> { hour, found }: another running vanilla generator in it
 V2L.otherMemo = otherMemo
 
--- Every switch-on of ours goes through here (#401, review 146.3): vanilla makes the building toxic at once
+-- Every switch-on of ours goes through here: vanilla makes the building toxic at once
 -- (IsoGenerator.setActivated:470), so the local players' callback is armed (V2L.arm) in the same moment.
 local function activate(gen)
     gen:setActivated(true)
@@ -296,14 +296,14 @@ end
 function V2L.start(vehicle, chr)
     local why = V2L.cannotStart(vehicle)
     if why then return false, why end
-    Battery.settle(vehicle, "v2lStart")   -- the time before is not powering time (13.5-16)
+    Battery.settle(vehicle, "v2lStart")   -- the time before is not powering time
     why = V2L.cannotStart(vehicle)
     if why then return false, why end
     local sq = vehicle:getSquare()
     local soc, part = Battery.getSoc(vehicle)
     local cap = Battery.capacityKWh(vehicle)
     local gen = IsoGenerator.new(instanceItem(V2L.ITEM), getCell(), sq)
-    -- the spriteName field too (3.10.1 (7)): IsoGenerator(item, ...) sets only the sprite, whose tile a load without
+    -- the spriteName field too: IsoGenerator(item, ...) sets only the sprite, whose tile a load without
     -- the mod cannot find. IsoObject.save writes the field as a number when the world dictionary or a loaded sprite
     -- knows the name (DictionaryData.getIdForSpriteName), as text otherwise: our tile's own name would go as its
     -- number and be lost without the mod, V2L.SHELL names no tile and stays text through any number of saves. Once
@@ -360,9 +360,9 @@ end
 -- Battery update (called from Parts.updateBattery on the server / single player)
 ---------------------------------------------------------------------------
 
--- Moved: farther than this from the generator square's centre, in squares (3.1, #398). A car parked on a square line
--- crosses it when a trailer is hitched (vanilla pulls the two hitches together); by square that ended the mode.
--- Anything under 2.5 keeps the car's square within ownerAround's +-2 squares, so its generator is not taken for a
+-- Moved: farther than this from the generator square's centre, in squares. A car parked on a square line
+-- crosses it when a trailer is hitched (vanilla pulls the two hitches together); judged by square that would end the
+-- mode. Anything under 2.5 keeps the car's square within ownerAround's +-2 squares, so its generator is not taken for a
 -- left-over; 1.5 covers the pulls measured (0.08 to 0.2) and a car towed away stops after about a square.
 V2L.MOVED_RADIUS = 1.5
 
@@ -392,7 +392,7 @@ function V2L.beforeUpdate(vehicle)
         return 0, nil
     end
     local md = gen:getModData()
-    local written = (d.fuelW or 0) + (tonumber(md.nevAdd) or 0)   -- the top-up's litres count as written (3.10.1)
+    local written = (d.fuelW or 0) + (tonumber(md.nevAdd) or 0)   -- the top-up's litres count as written
     local kwh = V2L.drawKWh(written, gen:getFuel())
     local burnt = math.max(0, written - gen:getFuel())
     d.fuelW = gen:getFuel()
@@ -406,11 +406,11 @@ function V2L.beforeUpdate(vehicle)
         end
         return kwh, gen, true
     end
-    if gen:getCondition() < 100 then gen:setCondition(100) end   -- never backfires / burns (3.4)
+    if gen:getCondition() < 100 then gen:setCondition(100) end   -- never backfires / burns
     return kwh, gen, false
 end
 
--- The generator ran out of fuel with the mode on (3.10.1 fallback: the top-up came too late, the hours away were more
+-- The generator ran out of fuel with the mode on (the top-up came too late, the hours away were more
 -- than the battery could pay, or the load jumped just before the hour). `owedL` litres (the hours not burnt, at the
 -- noted load) are paid: off the battery down to the cutoff, the rest off the car's tank at its range extender's
 -- kWh per litre while the extender supplies. All paid and the charge above the cutoff, or the extender supplying:
@@ -426,7 +426,7 @@ function V2L.payBack(vehicle, gen, soc, capKWh, cutoff, rexSupplying, owedL)
     local tankL = 0
     if rest > V2L.PAID_EPS and rexSupplying then
         local cfg = Registry.get(vehicle)
-        -- #467: at the vanilla gas consumption multiplier (Powertrain.fuelKWhPerL); nil = free fuel: paid, nothing burnt
+        -- at the vanilla gas consumption multiplier (Powertrain.fuelKWhPerL); nil = free fuel: paid, nothing burnt
         local perL = 0
         if cfg then perL = NEVLib.Powertrain.fuelKWhPerL(cfg) end
         local gas = vehicle:getPartById("GasTank")
@@ -452,7 +452,7 @@ function V2L.payBack(vehicle, gen, soc, capKWh, cutoff, rexSupplying, owedL)
 end
 
 -- After it: the cutoff, the fuel written for the new charge, the settlement noted, the shown load, the battery wear.
--- rexSupplying: the range extender ran at the end and still has fuel (it keeps the mode on at the cutoff, 3.1).
+-- rexSupplying: the range extender ran at the end and still has fuel (it keeps the mode on at the cutoff).
 function V2L.afterUpdate(vehicle, gen, part, soc, capKWh, rexSupplying, elapsedMinutes, emptied)
     local d = V2L.data(vehicle)
     if not gen or not d or not d.on then return end
@@ -471,10 +471,10 @@ function V2L.afterUpdate(vehicle, gen, part, soc, capKWh, rexSupplying, elapsedM
         gen:setFuel(fuel)
         d.fuelW = gen:getFuel()
     end
-    -- after the fuel (and after switching on again): nevT is this moment (review 44)
+    -- after the fuel (and after switching on again): nevT is this moment
     V2L.note(gen, using, V2L.payable(soc, capKWh, cutoff, using, rexSupplying))
     d.kw = math.floor(using * Registry.FUEL_KWH_PER_L * 100 + 0.5) / 100
-    -- battery wear by load (3.4, U8), counted on the battery part like the range extender's
+    -- battery wear by load, counted on the battery part like the range extender's
     local pts = V2L.wearPoints(d.wearK, using, Config.vanilla("GeneratorFuelConsumption", Charging.VANILLA_GEN_CONSUMPTION),
                                elapsedMinutes / 60)
     if part and pts > 0 then
@@ -491,17 +491,17 @@ function V2L.afterUpdate(vehicle, gen, part, soc, capKWh, rexSupplying, elapsedM
 end
 
 ---------------------------------------------------------------------------
--- Indoors: vanilla makes the whole building toxic when it starts and every hour (G3); a car's generator must not
--- (U1). Every server tick over the powering cars (usually none: returns at once), cleared unless another running
--- vanilla generator stands in the same building - looked for once per game hour, and again after a vanilla
--- generator was switched on there (ISActivateGenerator below).
+-- Indoors: vanilla makes the whole building toxic when it starts and every hour; a car's generator must not. Every
+-- server tick over the powering cars (usually none: returns at once), cleared unless another running vanilla
+-- generator stands in the same building - looked for once per game hour, and again after a vanilla generator was
+--switched on there (ISActivateGenerator below).
 ---------------------------------------------------------------------------
 
 -- The running generators in a building: ours (a car's), other (a vanilla one). Stops at the first vanilla one (ours
--- is then of no interest: the building stays toxic). Only loaded squares are seen; `partial` (#401 r2, v2l-design
--- 3.3.2): a square of the def's area lies in a chunk this side has not loaded (by chunk - IsoCell.getChunkForGridSquare
--- :361, 8 x 8 - not by an empty square: an upper floor's empty squares are nil in a loaded chunk too). The chunk is
--- asked only for a nil square, once per chunk a scan.
+-- is then of no interest: the building stays toxic). Only loaded squares are seen; `partial`: a square of the def's
+-- area lies in a chunk this side has not loaded (by chunk - IsoCell.getChunkForGridSquare :361, 8 x 8 - not by an
+-- empty square: an upper floor's empty squares are nil in a loaded chunk too). The chunk is asked only for a nil
+-- square, once per chunk a scan.
 local function generatorsIn(building)
     local def = building:getDef()
     if not def then return false end
@@ -535,9 +535,9 @@ local function generatorsIn(building)
 end
 V2L.generatorsIn = generatorsIn
 
--- #401 r2 (v2l-design 3.3.2): the server's toxic / clear for building b lands on this side's copy of b. The server
+-- The server's toxic / clear for building b lands on this side's copy of b. The server
 -- sends the def's centre square (IsoBuilding.setToxic:512); a client sets the building of that square at z 0, whichever
--- it is (GameClient.receiveToxicBuilding:732-742; review 192 ref 1) - so that square loaded here and in b.
+-- it is (GameClient.receiveToxicBuilding:732-742) - so that square loaded here and in b.
 local function centre(def)
     return def:getX() + math.floor(def:getW() / 2), def:getY() + math.floor(def:getH() / 2)
 end
@@ -553,7 +553,7 @@ local function hourNow()
     return math.floor(getGameTime():getWorldAgeHours())
 end
 
--- #401: vanilla's toxicity hurts in the frame it is set. One frame of 42.22 (IngameState.updateInternal):
+-- vanilla's toxicity hurts in the frame it is set. One frame of 42.22 (IngameState.updateInternal):
 --   IsoWorld.update (:1542): IsoCell.ProcessIsoObject (:3514) - IsoGenerator.update sets the building toxic when
 --     (int)worldAgeHours is not its lastHour (:185-187) - then ProcessObjects (:3524): each local player's
 --     OnPlayerUpdate (IsoPlayer.java:2206), then IsoGameCharacter.update (:8344-8354) takes 0.1 x the thirty-FPS
@@ -561,8 +561,8 @@ end
 --   UpdateStuff (:1573): GameTime.update (:561) - the time moves on here, EveryOneMinute fires here (:571-574);
 --   OnTick (:1582): detox.
 -- So the hour turns at the end of one frame and the generator sets the toxicity in the next one. Awake that frame
--- takes about 0.06, asleep in single player 6.25 ("a little block, back at once", the player's report); on a server
--- whose players all sleep 0.1 x 358 (L3 11-16). Two parts (v2l-design 3.3.1):
+-- takes about 0.06, asleep in single player 6.25; on a server
+-- whose players all sleep 0.1 x 358. Two parts:
 --   local players (single player, a multiplayer client's own copy): cleared from OnPlayerUpdate before the damage,
 --     hooked only while that can matter (V2L.lookIndoors);
 --   the server's players: no Lua event between the two (remote players return before OnPlayerUpdate, :2165), so
@@ -573,11 +573,11 @@ V2L.TOXIC_HEAD_FATIGUE = 0.8     -- :8350
 
 -- building -> the hour its last look found a vanilla generator running there: a building toxic for vanilla's sake is
 -- looked at once an hour, not every frame. "Clear" is never kept: the next time it is toxic (the next hour, a vanilla
--- generator switched on) it is looked at again. Weak keys: an unloaded building is not kept alive (review 147).
+-- generator switched on) it is looked at again. Weak keys: an unloaded building is not kept alive.
 local keepMemo = setmetatable({}, { __mode = "k" })
 V2L.keepMemo = keepMemo
 -- building -> {hour, gap, due} when the last look found no running generator at all. On a multiplayer client ours
--- may not have arrived yet (review 11-16 sec. 129 note 4), so not kept for the hour; but a vanilla one on a chunk this
+-- may not have arrived yet, so not kept for the hour; but a vanilla one on a chunk this
 -- side has not loaded is never found either, in a mall the scan costs tens of ms (sec. 131): looked again after
 -- LOOK_MS, then each time twice as long, until it is cleared or the hour turns (then from LOOK_MS again).
 local waitMemo = setmetatable({}, { __mode = "k" })
@@ -585,23 +585,23 @@ V2L.waitMemo = waitMemo
 -- building -> the hour a scan found a running generator of ours in it (and none of vanilla's). The client's fallback
 -- for a car Nearby does not list (farther than its RADIUS in a big building); counts for that hour only. The hour, not
 -- a table emptied when it turns: the hour's frame notes it with the new hour, which a swap in the look after it would
--- drop (review 148 note 1). Kept no longer than the buildings a player went into.
+-- drop. Kept no longer than the buildings a player went into.
 local oursMemo = setmetatable({}, { __mode = "k" })
 V2L.oursMemo = oursMemo
--- #401 r2 (3.3.3, X18T): building -> {hour, gap, due} after a multiplayer client cleared its own copy with ours alone
+-- building -> {hour, gap, due} after a multiplayer client cleared its own copy with ours alone
 -- seen. A vanilla generator the server switched on (ISActivateGenerator) sets the building toxic there and then; its
 -- "toxic" may reach this client before the generator's state does, so the clear was early. The look puts it back when
 -- it then sees a vanilla one running: once, in this hour, backed off from LOOK_MS like waitMemo.
 local restoreMemo = setmetatable({}, { __mode = "k" })
 V2L.restoreMemo = restoreMemo
 
--- #401 r2 (3.3.4, X401N2 W0h1): on the hour vanilla's generator update sends "toxic" for a building of ours and
+-- On the hour vanilla's generator update sends "toxic" for a building of ours and
 -- detox's clear sends "clear" in the same server tick; both packets are reliable, unordered (PacketTypes:491, :512),
--- so a client may see the building toxic for a few frames between them. Where 3.3.2 leaves the building to the server
--- (a multiplayer client, not loaded in full, centre reached) the client clears its own copy at once and waits CONFIRM_MS
--- for the server's word "v2lClear" (sent by clearOurs, only when it has just cleared that building); none: the copy is
--- set toxic again (the server's is toxic: a vanilla generator on a chunk not loaded here) and kept so (heldMemo).
-V2L.CONFIRM_MS = 250   -- 229 pairs of one tick measured 0..102 ms apart (11-04..11-18, 15 runs)
+-- so a client may see the building toxic for a few frames between them. Where the building is left to the server (a
+-- multiplayer client, not loaded in full, centre reached) the client clears its own copy at once and waits CONFIRM_MS
+-- for the server's word "v2lClear" (sent by clearOurs, only when it has just cleared that building); none: the copy
+-- is set toxic again (the server's is toxic: a vanilla generator on a chunk not loaded here) and kept so (heldMemo).
+V2L.CONFIRM_MS = 250   -- the two packets of one tick arrive 0..102 ms apart
 V2L.EARLY_MAX = 32     -- early confirmations kept at most (each lives CONFIRM_MS)
 -- building -> {seen, due}: cleared here, waiting for the server's word (one per local player's building; weak keys)
 local pendMemo = setmetatable({}, { __mode = "k" })
@@ -636,7 +636,7 @@ function V2L.onServerClear(x, y)
         pendN = pendN - 1
         Util.log("V2L", { event = "v2lConfirmed", ms = now - p.seen, x = x, y = y })
     elseif b and heldMemo[b] then
-        -- set toxic again before the word came (later than CONFIRM_MS): the server's copy is clear now (review 223.1)
+        -- set toxic again before the word came (later than CONFIRM_MS): the server's copy is clear now
         b:setToxic(false)
         heldMemo[b] = nil
         Util.log("V2L", { event = "v2lUnheld", x = x, y = y })
@@ -682,7 +682,7 @@ function V2L.resetConfirm()   -- tests
 end
 function V2L.confirmCounts() return pendN, earlyN end   -- tests
 
--- 3.3.4 in 3.3.2's place: followed (held) - left to the server as r32; a word that came first within CONFIRM_MS -
+-- A building left to the server. Followed (held): nothing to do; a word that came first within CONFIRM_MS -
 -- cleared, nothing to wait for; else cleared and waited for (due not moved by toxics again).
 local function clearAndWait(b, h, gap)
     if heldMemo[b] then
@@ -708,10 +708,10 @@ end
 
 -- A toxic building cleared when only ours runs in it (on a multiplayer client only its own copy). From the per-frame
 -- callback and from the look every LOOK_MS; the scan as rarely as the memos above allow.
--- #401 r2 (3.3.2): a multiplayer client does not clear a building it has not loaded in full when the server's word
+-- A multiplayer client does not clear a building it has not loaded in full when the server's word
 -- reaches it (reachable): a vanilla generator on a chunk not loaded here may run there - the server clears it if not
 -- (and the clear comes here), keeps it toxic if so (with the moodle, as in vanilla). Backed off like "none seen", not
--- kept for the hour: once loaded in full it is judged again. Not reachable (suspect B): cleared here as before.
+-- kept for the hour: once loaded in full it is judged again. Not reachable: cleared here.
 function V2L.clearIfOurs(b)
     local h = hourNow()
     if keepMemo[b] == h then return end
@@ -723,7 +723,7 @@ function V2L.clearIfOurs(b)
         keepMemo[b] = h
     elseif ours and partial and isClient() and reachable(b) then
         oursMemo[b] = h     -- still a building of ours (the cheap per-frame look stays)
-        clearAndWait(b, h, gap)   -- 3.3.4 (r32 left it to the server)
+        clearAndWait(b, h, gap)   -- cleared at once, the server's word awaited
     elseif ours then
         b:setToxic(false)   -- on a multiplayer client only its own copy (IsoBuilding.setToxic sends only on the server)
         waitMemo[b] = nil
@@ -735,7 +735,7 @@ function V2L.clearIfOurs(b)
     end
 end
 
--- #401 r2 (3.3.3): a building this client cleared, not toxic now: put back when a vanilla generator is seen running
+-- A building this client cleared, not toxic now: put back when a vanilla generator is seen running
 -- in it (only this client's copy; the server's has been toxic all along and sends nothing more). Not seen: looked
 -- again after gap, the gap doubled; the hour turned: dropped (the server sets the new hour).
 function V2L.restoreIfVanilla(b)
@@ -762,11 +762,10 @@ function V2L.onPlayerUpdate(player)
     return V2L.clearIfOurs(b)
 end
 
--- When the callback is hooked (#327 2b, coordinator 10-23: OnPlayerUpdate fires for every local player every frame,
--- ~246 a second; T1: at most 712 us/s). Only for a local player indoors, and then:
---   in a building of ours (a powering car's generator stands in it): every frame, the cheapest look - the cached
---     building's isToxic, nothing else (a region rebuild may make it toxic at any time, and on a building whose centre
---     square is outside it the server's clear never reaches a client - suspect B);
+-- When the callback is hooked (OnPlayerUpdate fires for every local player every frame). Only for a local player
+--   indoors, and then: in a building of ours (a powering car's generator stands in it): every frame, the cheapest
+--     look - the cached building's isToxic, nothing else (a region rebuild may make it toxic at any time, and on a
+--     building whose centre square is outside it the server's clear never reaches a client);
 --   in the hour's window (V2L.arm, worldAgeHours' fraction from EARLY to LATE) and asleep: in full, any building.
 -- Looked at every LOOK_MS from the client's schedule (client/NEVLib/Events.lua), armed from the client's
 -- EveryOneMinute (V2L.everyMinute), our switch-on (activate) and the generator's load callback.
@@ -785,7 +784,7 @@ local armedAt = nil    -- getTimestampMs() of the last arm
 local minuteHour = nil -- floor(worldAgeHours) at the last EveryOneMinute
 
 local function onUpdate(player)
-    if pendN > 0 then V2L.settle(getTimestampMs()) end   -- 3.3.4
+    if pendN > 0 then V2L.settle(getTimestampMs()) end   -- own clears whose server word did not come
     if full then return V2L.onPlayerUpdate(player) end
     local b = cachedB
     if b ~= nil and b:isToxic() then return V2L.clearIfOurs(b) end
@@ -846,8 +845,8 @@ end
 
 function V2L.lookIndoors()
     local h = hourNow()
-    local near, nearRead = nil, false   -- oursNear() only when a player is indoors: it reads the modData of every Nearby car (F11 11-20: ~30 us a look, 2 a second, for nothing on foot outdoors)
-    V2L.settle(getTimestampMs())   -- 3.3.4: also when the callback is unhooked (the player left)
+    local near, nearRead = nil, false   -- oursNear() only when a player is indoors: it reads the modData of every Nearby car (~30 us a look, 2 a second, for nothing on foot outdoors)
+    V2L.settle(getTimestampMs())   -- also when the callback is unhooked (the player left)
     for b in pairs(heldMemo) do
         if not b:isToxic() then heldMemo[b] = nil end   -- the server's clear came: judged afresh next time
     end
@@ -858,8 +857,8 @@ function V2L.lookIndoors()
         local b = p:getBuilding()
         if not b then return end
         indoors = true
-        if not nearRead then near, nearRead = oursNear(), true end   -- before the 3.3.3 / clear below, as it was read before them
-        if restoreMemo[b] and not b:isToxic() then V2L.restoreIfVanilla(b) end   -- 3.3.3
+        if not nearRead then near, nearRead = oursNear(), true end   -- read before the put-back and the clear below change it
+        if restoreMemo[b] and not b:isToxic() then V2L.restoreIfVanilla(b) end   -- cleared too early
         if b:isToxic() then V2L.clearIfOurs(b) end
         if (near and near[b]) or oursMemo[b] == h then
             if b ~= ourB then ourB, ourSeen = b, ourSeen + 1 end
@@ -921,11 +920,10 @@ end
 -- building -> the hour detox last gave back in it (weak keys). The first clear of a building in an hour is the frame
 -- vanilla set it in: the generator sets it in the world update of the frame after the hour turned, before the
 -- characters' update, and that frame's OnTick clears it. (The frame the hour turns in is no such frame: GameTime.update
--- runs between the world and OnTick, the building is not toxic yet - the condition "the hour changed this tick" never
--- met a toxic building, L3 11-16: given back 0 times, 24.3 lost asleep every hour.) Given back more than was taken,
--- at most 0.1 x the thirty-FPS multiplier and capped at 100 by AddHealth (accepted, v2l-design 3.3.1): a region
--- rebuild making it toxic within the hour, the first time in that hour; our own switch-on (activate) landing after
--- the characters' update of its frame.
+-- runs between the world and OnTick, the building is not toxic yet - the condition "the hour changed this tick" would
+-- never meet a toxic building.) Given back more than was taken, at most 0.1 x the thirty-FPS multiplier and capped at
+-- 100 by AddHealth, in two harmless cases: a region rebuild making it toxic within the hour, the first time in that
+-- hour; our own switch-on (activate) landing after the characters' update of its frame.
 local givenHour = setmetatable({}, { __mode = "k" })
 -- The hour of the first detox after a load, taken as given in every building: that frame was no hour's frame.
 local loadHour = nil
@@ -947,31 +945,31 @@ local function clearOurs(b, loadGiven)
     end
     if m.found then return end
     b:setToxic(false)
-    -- 3.3.4: the word for a client clearing its own copy at once; sent only here, where the server has just cleared
+    -- The word for a client clearing its own copy at once; sent only here, where the server has just cleared
     if isServer() and sendServerCommand then
         local x, y = centre(b:getDef())
         sendServerCommand("NEVLib", "v2lClear", { x = x, y = y })
     end
-    -- #401: the first clear in this hour = the frame vanilla set it, whose characters' update took its share
+    -- The first clear in this hour = the frame vanilla set it, whose characters' update took its share
     if (givenHour[b] or (loadGiven and loadHour)) ~= h then
         givenHour[b] = h
         for _, p in ipairs(playersIn(b)) do V2L.giveBack(p) end
     end
 end
 
--- Generator squares loaded, their car not looked for yet (3.10: RECHECK_TICKS later); filled by onLoadGenerator.
+-- Generator squares loaded, their car not looked for yet (RECHECK_TICKS later); filled by onLoadGenerator.
 local pending = {}
 V2L.pending = pending   -- tests
 
 function V2L.detox()
     if loadHour == nil then loadHour = hourNow() end
-    -- #401 (H6-MP, review 156): a generator of ours loaded after an hour turned while it was away sets the building
+    -- A generator of ours loaded after an hour turned while it was away sets the building
     -- toxic in its first update (IsoGenerator.update:185-187), the frame after onLoadGenerator; its car is back in
     -- `active` only at its first vehicle update (beforeUpdate) or the recheck, up to RECHECK_TICKS later - meanwhile
-    -- vanilla took 0.1 x the thirty-FPS multiplier a frame from the server's players in there (L3 r28: 5 frames, 1.46).
-    -- So the loaded squares are looked at from that first frame on. Always that frame's own toxicity: given back by
-    -- givenHour alone (the load's hour is no excuse here - a building first loaded in the server's first hour).
-    -- Before the active cars: they would take the load's hour as given.
+    -- vanilla takes 0.1 x the thirty-FPS multiplier a frame from the server's players in there. So the loaded squares
+    -- are looked at from that first frame on. Always that frame's own toxicity: given back by givenHour alone (the
+    -- load's hour is no excuse here - a building first loaded in the server's first hour). Before the active cars:
+    -- they would take the load's hour as given.
     for _, e in ipairs(pending) do
         local sq = squareAt(e.x, e.y, e.z)
         local gen = sq and sq:getGenerator()
@@ -992,15 +990,15 @@ function V2L.detox()
 end
 
 ---------------------------------------------------------------------------
--- Left-overs (3.10): a generator tile loaded without its car (the car was deleted / towed while unloaded, a crash).
+-- Left-overs: a generator tile loaded without its car (the car was deleted / towed while unloaded, a crash).
 -- MapObjects.OnLoadWithSprite (server/NEVLib/Server.lua) notes the square; RECHECK_TICKS later the car must stand
--- around it (+-2 squares: P3, the car is on its squares at that moment, not yet in the cell's vehicle list) powering
+-- around it (+-2 squares: the car is on its squares at that moment, not yet in the cell's vehicle list) powering
 -- with this square, else the generator goes.
 ---------------------------------------------------------------------------
 
 local tick = 0
 
--- Load-time top-up (3.10.1): vanilla is about to catch up the whole hours the chunk was away at the saved load
+-- Load-time top-up: vanilla is about to catch up the whole hours the chunk was away at the saved load
 -- (IsoGenerator.update:186-203); the small tank would run dry. Filled to the ceiling plus those hours, at most what
 -- the battery could pay (nevCap, the car did not run while away); the litres put in are noted (nevAdd) and charged
 -- at the next settlement. An orphan's extra fuel goes with it RECHECK_TICKS later.
@@ -1008,7 +1006,7 @@ function V2L.topUp(gen)
     if not V2L.isOurs(gen) or not gen:isActivated() then return end
     local md = gen:getModData()
     local load, payable = tonumber(md.nevLoad), tonumber(md.nevCap)
-    if not md.nevT or not load or not payable then return end   -- started before 3.10.1: as before
+    if not md.nevT or not load or not payable then return end   -- started by a version without the note: nothing to top up
     local hours = V2L.wholeHours(md.nevT, worldHours())
     local want = math.min(payable, V2L.fuelCap(load) + hours * load, V2L.MAX_FUEL)
     local before = gen:getFuel()
@@ -1019,7 +1017,7 @@ function V2L.topUp(gen)
 end
 
 function V2L.onLoadGenerator(obj)
-    -- #401 (review 146.2): its lastHour is the saved one - an hour turned while it was away makes its first update
+    -- its lastHour is the saved one - an hour turned while it was away makes its first update
     -- set the building toxic; single player arms the local players' callback before that (a server: no-op)
     V2L.arm()
     local sq = obj and obj:getSquare()
@@ -1071,21 +1069,21 @@ function V2L.onTick()
 end
 
 ---------------------------------------------------------------------------
--- Vanilla actions on our generator (3.9): the server runs only complete() (42.21: NetTimedAction / ActionManager
+-- Vanilla actions on our generator: the server runs only complete() (42.21: NetTimedAction / ActionManager
 -- never call isValid there), so complete() is where they are refused - nothing changes, no item is made. isValid
 -- is wrapped as well, only so the bar stops at once on the client. A check that throws refuses (refusingOnError).
--- Also: a vanilla generator switched on clears the "other generator" memo (3.3), and the traction battery of a
--- powering car is not uninstalled (3.1; Parts.batteryUninstallTest greys the menu, this is the server side).
+-- Also: a vanilla generator switched on clears the "other generator" memo, and the traction battery of a
+-- powering car is not uninstalled (Parts.batteryUninstallTest greys the menu, this is the server side).
 ---------------------------------------------------------------------------
 
 V2L.GENERATOR_ACTIONS = { "ISActivateGenerator", "ISPlugGenerator", "ISTakeGenerator", "ISAddFuel", "ISFixGenerator",
                           "ISDestroyStuffAction" }
 -- The field holding the world object an action works on; "generator" unless listed. The sledgehammer's target is
--- self.item (review 18, note 1: it would smash the hidden generator and drop its fuel).
+-- self.item (note 1: it would smash the hidden generator and drop its fuel).
 V2L.ACTION_TARGET = { ISDestroyStuffAction = "item" }
 V2L.REFUSE_LOG_MS = 60000   -- a failing refusal check logs at most once a minute
 
--- A refusal check that fails towards refusing (review 18, must-fix 1). Util.guard would switch it off for good after
+-- A refusal check that fails towards refusing. Util.guard would switch it off for good after
 -- one error and let every action through - the hidden generator taken with its fuel, the battery pulled while
 -- powering. Here each call is its own pcall; an error counts as "refuse" (the action is refused, a vanilla generator's
 -- too, until it stops failing) and is logged as ERROR with a count, at most once per REFUSE_LOG_MS (as guardKeep).

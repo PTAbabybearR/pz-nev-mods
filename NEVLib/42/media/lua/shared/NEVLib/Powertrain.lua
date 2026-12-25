@@ -3,7 +3,7 @@
 -- License, v. 2.0. If a copy of the MPL was not distributed with this
 -- file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
--- NEV Lib: powertrain logic without game objects (DESIGN 3.2, 3.4-3.6).
+-- NEV Lib: powertrain logic without game objects.
 -- Units: SOC is a 0..1 fraction, power in kW, energy in kWh, time in game
 -- minutes, speed in km/h (the value the game reports).
 require "NEVLib/Util"
@@ -13,30 +13,27 @@ local Util, Config = NEVLib.Util, NEVLib.Config
 local Powertrain = {}
 NEVLib.Powertrain = Powertrain
 
-Powertrain.REX_BASE_RADIUS = 60    -- "vanilla engine = 100 %" in tiles (DESIGN 3.6, M0 V5)
-Powertrain.REGEN_GAME_FACTOR = 1   -- was 5 (show regen on the gauge); 1 since the energy
-                                   -- balance (2026-10-08): with acceleration paid for, any
+Powertrain.REX_BASE_RADIUS = 60    -- "vanilla engine = 100 %" in tiles
+Powertrain.REGEN_GAME_FACTOR = 1   -- any higher breaks the energy
+                                   -- balance: with acceleration paid for, any
                                    -- factor above 1 / (0.6 * 0.9) would make braking a profit
-Powertrain.HYBRID_MIN_SPEED = 40   -- km/h, DESIGN 3.5 / 20
+Powertrain.HYBRID_MIN_SPEED = 40   -- km/h
 Powertrain.HYSTERESIS = 0.02       -- SOC band that stops on/off flapping at a threshold
 Powertrain.HOLD_BAND = 0.08        -- hold points (hybrid 20 % floor, fuel-priority hold, EV 3 %): the
                                    -- range extender stops this much above where it starts. With 2 % a parked
-                                   -- car started it every ~5 real minutes for ~1 minute (I-051 -> 5 %);
-                                   -- DESIGN revision 14 scaled the loads and the extender x 1.69 (#158), so
-                                   -- 8 % keeps the I-051 rhythm (5 % would start 7 times a parked day)
-Powertrain.CAMPING_EXIT_SOC = 0.15 -- DESIGN 7.2 / 20
-Powertrain.EV_REX_SOC = 0.03       -- EV mode: range extender only below this (UI-DESIGN 18 W4)
+                                   -- car started it every ~5 real minutes for ~1 minute, with 5 % 7 times a parked day
+Powertrain.CAMPING_EXIT_SOC = 0.15 -- battery share
+Powertrain.EV_REX_SOC = 0.03       -- EV mode: range extender only below this
 Powertrain.MODE_EV_MIN_SOC = 0.20  -- EV mode may be picked at or above this
 Powertrain.MODE_HYBRID_MIN_SOC = 0.03 -- below this only fuel priority
 Powertrain.MAX_STEPS = 2000        -- cap on integration steps for long catch-ups
-Powertrain.LIMP_RELEASE_SOC = 0.01 -- empty-battery speed limit ends at this charge (DESIGN 5.3 U2)
+Powertrain.LIMP_RELEASE_SOC = 0.01 -- empty-battery speed limit ends at this charge
 Powertrain.LIMP_MIN_SPEED = 5      -- km/h: the limit never goes below this
 
 -- Vanilla only cuts the engine force above the vehicle's top speed and reaches
 -- zero 20 km/h above it (CarController.java:603-609); Speed Demon cuts above
--- 1.15 x, Sunday Driver above 0.75 x (+ 20 each). So a limit of 81 set as the
--- top speed held the car at about 101 (M3-3 N-5, 2026-10-11). This returns the
--- top speed that makes vanilla's force reach zero at `capKmh`.
+-- 1.15 x, Sunday Driver above 0.75 x (+ 20 each). So a limit of 81 set as the top speed would hold the car at about
+-- 101. This returns the top speed that makes vanilla's force reach zero at `capKmh`.
 Powertrain.VANILLA_OVERSPEED_BAND = 20
 function Powertrain.maxSpeedForCap(capKmh, speedDemon, sundayDriver)
     local m = capKmh - Powertrain.VANILLA_OVERSPEED_BAND
@@ -48,17 +45,15 @@ function Powertrain.maxSpeedForCap(capKmh, speedDemon, sundayDriver)
     return math.max(1, m)
 end
 
--- Load speed limit (DESIGN 5.4, user 2026-10-19): the heavy P6 roll tiers make a loaded car spin when braking
+-- Load speed limit: the heavy roll tiers make a loaded car spin when braking
 -- and steering hard at speed, so the running mass (BaseVehicle.getMass: script + fitted part items + container
 -- contents, people not counted) rounded up to the next 100 picks a top speed. getMass is the mass the physics
 -- uses: vanilla refreshes it (updateTotalMass) when the car enters the world, a part item is fitted / removed or
 -- a fluid amount changes, not when items go into a container - the limit follows the physics mass, which is what
 -- the spin depends on (projectzomboid.jar: only BaseVehicle / VehiclePart call it). One table for every car; tiers
--- not listed (1600 and below) are not limited, above the last one the last one applies (full load cap 1900, P6).
--- Values from the live brake-and-steer runs 10-19 at each tier's top mass and roll (#226 roll-ruler-design 3.4):
--- at the cap, braking while steering 25 % yaws no more than vanilla's SUV at 90 km/h (60.7 deg); 1700 at 85 did not
--- (84-93 deg, one spin in 10), at 80 it did, with no margin (61.2 deg over 6 valid runs).
--- #368 C4 (user 2026-10-28 "both agreed", P8): the table is empty - a loaded car reaches the same top speed as an
+-- not listed (1600 and below) are not limited, above the last one the last one applies (full load cap 1900).
+-- How to choose a cap: at it, braking while steering 25 % must yaw no more than vanilla's SUV at 90 km/h (60.7 deg).
+-- The table is empty - a loaded car reaches the same top speed as an
 -- empty one, like the vanilla / workshop cars. The mechanism stays as the fallback: tiers put back here apply again.
 Powertrain.LOAD_CAP_STEP = 100
 Powertrain.LOAD_CAPS = {}
@@ -80,7 +75,7 @@ function Powertrain.driveKW(cfg, speed)
     return kw * Config.get("EnergyUse")
 end
 
--- Empty battery, range extender running (DESIGN 5.3 U2, REVIEW 3.2-8): the
+-- Empty battery, range extender running: the
 -- loads are capped at what it generates, like a real EREV's limp mode. The
 -- speed at which driving draws `availKW` (generation minus the other loads):
 -- solves idle + a v + b v^2 = availKW / EnergyUse.
@@ -105,9 +100,8 @@ local function kineticKWh(massKg, v1, v2)
     return 0.5 * massKg * math.abs(a * a - b * b) / 3600000
 end
 
--- Energy to speed up from v1 to v2 (BALANCE-DESIGN 2-3: speed-only power
--- made acceleration free, so braking regen was pure profit). Paid at the
--- same energy scale as driving, through a drivetrain efficiency.
+-- Energy to speed up from v1 to v2 (with speed-only power acceleration would be free and braking regen pure profit).
+-- Paid at the same energy scale as driving, through a drivetrain efficiency.
 Powertrain.DRIVE_EFFICIENCY = 0.9
 function Powertrain.accelKWh(cfg, v1, v2)
     v1, v2 = math.abs(v1 or 0), math.abs(v2 or 0)
@@ -126,23 +120,22 @@ function Powertrain.regenKWh(cfg, v1, v2)
         * Powertrain.REGEN_GAME_FACTOR * Config.get("Regen")
 end
 
--- Usable capacity: a worn battery holds less (M1-PLAN 2.2, placeholder curve). `kwh`: the nominal capacity of the
--- battery fitted (DESIGN 5.1 revision 17); default the car's reference (its powertrain's middle battery).
+-- Usable capacity: a worn battery holds less (placeholder curve). `kwh`: the nominal capacity of the
+-- battery fitted; default the car's reference (its powertrain's middle battery).
 function Powertrain.capacityKWh(cfg, condition, kwh)
     local c = Util.clamp((condition or 100) / 100, 0, 1)
     return (kwh or cfg.batteryKWh) * (0.5 + 0.5 * c)
 end
 
 ---------------------------------------------------------------------------
--- Range extender (DESIGN 3.5)
+-- Range extender
 ---------------------------------------------------------------------------
 
 -- Should the range extender run? `wasOn` gives hysteresis.
---   mode: "ev" | "hybrid" | "fuel". "ev" is the former force-EV mode: the
---   range extender starts only below 3 % (UI-DESIGN 18 W4, user 2026-10-07;
---   which modes may be picked at which charge: NEVLib/EnergyMode).
+--   mode: "ev" | "hybrid" | "fuel". "ev": the
+--   range extender starts only below 3 % (which modes may be picked at which charge: NEVLib/EnergyMode).
 --   holdSoc: fuel priority target captured when the mode was selected
---   floor: optional, while the car powers its area (V2L, v2l-design 3.1): outside "ev" the charge thresholds below
+--   floor: optional, while the car powers its area (V2L): outside "ev" the charge thresholds below
 --     it are raised to it (hybrid's 20 % hold, the fuel priority target), the band kept; hybrid's 80 % speed rule
 --     stays as it is
 function Powertrain.rexDecide(mode, soc, speed, wasOn, holdSoc, floor)
@@ -166,16 +159,16 @@ function Powertrain.rexDecide(mode, soc, speed, wasOn, holdSoc, floor)
     return below(Powertrain.EV_REX_SOC, hold)
 end
 
--- Range extender noise in percent of the vanilla engine (DESIGN 3.6 / 20).
+-- Range extender noise in percent of the vanilla engine.
 function Powertrain.rexNoisePercent(mode)
     if mode == "fuel" then return Config.get("RexNoiseFuel") end
     return Config.get("RexNoiseHybrid")
 end
 
--- #467: the vanilla "engine loudness to zombies" sandbox multiplier (SandboxVars.ZombieAttractionMultiplier, 0-100,
--- default 1; vanilla multiplies the engine's loudness by it) scales the range extender's noise too (core charter 4.4).
--- 0 = silent, like the vanilla engine. Capped at REX_MAX_RADIUS: at the multiplier's top (100) the radius would be
--- 6000 tiles and addSound would sweep every loaded zombie each update; 300 is already past the loaded area.
+-- The vanilla "engine loudness to zombies" sandbox multiplier (SandboxVars.ZombieAttractionMultiplier, 0-100,
+-- default 1; vanilla multiplies the engine's loudness by it) scales the range extender's noise too. 0 = silent, like
+-- the vanilla engine. Capped at REX_MAX_RADIUS: at the multiplier's top (100) the radius would be 6000 tiles and
+-- addSound would sweep every loaded zombie each update; 300 is already past the loaded area.
 Powertrain.REX_MAX_RADIUS = 300
 function Powertrain.rexNoiseRadius(mode)
     local pct = Powertrain.rexNoisePercent(mode) or 0
@@ -185,9 +178,9 @@ function Powertrain.rexNoiseRadius(mode)
     return math.min(Powertrain.REX_MAX_RADIUS, math.floor(Powertrain.REX_BASE_RADIUS * pct / 100 * mult + 0.5))
 end
 
--- #467: electricity per litre the range extender gets out of the tank: the library's one price E (cfg.rexFuelKWhPerL)
+-- electricity per litre the range extender gets out of the tank: the library's one price E (cfg.rexFuelKWhPerL)
 -- divided by the vanilla "gas consumption" sandbox multiplier (SandboxVars.CarGasConsumption, 0-100, default 1), so
--- the range extender burns fuel like a vanilla engine on that server (core charter 4.4; electricity itself follows our
+-- the range extender burns fuel like a vanilla engine on that server (electricity itself follows our
 -- own consumption option, not this one). nil = fuel is free (multiplier 0, vanilla allows it): nothing is burnt.
 -- Used by every path that burns the car's tank for electricity: driving / parked top-up (Parts), the range estimate
 -- (rangeKm) and vehicle-to-load (V2L.payBack).
@@ -215,18 +208,18 @@ end
 --   driveKW,        -- while powered on (0 when off)
 --   heaterKW,       -- heater/AC while powered
 --   campingKW,      -- camping mode extra load (0 when not camping)
---   accessoryKW,    -- the screen while on, the pedestrian monitor while powered (DESIGN 5.3, #464)
+--   accessoryKW,    -- the screen while on, the pedestrian monitor while powered
 --   chargeKW,       -- from a charger (0 when not charging)
 --   chargeKWhMax,   -- nil = unlimited; else the most the charger can deliver
---                   -- (a generator's fuel left, DESIGN 6.3)
+--                   -- (a generator's fuel left)
 --   rex = nil | { mode, holdSoc, speed, wasOn, fuelL, kw, fuelKWhPerL, healthy, allowed, floor }
 --                 (fuelKWhPerL: Powertrain.fuelKWhPerL, nil = free fuel)
 --                 (floor: Powertrain.rexDecide, while powering the area)
 -- }
 -- returns { soc, rexOn, fuelUsedL, rexMinutes, campingExit, depleted, full,
 --           chargedKWh,   -- what the charger put in (nothing past full)
---           limited, genKW } -- empty battery and the loads above generation
---                            -- (U2): the caller limits the speed
+--           limited, genKW } -- empty battery and the loads above generation:
+--            -- the caller limits the speed
 ---------------------------------------------------------------------------
 function Powertrain.simulate(p)
     local out = { soc = p.soc, rexOn = p.rex ~= nil and p.rex.wasOn or false, fuelUsedL = 0, rexMinutes = 0,
@@ -251,7 +244,7 @@ function Powertrain.simulate(p)
         end
         if rexOn then
             local kw = rex.kw
-            local need = rex.fuelKWhPerL and kw * dt / 60 / rex.fuelKWhPerL or 0 -- nil: free fuel (#467)
+            local need = rex.fuelKWhPerL and kw * dt / 60 / rex.fuelKWhPerL or 0 -- nil: free fuel
             if need > fuel then
                 kw = kw * fuel / need
                 need = fuel
@@ -308,11 +301,11 @@ function Powertrain.defaultKwhPerKm(cfg)
     return Powertrain.driveKW(cfg, 60) / 60
 end
 
--- "Recent consumption" for the range estimate (dashboard-design 2 ②): kWh per km averaged over about the last
+-- "Recent consumption" for the range estimate: kWh per km averaged over about the last
 -- RANGE_HORIZON_KM driven, weighted by distance (1 - e^(-km / horizon)), so the same drive gives the same reading
--- however often the part update ran (#305: a fixed 10 % per update followed the speed within seconds). With no
--- history yet it starts from the car's default (`cfg`), not from the first sample (#305: pulling away at walking
--- pace dropped a full car from 2072 to 1609 km).
+-- however often the part update ran (a fixed 10 % per update would follow the speed within seconds). With no
+-- history yet it starts from the car's default (`cfg`), not from the first sample (pulling away at walking pace would
+-- drop a full car's range by a fifth).
 Powertrain.RANGE_HORIZON_KM = 20
 function Powertrain.updateKwhPerKm(prev, kwh, km, cfg)
     if km <= 0.001 then return prev end
@@ -323,7 +316,7 @@ function Powertrain.updateKwhPerKm(prev, kwh, km, cfg)
 end
 
 -- km left on electricity, plus on fuel through the range extender.
--- Returns ev, total, fuelUnlimited. #467: fuel km at the vanilla gas consumption multiplier; at multiplier 0 the
+-- Returns ev, total, fuelUnlimited. fuel km at the vanilla gas consumption multiplier; at multiplier 0 the
 -- range extender burns nothing, so with fuel in the tank the fuel does not limit the range: fuelUnlimited = true and
 -- total = ev (callers show "no limit" instead of a number). An empty tank is battery range only, as always.
 function Powertrain.rangeKm(cfg, soc, capKWh, kwhPerKm, fuelL)

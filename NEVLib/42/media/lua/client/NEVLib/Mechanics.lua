@@ -3,7 +3,7 @@
 -- License, v. 2.0. If a copy of the MPL was not distributed with this
 -- file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
--- NEV Lib: part names in the mechanics window (DESIGN 9). The vanilla
+-- NEV Lib: part names in the mechanics window. The vanilla
 -- "Engine" part is our drive motor and "Battery" is the traction battery.
 -- Their translation keys are shared by every vehicle, so the names are
 -- replaced only for NEVs, after vanilla built the list.
@@ -20,10 +20,10 @@ NEVLib.Mechanics = Mechanics
 Mechanics.RENAME = {
     Engine = "IGUI_NEV_PartMotor",
     Battery = "IGUI_NEV_PartTractionBattery",
-    Radio = "IGUI_NEV_PartScreen", -- infotainment screen (docs/design/cabin/tv-design.md)
+    Radio = "IGUI_NEV_PartScreen", -- infotainment screen
 }
 
--- `vehicle` (optional): its armour declaration's own part names win (Armor.nameKey; the pickup's door plates, #273)
+-- `vehicle` (optional): its armour declaration's own part names win (Armor.nameKey; the pickup's door plates)
 function Mechanics.rename(vehicleParts, vehicle)
     for _, cat in pairs(vehicleParts or {}) do
         for _, entry in ipairs(cat.parts or {}) do
@@ -46,8 +46,8 @@ end
 -- Besides the list (initParts), the vanilla window names a part by getText("IGUI_VehiclePart" .. id) in the part
 -- tooltip of the car overlay (renderCarOverlayTooltip, ISVehicleMechanics.lua:1076) and in the "remove / install /
 -- empty X first" lines of an option's tooltip (doMenuTooltip, :809 / :814 / :821; the Cybertruck's windows require
--- the door plates uninstalled). While those two run for a car whose armour names parts itself (declaration `name`,
--- #273 review R1), that key answers the car's own name; every other key, and every other car, is untouched.
+-- the door plates uninstalled). While those two run for a car whose armour names parts itself (declaration `name`),
+-- that key answers the car's own name; every other key, and every other car, is untouched.
 local PART_KEY = "IGUI_VehiclePart"
 
 function Mechanics.ownNames(vehicle)
@@ -84,8 +84,7 @@ for _, method in ipairs({ "doMenuTooltip", "renderCarOverlayTooltip" }) do
     end
 end
 
--- Range extender repair (LEGACY-ISSUES 2 option A, user 2026-10-08 D2):
--- vanilla only offers "Repair Engine" for the part named "Engine"
+-- Range extender repair: vanilla only offers "Repair Engine" for the part named "Engine"
 -- (ISVehicleMechanics.lua:324-340). The same option, with the same conditions,
 -- is added for our range extender: engine parts, wrench, Mechanics >= the
 -- car's engineRepairLevel, condition < 100. Clicking it does what vanilla's
@@ -152,8 +151,8 @@ local addRexRepair = Util.guard("rexRepairMenu", function(self, part)
     self:doMenuTooltip(part, option, "repairengine")
     if not ok then option.notAvailable = true end
 end)
--- I-251 (DESIGN 6.4 revision 15): "charge from the power station" on the traction battery and the gas tank,
--- where vanilla offers its refuelling (user 10-14: "next to the gas tank")
+-- "Charge from the power station" on the traction battery and the gas tank,
+-- where vanilla offers its refuelling ("next to the gas tank")
 Mechanics.STATION_PARTS = { Battery = true, GasTank = true }
 local addStationGive = Util.guard("stationGiveMenu", function(self, part)
     if not (self.vehicle and Registry.isNEV(self.vehicle) and part and Mechanics.STATION_PARTS[part:getId()]) then return end

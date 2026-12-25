@@ -3,12 +3,12 @@
 -- License, v. 2.0. If a copy of the MPL was not distributed with this
 -- file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
--- Tesla Cybertruck: the centre screen, in the vanilla dashboard's place - docs/design/ui/ct-screen-design.md, #438. Looks
+-- Tesla Cybertruck: the centre screen, in the vanilla dashboard's place. Looks
 -- only: what is shown and what a click does come from NEVLib/Cockpit and NEVLib/DashInfo. No head-up display (the
 -- real car has none). Narrower at the top; beside its slanted edges the mouse is the game's (Screen.contains).
 -- Two sizes (sandbox option DashSize): Screen, and Screen.small as large as the vanilla dashboard. One set of functions
 -- draws both; what differs is in the table of each (g below, the panel's nevSkin): sizes are pixels, times L.s; pictures
--- and what goes with them are drawn K times their size. Art: ScreenArt.lua (art/ui/ct_screen/build.py).
+-- and what goes with them are drawn K times their size. Art: ScreenArt.lua.
 require "NEVLib/Util"
 require "NEVLib/DashInfo"
 require "NEVLib/Dashboard"

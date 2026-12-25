@@ -3,8 +3,8 @@
 -- License, v. 2.0. If a copy of the MPL was not distributed with this
 -- file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
--- NEV Lib: a car shows one of several models on a part, picked once when the car is spawned (GitHub #452, L6 design
--- 3.5 / L6-Y1; design docs/design/parts/model-variants-design.md). A model pack declares in Register.lua
+-- NEV Lib: a car shows one of several models on a part, picked once when the car is spawned. A model pack declares in
+--     Register.lua
 --     modelVariants = { { name = "cabin", parts = { "GloveBox" }, models = { White = 1, Brown = 1 }, legacy = "White" } }
 -- `parts` share one pick (the four tires of an optional wheel); `models` are model ids of those parts with their
 -- weights; `legacy` is what a car read from a save made before the declaration shows. The part scripts set
@@ -78,10 +78,9 @@ function ModelVariants.validate(decl, cfg)
                     if type(id) ~= "string" or id == "" then
                         problems[#problems + 1] = at .. ": models: a model id (string)"
                     end
-                    -- NaN (w ~= w) said on its own, not as `not (w > 0)`: under the tests' LuaJIT 2.1 that form,
-                    -- after the NaN counter-example, now and then (about 1 run in 70, by the per-process string
-                    -- hash order of pairs) compiled into a trace that refused every later weight, 1 included
-                    -- (#452 rework, issue/452-variants-flaky). The game runs Kahlua (no JIT): same meaning there.
+                    -- NaN (w ~= w) said on its own, not as `not (w > 0)`: LuaJIT 2.1, which runs the unit tests, now
+                    -- and then compiles that form into a trace that, after one NaN, refuses every later weight, 1
+                    -- included. The game runs Kahlua (no JIT): same meaning there.
                     if type(w) ~= "number" or w ~= w or w <= 0 then
                         problems[#problems + 1] = at .. ": models." .. tostring(id) .. " weight " .. tostring(w) .. " (> 0)"
                     end
@@ -251,8 +250,8 @@ end
 local sawStart = setmetatable({}, { __mode = "k" })
 ModelVariants.sawStart = sawStart   -- tests
 
--- OnSpawnVehicleStart: the car's `created` is still false for a new car and true for one read from a save (#392,
--- NEVLib/Armor); createPhysics sets it right after. Pick here, before the parts' init.
+-- OnSpawnVehicleStart: the car's `created` is still false for a new car and true for one read from a save
+-- (NEVLib/Armor); createPhysics sets it right after. Pick here, before the parts' init.
 function ModelVariants.onSpawnStart(vehicle)
     if not vehicle then return end
     sawStart[vehicle] = true

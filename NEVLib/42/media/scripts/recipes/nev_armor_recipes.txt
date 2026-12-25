@@ -9,22 +9,22 @@ module NEVLib
         Base
     }
 
-    /* Craft menu tabs by brand series plus a general tab (#388 round 2, user 2026-11-18, replacing 11-15 "A" one
-       category for the whole mod): a player finds a recipe by the tab name without knowing the car's body class.
-       Class armour sits in the tab of the series its class belongs to - SUV (Li Auto L6) in NEV_LiAutoL, Pickup
-       (Tesla Cybertruck) in NEV_TeslaCT; recipes for any car (the repair, the home charger) in NEV_General.
-       Naming (user 11-18): a series with two or more cars gets one series tab, a series with one car the car's
-       name, all-car recipes the general tab ("Li Auto L Series" kept although L6 is its only car, user 11-18).
+    /* Craft menu tabs by brand series plus a general tab: a player finds a recipe by the tab name without knowing the
+       car's body class. Class armour sits in the tab of the series its class belongs to - SUV (Li Auto L6) in
+       NEV_LiAutoL, Pickup (Tesla Cybertruck) in NEV_TeslaCT; recipes for any car (the repair, the home charger) in
+       NEV_General.
+       Naming: a series with two or more cars gets one series tab, a series with one car the car's
+       name, all-car recipes the general tab ("Li Auto L Series" kept although L6 is its only car).
        The menu lists the categories of the recipes it has (BaseCraftingLogic.getCategoryList) and names one by
        IGUI_CraftingCategories_<key> (ISWidgetRecipeCategories); a learnt recipe is kept by name, so a category
-       change keeps it known. The class -> tab table is CRAFT_CLASS_CATEGORY in tools/check_static.py. */
+       change keeps it known. */
 
-    /* Armour add-ons by vehicle class (DESIGN 9.1 revision 17, #215): one recipe per class item, named
+    /* Armour add-ons by vehicle class: one recipe per class item, named
        NEVMake<Class><Piece>[Fine], taught by the class manual (NEVLib.Manual_<Class>, NeedToBeLearn); the
        metalworking level stays a gate too. The Fine grade = the normal recipe with its first (main) input x 1.5
-       rounded up (tools/check_static.py armor-classes). Welding with vanilla materials only (user 2026-10-12 /
-       2026-10-15). Blow torch inputs count uses (InputScript: a drainable without mode / ItemCount); the mask is
-       kept. Times sit between vanilla's MakeMetalSheet (250) and the scrap armour (600). */
+       rounded up. Welding with vanilla materials only. Blow torch inputs count uses (InputScript: a drainable without
+       mode / ItemCount); the mask is kept. Times sit between vanilla's MakeMetalSheet (250) and the scrap armour
+       (600). */
     craftRecipe NEVMakeSUVWindowGuard
     {
         timedAction = Welding,
@@ -287,7 +287,7 @@ module NEVLib
         }
     }
 
-    /* SUV tire guard (#286): the pickup tire guard's recipes for the SUV class. */
+    /* SUV tire guard: the pickup tire guard's recipes for the SUV class. */
     craftRecipe NEVMakeSUVTireGuard
     {
         timedAction = Welding,
@@ -334,7 +334,7 @@ module NEVLib
         }
     }
 
-    /* Pickup class (DESIGN 9.1 revision 21, #272; docs/design/parts/pickup-armor-design.md 4.1): the SUV class's
+    /* Pickup class: the SUV class's
        recipes piece for piece (same welding level, materials, time); the door armour plate and the tire guard (new)
        take the window grille's (one sheet-metal piece per position). */
     craftRecipe NEVMakePickupDoorArmor

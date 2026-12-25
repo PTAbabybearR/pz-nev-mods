@@ -3,11 +3,11 @@
 -- License, v. 2.0. If a copy of the MPL was not distributed with this
 -- file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
--- NEV Lib: apply hideWhenOpen (shared/NEVLib/HideWhenOpen.lua, GitHub #238) on the client. The NEVs around the local
--- player that declare it come from the shared scan (NEVLib.Nearby, every 500 ms; #253-7: 1.3.1 scanned on its own
--- every 60 frames). A model is re-applied only when an input of HideWhenOpen.visible changed (#327, as
+-- NEV Lib: apply hideWhenOpen (shared/NEVLib/HideWhenOpen.lua) on the client. The NEVs around the local
+-- player that declare it come from the shared scan (NEVLib.Nearby, every 500 ms). A model is re-applied only when an
+-- input of HideWhenOpen.visible changed (as
 -- NEVLib/ArmorModels): every FAST_MS (Schedule) the declared doors' isOpen(), every scan the item objects of the door
--- parts and model parts; a car entering the scan list is applied once in full. #395: the fast check walks only the
+-- parts and model parts; a car entering the scan list is applied once in full. The fast check walks only the
 -- cars with a door to look at (a showOpen entry has none), and a model part with no item slot is not looked at (its
 -- item never matters to HideWhenOpen.visible, and neither vanilla nor NEVLib ever gives it one).
 require "NEVLib/Util"
@@ -19,9 +19,9 @@ require "NEVLib/Schedule"
 local Util, Registry, HideWhenOpen, Nearby, Schedule =
     NEVLib.Util, NEVLib.Registry, NEVLib.HideWhenOpen, NEVLib.Nearby, NEVLib.Schedule
 
-local FAST_MS = 80                                       -- about the 5 frames of 1.3.1 at 60 fps
+local FAST_MS = 80                                       -- about 5 frames at 60 fps
 local watched = setmetatable({}, { __mode = "k" })       -- vehicle -> what is looked at (watch(v, decl))
-local fast = setmetatable({}, { __mode = "k" })          -- the cars of `watched` with doors to look at (#395)
+local fast = setmetatable({}, { __mode = "k" })          -- the cars of `watched` with doors to look at
 
 local function watch(v, decl)
     local w = { decl = decl, parts = {}, items = {}, doors = {}, open = {} }
@@ -61,7 +61,7 @@ end
 Nearby.onScan(Util.guardKeep("hideWhenOpenScan", function(found)
     local inList = {}
     for _, v in ipairs(found) do
-        local cfg = Nearby.cfg(v)                        -- the scan read it (#327 5-6)
+        local cfg = Nearby.cfg(v)                        -- the scan read it
         local decl = cfg and cfg.hideWhenOpen
         if decl then
             inList[v] = true

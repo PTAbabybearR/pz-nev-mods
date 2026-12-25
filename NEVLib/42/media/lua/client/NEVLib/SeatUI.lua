@@ -6,7 +6,7 @@
 -- NEV Lib: seat icons in the vanilla seat-switch window (ISVehicleSeatUI).
 -- Vanilla draws each seat's 41 px icon at the seat's "inside" position
 -- (passenger offset x / z times the window scale). Three rear seats 0.32
--- apart (loaded value) overlap there (five-seat L6, first game test 2026-10-07).
+-- apart (loaded value) overlap there (a five-seat car).
 -- A model can spread seat icons sideways in this window only (cfg.seatUIScaleX:
 -- seat index -> factor on the seat's x; a factor, not a position, because the
 -- script's numbers are scaled on load): the offsets are changed for the duration of the vanilla

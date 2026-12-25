@@ -4,7 +4,7 @@
    file, You can obtain one at https://mozilla.org/MPL/2.0/. */
 module Base
 {
-    /* NEV_LiL6 V2.9 part models, taken as delivered by the modelling side (#453): edit the delivery, not this file.
+    /* NEV_LiL6 part models, taken as delivered by the modelling side: edit the delivery, not this file.
        The *Flat wheels are registered but no part shows them: a flat or blown tire keeps the product's hide rule. */
     model NEV_LiL6_DoorFL
     {

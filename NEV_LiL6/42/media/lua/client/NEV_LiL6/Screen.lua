@@ -4,14 +4,13 @@
 -- file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
 -- Li Auto L6: the centre screen (in the vanilla dashboard's place, always there for the driver) and the head-up
--- display above it (powered on only) - docs/design/ui/l6-screen-hud-design.md, #438. Looks only: what is shown and what
+-- display above it (powered on only). Looks only: what is shown and what
 -- a click does come from NEVLib/Cockpit and NEVLib/DashInfo. Both are drawn by the driver's panel (NEVLib/DashPanel):
 -- the panel is the screen's size, the head-up display is drawn above its top edge, where the mouse is not the
 -- panel's, so clicks there reach the game. "More" is a small panel of its own.
 -- Two sizes (sandbox option DashSize): Screen, and Screen.small as large as the vanilla dashboard. One set of functions
 -- draws both; what differs is in the table of each (g below, the panel's nevSkin): sizes are pixels, times L.s. The car
--- and the head-up display are laid out in units of their own: drawn K and HUD_K times. Art: ScreenArt.lua
--- (art/ui/l6_screen/build.py).
+-- and the head-up display are laid out in units of their own: drawn K and HUD_K times. Art: ScreenArt.lua.
 require "ISUI/ISPanel"
 require "NEVLib/Util"
 require "NEVLib/Registry"
@@ -326,7 +325,7 @@ function Screen.drawTip(self, s, r)
 end
 
 ---------------------------------------------------------------------------
--- The check view (3.6): in the place of the left, middle and right parts
+-- The check view: in the place of the left, middle and right parts
 ---------------------------------------------------------------------------
 
 local CHECK = { title = C.dim, text = C.text, track = C.track, ok = C.ok, warn = C.warn, crit = C.crit, none = C.crit }
@@ -456,7 +455,7 @@ function Screen.drawDock(self, s)
 end
 
 ---------------------------------------------------------------------------
--- Head-up display (4)
+-- Head-up display
 ---------------------------------------------------------------------------
 
 -- in the display's own units: drawn with s * HUD_K
@@ -541,7 +540,7 @@ function Screen.drawHud(self, s, r, a)
 end
 
 ---------------------------------------------------------------------------
--- "More" (3.5)
+-- "More"
 ---------------------------------------------------------------------------
 
 local More = ISPanel:derive("NEVLiL6MorePanel")

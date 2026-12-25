@@ -4,7 +4,7 @@
 -- file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
 -- NEV Lib: power supply interface for the stand-alone accessory modules
--- (fridge, air filter; DESIGN 4 / 7.1). Accessories only talk to this table,
+-- (fridge, air filter). Accessories only talk to this table,
 -- never to the battery or powertrain code, so they can later move into a
 -- generic mod by installing a different provider (e.g. a vanilla 12 V battery).
 --
@@ -13,7 +13,7 @@
 --   drainKWh(vehicle, kWh)     -> removes energy, never below 0
 --   kwhToSoc(vehicle, kWh)     -> the SOC fraction this energy represents
 --   isPowered(vehicle)         -> powered on or camping (cabin systems live)
---   everPowered(vehicle)       -> optional: powered on at least once (#319: the fridge waits for that)
+--   everPowered(vehicle)       -> optional: powered on at least once (the fridge waits for that)
 --   handles(vehicle)           -> true if this provider powers the vehicle
 local PowerSupply = {}
 NEVLib = NEVLib or {}

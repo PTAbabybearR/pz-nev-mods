@@ -4,7 +4,7 @@
 -- file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
 -- NEV Lib: sleeping in an NEV with camping mode on counts as an ordinary bed
--- (NEVLib.Camping.bedType; M1 issue 16). Wraps the vanilla bed-quality lookup,
+-- (NEVLib.Camping.bedType). Wraps the vanilla bed-quality lookup,
 -- which the sleep action calls as ISWorldObjectContextMenu.getBedQuality.
 require "NEVLib/Util"
 require "ISUI/ISWorldObjectContextMenu"

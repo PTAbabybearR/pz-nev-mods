@@ -3,8 +3,8 @@
 -- License, v. 2.0. If a copy of the MPL was not distributed with this
 -- file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
--- NEV Lib: which paint a newly spawned car wears (DESIGN 10.1a, GitHub #228, user 2026-10-16: "the wraps stay as
--- rare spawns, stainless as the ordinary one"). Generic: a model pack lists its rare skins in Register.lua
+-- NEV Lib: which paint a newly spawned car wears: some skins are rare spawns, the others ordinary ones. Generic: a
+--     model pack lists its rare skins in Register.lua
 --     rarePaints = { "stealth_black", ... }
 -- each the paint part of a skin texture name (Vehicles/nev_cybertruck_shell_stealth_black -> "stealth_black";
 -- the whole texture name works too). The rare skins together take RARE_SHARE of the car's spawns, split evenly;
@@ -21,7 +21,7 @@ local Util = NEVLib.Util
 local Paint = {}
 NEVLib.Paint = Paint
 
-Paint.RARE_SHARE = 0.10   -- user 2026-10-16: "about 1 in 10 is a wrap"
+Paint.RARE_SHARE = 0.10   -- "about 1 in 10 is a wrap"
 
 -- Problems of a declaration (list of strings, empty when fine); nil / false = none declared.
 function Paint.validate(decl)

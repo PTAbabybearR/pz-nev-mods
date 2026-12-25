@@ -3,9 +3,9 @@
 -- License, v. 2.0. If a copy of the MPL was not distributed with this
 -- file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
--- NEV Lib: portable power station timed actions (DESIGN 6.4).
+-- NEV Lib: portable power station timed actions.
 --  * NEVPowerStationChargeAction: charge it where it is placed on the ground
---    (user 2026-10-07: like the vanilla car battery charger), standing next
+--    (like the vanilla car battery charger), standing next
 --    to it - the station's square must be powered (PowerStation.squarePowered).
 --  * NEVPowerStationToCarAction: empty it into a car at the charging port
 --    (Menu walks the character there first, like plugging in a charger). The
@@ -13,21 +13,19 @@
 -- Energy moves while the action runs (by job progress), so an interrupted
 -- action keeps what was already moved. Items store their charge in
 -- 1 / 100000 steps rounded to the nearest (DrainableComboItem.
--- setCurrentUsesFloat); adding a sliver every frame to the rounded value lost
--- the same fraction of a step every time - 0.04 kWh over a full charge in the
--- first game test (7-4 "full" never reached). So energy moves in chunks of
--- STEP_KWH as whole storage steps added to the current value (two players on
--- one station no longer overwrite each other, REVIEW 3.2-1), and the
+-- setCurrentUsesFloat); adding a sliver every frame to the rounded value would lose the same fraction of a step every
+-- time - 0.04 kWh over a full charge, and "full" would never be reached. So energy moves in chunks of STEP_KWH as
+-- whole storage steps added to the current value (two players on one station do not overwrite each other), and the
 -- remainder is carried over to the next chunk.
 --
--- Multiplayer (M1-3 issue 6): both are B42 network timed actions (they have
+-- Multiplayer: both are B42 network timed actions (they have
 -- complete()), so the server runs them: it rebuilds them through new() and
 -- moves the energy in complete() (all) / serverStop() (interrupted: by the
 -- network progress), then sends the station's new charge to the clients.
 -- While it runs the server also settles it every LIVE_MS by network progress
 -- ("live", below), so the client's numbers move with the progress bar
--- instead of jumping at the end (user 2026-10-09).
--- A multiplayer client only animates. Single player is unchanged: energy
+-- instead of jumping at the end.
+-- A multiplayer client only animates. Single player: energy
 -- moves in update() / stop() / perform(), and complete() (called right
 -- after perform()) does nothing there.
 require "NEVLib/Util"
@@ -88,12 +86,12 @@ local function liveTick()
         end
     end
 end
-if mpServer() then   -- #327: only the dedicated server has live actions; it returned at once every tick elsewhere
+if mpServer() then   -- Only the dedicated server has live actions
     Events.OnTick.Add(Util.guardKeep("powerStationLive", liveTick))
 end
 
 -- for the unit tests
--- #402 one station, one car: another listed give-to-car action (it has a vehicle; charging the station itself has
+-- One station, one car: another listed give-to-car action (it has a vehicle; charging the station itself has
 -- none) is giving this very station - the server's own record, beside the cars' marks PowerStation.busyFor reads.
 local function liveBusy(action)
     local id = PowerStation.itemId(action.item)
@@ -104,7 +102,7 @@ local function liveBusy(action)
     return false
 end
 
--- #402 one station, one car: this station is already giving another car (the server's list, or a car's mark).
+-- One station, one car: this station is already giving another car (the server's list, or a car's mark).
 -- The place: a placed station's square, else the carrier's.
 local function stationBusy(action)
     local sq = action.worldObj and action.worldObj:getSquare() or action.character:getCurrentSquare()
@@ -146,10 +144,10 @@ end
 NEVPowerStationChargeAction = ISBaseTimedAction:derive("NEVPowerStationChargeAction")
 
 function NEVPowerStationChargeAction:isValid()
-    if self.item == nil then return false end   -- #321: no station on the object the server found
+    if self.item == nil then return false end   -- No station on the object the server found
     local sq = self.worldObj:getSquare()
     if sq == nil or self.worldObj:getItem() ~= self.item then return false end
-    -- v1.1 C3: the server checks the distance too (same limit as the give-to-car action)
+    -- the server checks the distance too (same limit as the give-to-car action)
     return Util.dist(self.character:getX(), self.character:getY(), sq:getX(), sq:getY()) <= NEVLib.Net.NEAR_TILES
 end
 
@@ -162,7 +160,7 @@ function NEVPowerStationChargeAction:start()
     self:setActionAnim("Loot")
     -- the station sits on the floor: crouch like vanilla picking an item off
     -- the ground (ISGrabItemAction.lua:52); without it the loot animation is
-    -- played standing (AUTOTEST pilot 1, D-1)
+    -- played standing
     self:setAnimVariable("LootPosition", "Low")
     PowerStation.chargeSeen(self, self.square)   -- generator info window
 end
@@ -229,7 +227,7 @@ function NEVPowerStationChargeAction:getDuration()
 end
 
 -- worldObj: the station placed on the ground (IsoWorldInventoryObject); the
--- station is taken from it (#321: the item argument can arrive as nil on a
+-- station is taken from it (the item argument can arrive as nil on a
 -- multiplayer server, PowerStation.actionItem). No station there -> invalid.
 function NEVPowerStationChargeAction:new(character, item, worldObj)
     local o = ISBaseTimedAction.new(self, character)
@@ -257,7 +255,7 @@ function NEVPowerStationToCarAction:stationThere()
     return PowerStation.carriedBy(self.character, self.item)
 end
 
--- Also on the server (REVIEW 3.2-6): the character must be near the car, and
+-- Also on the server: the character must be near the car, and
 -- a placed station must reach its charging port, whatever the client sent.
 function NEVPowerStationToCarAction:isValid()
     if self.vehicle == nil or self.item == nil or not self:stationThere() then return false end
@@ -266,7 +264,7 @@ function NEVPowerStationToCarAction:isValid()
         return false
     end
     if self.worldObj and not NEVLib.Charging.portReaches(self.vehicle, self.worldObj:getSquare(), "station") then return false end
-    -- #402 one station, one car: before it starts, in single player (the client's menu greyed it out already; on a
+    -- One station, one car: before it starts, in single player (the client's menu greyed it out already; on a
     -- multiplayer server isValid never runs for a network action - serverStart decides there). A transfer that
     -- started is never cut.
     if not self.begun and not mpClient() and stationBusy(self) then
@@ -328,7 +326,7 @@ function NEVPowerStationToCarAction:perform()
     ISBaseTimedAction.perform(self)
 end
 
--- #402 one station, one car on the multiplayer server (dc-fast-charger-design 16.7.4): B42 never calls isValid for a
+-- One station, one car on the multiplayer server: B42 never calls isValid for a
 -- network action there (NetTimedAction.isValid is false and unused; NetTimedActionPacket.processServer starts it at
 -- once), so the check is here. Busy: not listed, no mark, nothing moves; forceComplete ends it now and complete()
 -- answers false -> the server rejects it -> the client force-stops (LuaTimedActionNew.update, ActionManager.isRejected).
@@ -347,7 +345,7 @@ end
 
 -- multiplayer server: the rest of the transfer / an interrupted one by its progress
 function NEVPowerStationToCarAction:complete()
-    if self.stopped == "sourceBusy" and not self.begun then return false end   -- #402: refused in serverStart
+    if self.stopped == "sourceBusy" and not self.begun then return false end   -- refused in serverStart
     if mpServer() then
         live[self] = nil
         PowerStation.clearGiving(self.vehicle, self.item)
@@ -373,7 +371,7 @@ function NEVPowerStationToCarAction:getDuration()
 end
 
 -- worldObj: the placed station (IsoWorldInventoryObject), nil when carried;
--- a placed station is taken from it (#321, PowerStation.actionItem).
+-- a placed station is taken from it (PowerStation.actionItem).
 function NEVPowerStationToCarAction:new(character, vehicle, area, item, worldObj)
     local o = ISBaseTimedAction.new(self, character)
     o.vehicle = vehicle

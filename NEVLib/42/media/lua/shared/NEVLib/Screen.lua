@@ -3,7 +3,7 @@
 -- License, v. 2.0. If a copy of the MPL was not distributed with this
 -- file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
--- NEV Lib: infotainment screen (DESIGN 7.5, docs/design/cabin/tv-design.md). The screen
+-- NEV Lib: infotainment screen. The screen
 -- item sits in the vanilla "Radio" part, and the vanilla radio code turns the
 -- part into a television that plays VHS tapes. What vanilla does not do:
 -- its "take the media out when the radio is uninstalled" code is commented
@@ -24,8 +24,7 @@ NEVLib.Screen = Screen
 
 Screen.PART_ID = "Radio"
 
--- Power while switched on, powered or not (DESIGN 5.3, user 2026-10-10: "a
--- small screen draws less than a TV"): 1/3 of a vanilla television's
+-- Power while switched on, powered or not: 1/3 of a vanilla television's
 -- generator load (screen area about 1/3: 15.7 in. against a ~27 in. CRT).
 Screen.KW = Registry.VANILLA_TV_LOAD * Registry.VANILLA_LOAD_KW / 3
 
@@ -83,13 +82,11 @@ function ISUninstallVehiclePart:complete()
 end
 
 ---------------------------------------------------------------------------
--- The screen is always the TV (DESIGN 7.5 revision 66 removed the sandbox switch "InfotainmentTV", REVIEW D5).
--- A server that had it off holds a radio-only item (NEVLib.InfotainmentScreenRadio, "car radio": FM channels,
--- no media) in the part; it is swapped back to the TV screen. The item is what counts: vanilla
--- Vehicles.Update.Radio copies the installed item's device values onto the
--- part on EVERY update ("kludge so pre-existing radios are updated"), so
--- changing the part's DeviceData alone was undone at once (game test round
--- 4: radio channel but the media panel back). Applied whenever the vehicle
+-- The screen is always the TV. An old save of a server that had the former sandbox switch "InfotainmentTV" off holds
+-- a radio-only item (NEVLib.InfotainmentScreenRadio, "car radio": FM channels, no media) in the part; it is swapped
+-- back to the TV screen. The item is what counts: vanilla Vehicles.Update.Radio copies the installed item's device
+-- values onto the part on EVERY update ("kludge so pre-existing radios are updated"), so
+-- changing the part's DeviceData alone would be undone at once. Applied whenever the vehicle
 -- enters the world (part lua "init") and after an install.
 ---------------------------------------------------------------------------
 
@@ -111,7 +108,7 @@ end
 function Screen.apply(vehicle, part)
     if not part or part:getId() ~= Screen.PART_ID or not Registry.isNEV(vehicle) then return false end
     -- part init runs on multiplayer clients too: the server swaps and sends
-    -- the part (REVIEW 3.2-2: a client swapping on its own desynced it)
+    -- the part (a client swapping on its own desynced it)
     if isClient and isClient() then return false end
     local item = part:getInventoryItem()
     if not item then return false end
@@ -130,7 +127,7 @@ function Screen.apply(vehicle, part)
 end
 
 -- part lua "init" of the screen part (every load / spawn): also lists the car with the loaded NEVs the part-update
--- kick walks (Parts.track, #253; looked up at call time - Parts requires this file)
+-- kick walks (Parts.track; looked up at call time - Parts requires this file)
 function Screen.init(vehicle, part)
     Screen.apply(vehicle, part)
     if NEVLib.Parts then NEVLib.Parts.track(vehicle) end

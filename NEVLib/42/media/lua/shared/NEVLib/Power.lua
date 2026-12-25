@@ -3,19 +3,17 @@
 -- License, v. 2.0. If a copy of the MPL was not distributed with this
 -- file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
--- NEV Lib: power on / off instead of ignition (DESIGN 3.3), plus camping
--- mode's "cabin powered, engine off" state (DESIGN 7.2).
+-- NEV Lib: power on / off instead of ignition, plus camping
+-- mode's "cabin powered, engine off" state.
 --
 -- Three states:
---   drive   : engine Running (engineDoRunning, no start-up, M0 V1)
+--   drive   : engine Running (engineDoRunning, no start-up)
 --   camping : engine off (no 8-tile engine noise), cabin systems powered
 --   off     : engine off, every device off except the fridge (unless the
 --             vehicle setting exitAllOff is on) and the headlights (when the
---             vehicle setting keepLights is on, #389); the device state is
+--             vehicle setting keepLights is on); the device state is
 --             remembered and restored on the next power-on
--- No manual power on / off since UI-DESIGN 19 (getting in powers on, the
--- last one out powers off); manualOn is the menu's power-on (manual power-off was removed
--- as unused, REVIEW 3.2-12; v2 may bring it back).
+-- No manual power on / off (getting in powers on, the last one out powers off); manualOn is the menu's power-on.
 -- Power.evaluate() picks the target state from the situation and performs
 -- the transition. It is called on seat changes, menu actions, camping
 -- changes, an empty battery and periodically for the driven vehicle.
@@ -36,13 +34,12 @@ NEVLib.Power = Power
 -- s = { current = "drive"|"camping"|"off", occupants, driverCanPower,
 --       camping, soc, motorOk, batteryPresent, rexAvailable, v2l }
 -- rexAvailable: a range extender with fuel can supply the car, so an empty
--- battery does not stop it (UI-DESIGN 22.5, user 2026-10-07: "battery or
--- fuel, either one non-empty, and the car drives").
--- v2l: the car powers its area (V2L, v2l-design 3.1): a real blocker, not
+-- battery does not stop it: battery or fuel, either one non-empty, and the car drives.
+-- v2l: the car powers its area (V2L): a real blocker, not
 -- like camping - requestDrive does not end it, the driver is refused.
 -- returns target state and, when the driver cannot power on, the reason.
 function Power.decide(s)
-    -- camping needs the battery it runs on (REVIEW 3.1-3: removed while camping)
+    -- camping needs the battery it runs on (removed while camping)
     if s.camping and s.batteryPresent then return "camping" end
     local blocker = nil
     if s.v2l then
@@ -120,7 +117,7 @@ function Power.rexAvailable(vehicle)
 end
 
 ---------------------------------------------------------------------------
--- Devices remembered across power-off (DESIGN 3.3)
+-- Devices remembered across power-off
 ---------------------------------------------------------------------------
 
 local function radioData(vehicle)
@@ -133,7 +130,7 @@ local function heaterData(vehicle)
     return heater and heater:getModData()
 end
 
--- #322: in multiplayer this runs on the server (13.6), and what it changes there has to reach the clients. The
+-- in multiplayer this runs on the server, and what it changes there has to reach the clients. The
 -- heater is the Heater part's modData: sent with transmitPartModData (a no-op off a server). The radio / screen is
 -- the Radio part's DeviceData, whose setters send nothing from a server (DeviceData.transmitDeviceDataState is
 -- client-only): the server tells every client (NEVLib "radio"; a client without the car ignores it, and one that
@@ -177,20 +174,19 @@ function Power.snapshot(vehicle)
     return snap
 end
 
--- Headlights left on at power-off (DESIGN 3.3 revision 45, #389): the vehicle setting keepLights, when nobody is left
--- inside (the setting is "after leaving": a power-off with someone still seated - motor broken, key taken - turns them
--- off as before), unless "leaving turns off every device" is on too (it wins, user Q4) or the charge is already below
--- the line they go off at (Q3). Below LIGHTS_OFF_SOC they go off while powered off (Parts.updateBattery), the line
--- camping leaves at.
+-- Headlights left on at power-off: the vehicle setting keepLights, when nobody is left
+-- inside (the setting is "after leaving": a power-off with someone still seated - motor broken, key taken - turns
+-- them off), unless "leaving turns off every device" is on too (it wins) or the charge is already below the line they
+-- go off at. Below LIGHTS_OFF_SOC they go off while powered off (Parts.updateBattery), the line camping leaves at.
 Power.LIGHTS_OFF_SOC = NEVLib.Powertrain.CAMPING_EXIT_SOC
 function Power.keepsLights(st, soc, occupants)
     return st.keepLights == true and occupants == 0 and st.exitAllOff ~= true and soc >= Power.LIGHTS_OFF_SOC
 end
 
--- Vanilla's headlight drain with the engine off (DESIGN 3.1 revision 45): Vehicles.Update.Headlight takes 0.000025 of
+-- Vanilla's headlight drain with the engine off: Vehicles.Update.Headlight takes 0.000025 of
 -- the battery per minute for each lit headlight part, and VehicleUtils.chargeBattery adds that delta twice. A part
 -- is lit with an item in it (and its light) while the battery has charge (Update.Headlight: not with
--- getBatteryCharge() <= 0, so a battery taken out leaves nothing lit, design review 8.3-3). Battery share `minutes`
+-- getBatteryCharge() <= 0, so a battery taken out leaves nothing lit). Battery share `minutes`
 -- of them take.
 Power.HEADLIGHT_DRAIN = 0.00005
 Power.HEADLIGHT_PARTS = { "HeadlightLeft", "HeadlightRight", "HeadlightRearLeft", "HeadlightRearRight" }
@@ -218,7 +214,7 @@ function Power.devicesOff(vehicle, keepLights)
     local hd = heaterData(vehicle)
     if hd and hd.active then
         hd.active = false
-        sendHeater(vehicle)   -- camping -> off: no engine shut-down clears it on the clients (#322)
+        sendHeater(vehicle)   -- camping -> off: no engine shut-down clears it on the clients
     end
 end
 
@@ -262,8 +258,7 @@ end
 
 -- Floating text over `chr`: a translation key, translated where it is shown.
 -- A multiplayer server has no HaloTextHelper and no mod translations
--- (GameServer loads them before mods), so it sends the key to that player
--- (REVIEW 3.2-4: these notices were lost); client/NEVLib/ServerCommands.lua
+-- (GameServer loads them before mods), so it sends the key to that player; client/NEVLib/ServerCommands.lua
 -- shows it.
 local function tell(chr, key, bad)
     if not chr or not key then return end
@@ -278,7 +273,7 @@ end
 Power.tell = tell
 
 local function enter(vehicle, from, to, st)
-    if to ~= "off" then st.poweredOnce = true end   -- #319: the fridge works from the first power-on
+    if to ~= "off" then st.poweredOnce = true end   -- The fridge works from the first power-on
     if to == "drive" then
         vehicle:engineDoRunning()
         if from == "off" then
@@ -287,8 +282,8 @@ local function enter(vehicle, from, to, st)
         end
     elseif to == "camping" then
         if from == "drive" then
-            -- #324: vanilla's shut-down clears the heater on every side (BaseVehicle.onEngineStateChanged,
-            -- ShuttingDown), but camping keeps the cabin powered and the heater working (DESIGN 7.2): put it back
+            -- vanilla's shut-down clears the heater on every side (BaseVehicle.onEngineStateChanged,
+            -- ShuttingDown), but camping keeps the cabin powered and the heater working: put it back
             -- and send it (a client parses the engine state before the part modData of the same vehicle update)
             local hd = heaterData(vehicle)
             local heaterOn = hd ~= nil and hd.active == true
@@ -305,7 +300,7 @@ local function enter(vehicle, from, to, st)
     else -- off
         st.snap = Power.snapshot(vehicle)
         Power.devicesOff(vehicle, Power.keepsLights(st, (Battery.getSoc(vehicle)), Power.occupants(vehicle)))
-        -- vehicle setting "leaving turns off every device" (UI-DESIGN 19): the
+        -- vehicle setting "leaving turns off every device": the
         -- fridge too, back on at the next power-on like the other devices
         local Fridge = NEVLib.Fridge
         if st.exitAllOff and Fridge and Fridge.part(vehicle) and Fridge.isOn(Fridge.part(vehicle)) then
@@ -322,13 +317,13 @@ end
 -- state when the caller just changed what it is derived from (camping flag).
 function Power.evaluate(vehicle, why, from)
     if not Registry.isNEV(vehicle) then return nil end
-    Battery.settle(vehicle, why) -- energy up to date before the state may change (13.5-16)
+    Battery.settle(vehicle, why) -- energy up to date before the state may change
     local st = State.get(vehicle)
     local s = Power.situation(vehicle)
     if from then s.current = from end
     -- the engine runs although camping keeps it off: something outside our
     -- menus started it (vanilla gas pedal, another mod) -> the driver wants
-    -- to drive (13.5-17). Entering camping from drive passes from = "drive".
+    -- to drive. Entering camping from drive passes from = "drive".
     if st.camping and s.current == "drive" and why ~= "campingOn" then
         return Power.requestDrive(vehicle, vehicle:getDriver(), why)
     end
@@ -345,7 +340,7 @@ end
 -- while camping, or the vanilla start sequence (gas pedal). When the car can
 -- power on and camping ends (with a notice);
 -- otherwise nothing changes, a vanilla start in progress is stopped and the
--- reason is shown (M1 issue 11, user decision 2026-10-07).
+-- reason is shown.
 function Power.requestDrive(vehicle, chr, why)
     Battery.settle(vehicle, why)
     local st = State.get(vehicle)
@@ -369,8 +364,7 @@ function Power.requestDrive(vehicle, chr, why)
     return Power.evaluate(vehicle, why, wasCamping and "camping" or nil)
 end
 
--- Seat changes: every decision is logged with its inputs (M1 issue 1: a re-seat sometimes powered
--- on only at the next 1 s check and the reason was not visible).
+-- Seat changes: every decision is logged with its inputs, so that a car that does not power on tells why.
 function Power.seatLog(event, vehicle, chr, extra)
     local driver = vehicle:getDriver()
     local inv = chr and chr:getInventory()
@@ -405,13 +399,12 @@ function Power.manualOn(vehicle, chr)
 end
 
 ---------------------------------------------------------------------------
--- Per-frame watch of the vehicle the local player sits in (13.5-17).
+-- Per-frame watch of the vehicle the local player sits in.
 -- Pressing the gas pedal with the engine off makes Java's CarController call
 -- BaseVehicle.tryStartEngine directly (no Lua): it takes 2.5 % off the
 -- battery item - our traction battery - on every attempt, then runs the
 -- vanilla start sequence. We give the 2.5 % back and treat the start as
--- "the driver wants to drive" instead of fighting it every second (in the M1
--- test that loop ran 9 times while camping: about 22 % lost).
+-- "the driver wants to drive" instead of fighting it every second (each round of that would lose charge).
 ---------------------------------------------------------------------------
 
 Power.STARTER_DRAIN = 0.025 -- BaseVehicle.tryStartEngine: currentCharge - 0.025f

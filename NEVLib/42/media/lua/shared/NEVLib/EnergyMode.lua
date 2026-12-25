@@ -3,8 +3,7 @@
 -- License, v. 2.0. If a copy of the MPL was not distributed with this
 -- file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
--- NEV Lib: energy modes of range-extended cars (DESIGN 3.5, UI-DESIGN 18 W4,
--- user decision 2026-10-07).
+-- NEV Lib: energy modes of range-extended cars.
 --   Three modes: "ev" (range extender only below 3 %), "hybrid", "fuel".
 --   Which can be picked depends on the charge:
 --     20 % and above : ev, hybrid, fuel
