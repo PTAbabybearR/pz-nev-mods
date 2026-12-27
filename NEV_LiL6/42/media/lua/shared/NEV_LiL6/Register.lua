@@ -30,6 +30,7 @@ NEVLib.Registry.register("Base.NEV_LiL6", {
     driveA = 0.08,
     driveB = 0.0009,
     heaterKW = 1.0,
+    regenEfficiency = 0.6,          -- 滑行回收（energy.md 第 4 节）
     -- range extender: about the 60 km/h draw (scaled the same), so hybrid
     -- mode on the road roughly holds the charge; the normal 4 L tank (122 kWh) = about 2.5 batteries
     rexKW = 8.6,
@@ -79,9 +80,9 @@ NEVLib.Registry.register("Base.NEV_LiL6", {
     -- spawned with the car, normal grade only: roof rack 25 %, each bull bar 5 %, armour and tire
     -- guards never
     armorSpawn = { NEVRoofRack = 0.25, NEVBullbarFront = 0.05, NEVBullbarRear = 0.05 },
-    -- spawning: the library's base share in every ordinary-car zone (NEVLib/Spawns),
-    -- more in the rich / middle-class areas where vanilla keeps its SUV
-    spawn = { good = 0.08, medium = 0.04 },
+    -- spawning (NEVLib/Spawns): the 150-300k CNY class - 3 % of the parking stalls and traffic jams, weight 3 in
+    -- the middle-class pool, 1 in the rich one; an everyday SUV, not in the poor areas, trailer parks or sports lots
+    spawn = { parkingstall = 0.03, medium = 3, good = 1 },
     -- vehicle loot (filled by NEVLib/Distributions): vanilla's SUV class - the script follows vanilla's SUV template
     -- (nev_lil6.txt), mechanicType 2. Its Normal table is NormalHeavy (trunk TrunkHeavy rolls NormalTire2, a tyre
     -- this car takes); some new cars get one of the class's 11 themed (Specific) tables instead. Fridge, rear middle

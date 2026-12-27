@@ -90,3 +90,14 @@ add("NEVChargeGun", "gun", 136, 550, 165, 580)
 add("Heater", "heater", 189, 550, 212, 577)
 add("Radio", "display", 234, 553, 265, 574)
 hide("TruckBed")
+
+-- 全部选装件（车窗护网、前后挡装甲、前后防撞杠、车顶行李架、轮胎护板）没装时不画、不闪
+-- （核心库 NEVLib/Mechanics 按这份名单处理）；空位照样能点、能装。
+-- 底图 nev_lil6_base.png 上不能再画名单里零件的图标，否则没装时底图上的白线框还在。
+car.installedOnly = {
+    "NEVArmorWindowFrontLeft", "NEVArmorWindowFrontRight", "NEVArmorWindowRearLeft", "NEVArmorWindowRearRight",
+    "NEVArmorWindshield", "NEVArmorWindshieldRear",
+    "NEVBullbarFront", "NEVBullbarRear",
+    "NEVRoofRack",
+    "NEVTireGuardFrontLeft", "NEVTireGuardFrontRight", "NEVTireGuardRearLeft", "NEVTireGuardRearRight",
+}
