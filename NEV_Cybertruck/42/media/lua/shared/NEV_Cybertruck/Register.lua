@@ -27,6 +27,7 @@ NEVLib.Registry.register("Base.NEV_Cybertruck", {
     driveA = 0.08,
     driveB = 0.0009,
     heaterKW = 1.0,
+    regenEfficiency = 0.6,          -- 滑行回收（energy.md 第 4 节）
     energyScale = 0.3494,           -- solved from the range target
     -- no fridge (the real car has none)
     camping = true,                 -- Camp Mode (owner's manual, climate controls)
@@ -74,8 +75,10 @@ NEVLib.Registry.register("Base.NEV_Cybertruck", {
     },
     -- spawned with the car, normal grade only (the library rule, same for every class): roof rack 25 %, each bull bar 5 %
     armorSpawn = { NEVRoofRack = 0.25, NEVBullbarFront = 0.05, NEVBullbarRear = 0.05 },
-    -- spawning: the library's base share in every ordinary-car zone, more in good / medium like the L6 (8 % / 4 %)
-    spawn = { good = 0.08, medium = 0.04 },
+    -- spawning (NEVLib/Spawns): the 500-750k CNY class (the US price x 7) - 0.8 % of the parking stalls and
+    -- traffic jams, weight 1 in the middle-class pool, 3 in the rich one; not in the poor areas, trailer parks or
+    -- sports lots
+    spawn = { parkingstall = 0.008, medium = 1, good = 3 },
     -- loot in the containers of a newly spawned car: vanilla's pickup class (Normal =
     -- NormalHeavy: the bed rolls TrunkHeavy once, now and then a NormalTire2 spare, which this car takes; about 8 % one
     -- of its 14 themed rooms). The front trunk NEVFrunk gets the trunk clutter only, added by the library

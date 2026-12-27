@@ -80,30 +80,5 @@ add("Windshield", "window_windshield", 88, 155, 195, 263)
 add("WindshieldRear", "window_rear_windshield", 97, 274, 186, 342)
 hide("TruckBed")
 
--- these parts are drawn only while installed. Vanilla draws a part that has an install table
--- and no item in the zero-condition colour, blinking (ISVehicleMechanics:923-939); for them the car's
--- PartList entry is swapped, each frame before the overlay is drawn, for one that draws nothing while
--- the part has no item. The hit rect stays in the global entry (isMouseOverPart reads it, :977-999),
--- so the empty spot still clicks for installing (every part keeps a click spot).
-require "Vehicles/ISUI/ISVehicleMechanics"
-local INSTALLED_ONLY = {
-    NEVTireGuardFrontLeft = car.PartList["NEVTireGuardFrontLeft"],
-    NEVTireGuardFrontRight = car.PartList["NEVTireGuardFrontRight"],
-    NEVTireGuardRearLeft = car.PartList["NEVTireGuardRearLeft"],
-    NEVTireGuardRearRight = car.PartList["NEVTireGuardRearRight"],
-}
-local NOTHING = { multipleImg = true, img = {} }
-local renderCarOverlay = ISVehicleMechanics.renderCarOverlay
-function ISVehicleMechanics:renderCarOverlay(...)
-    local v = self.vehicle
-    local s = v and v:getScript()
-    local name = v and v:getScriptName()
-    if s and s:getCarMechanicsOverlay() then name = s:getCarMechanicsOverlay() end
-    if name and ISCarMechanicsOverlay.CarList[name] == car then
-        for id, draw in pairs(INSTALLED_ONLY) do
-            local part = v:getPartById(id)
-            car.PartList[id] = (part and part:getInventoryItem()) and draw or NOTHING
-        end
-    end
-    return renderCarOverlay(self, ...)
-end
+-- 轮胎护板没装时不画（核心库 NEVLib/Mechanics 按这份名单处理）；空位照样能点、能装
+car.installedOnly = { "NEVTireGuardFrontLeft", "NEVTireGuardFrontRight", "NEVTireGuardRearLeft", "NEVTireGuardRearRight" }

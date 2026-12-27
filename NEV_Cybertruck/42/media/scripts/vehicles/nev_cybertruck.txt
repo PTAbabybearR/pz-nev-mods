@@ -197,6 +197,7 @@ module Base
         /* Charging port on the left rear, where the real car has it (every NEV's port sits where
            the real car's does; car.json charge_port). A charger must be within 2 tiles of its centre, like
            vanilla refuelling (NEVLib.Charging). */
+        template = NEVChargePort,
         area ChargePort
         {
             xywh = 0.7527 -0.797 0.4725 0.4725,
@@ -207,10 +208,10 @@ module Base
         template = Seat/part/SeatFrontRight,
         template = Seat/part/SeatRearLeft,
         template = Seat/part/SeatRearRight,
-        template = Battery,
-        template = Engine,
+        template = NEVBatteryBEV,
+        template = NEVMotor,
         template = EngineDoor,
-        template = Heater,
+        template = NEVHeater,
         template = Windshield/part/Windshield,
         template = Windshield/part/WindshieldRear,
         template = Window/part/WindowFrontLeft,
@@ -741,74 +742,8 @@ module Base
                 recipes = Intermediate Mechanics,
             }
         }
-        part Battery
-        {
-            /* specificItem defaults to true and would add the mechanicType. The library's three
-               BEV batteries (a new car spawns with one of them, NEVLib.Battery.create) */
-            specificItem = false,
-            itemType = NEVLib.TractionBatteryBEV_Low;NEVLib.TractionBatteryBEV_Mid;NEVLib.TractionBatteryBEV_High,
-            /* Install / uninstall: Electricity 2, screwdriver + wrench, time 300. The keys merge
-               into the vanilla Battery template's tables (VehicleScript.
-               LoadTable): item 1 (screwdriver) stays, item 2 adds the wrench.
-               Like every vanilla part the skill is not a hard gate: below
-               level 2 the success chance drops (VehicleUtils.
-               calculateInstallationSuccess: level 0 = 50 %, 1 = 65 %). */
-            table install
-            {
-                items
-                {
-                    2
-                    {
-                        tags = base:wrench,
-                        count = 1,
-                        keep = true,
-                    }
-                }
-                time = 300,
-                skills = Electricity:2,
-            }
-            table uninstall
-            {
-                items
-                {
-                    2
-                    {
-                        tags = base:wrench,
-                        count = 1,
-                        keep = true,
-                    }
-                }
-                time = 300,
-                skills = Electricity:2,
-                /* vanilla rule + not while camping / charging */
-                test = NEVLib.Parts.batteryUninstallTest,
-            }
-            lua
-            {
-                create = NEVLib.Parts.createBattery,
-                update = NEVLib.Parts.updateBattery,
-            }
-        }
-        part Engine
-        {
-            lua
-            {
-                create = Vehicles.Create.Engine,
-                update = NEVLib.Parts.updateMotor,
-                checkEngine = Vehicles.CheckEngine.Engine,
-            }
-        }
-        part Heater
-        {
-            category = engine,
-            lua
-            {
-                update = NEVLib.Parts.updateHeater,
-            }
-        }
-        /* the charging gun in the charge port while the car charges: Fast / Slow by the
-           charge's kind, shown on each client by NEVLib ChargeLook, both hidden otherwise. No item: it cannot be
-           fitted or taken off, and the mechanics window does not list it (nodisplay). */
+        /* 充电时插在充电口上的充电枪（核心库模板 NEVChargeGun），这里只写本车的两个模型 */
+        template = NEVChargeGun,
         part NEVChargeGun
         {
             model Fast
@@ -819,8 +754,6 @@ module Base
             {
                 file = NEV_Cybertruck_ChargeGunSlow,
             }
-            setAllModelsVisible = false,
-            category = nodisplay,
         }
         part PassengerCompartment
         {
@@ -873,61 +806,20 @@ module Base
            Each bull bar is one part with two models. At the front, Default is fixed to the body and DefaultTrunk swings with
            EngineDoor. At the rear, Default is fixed and DefaultTrunk swings with TrunkDoor (as the L6 rear bar).
            NEVLib.Armor.applyModels hides DefaultTrunk when the lid or tailgate is removed. The pickup class has no
-           Cat model. After the template and wildcard lines, so the locks merge last. */
+           Cat model. After the template and wildcard lines, so the locks merge last.
+           核心库模板 NEVArmor 的 13 件，这里写本车的模型、物品和不同于模板的安装前提。 */
+        template = NEVArmor,
         part NEVArmorWindowFrontLeft
         {
             model Default
             {
                 file = NEV_Cybertruck_OptDoorArmorFL,
             }
-            parent = DoorFrontLeft,
-            area = SeatFrontLeft,
-            mechanicArea = Left,
-            category = bodywork,
-            itemType = NEVLib.Pickup_DoorArmor;NEVLib.Pickup_DoorArmor_Fine,
             specificItem = false,
-            durability = 5,
+            itemType = NEVLib.Pickup_DoorArmor;NEVLib.Pickup_DoorArmor_Fine,
             table install
             {
-                items
-                {
-                    1
-                    {
-                        tags = base:screwdriver,
-                        count = 1,
-                        keep = true,
-                        equip = primary,
-                    }
-                }
-                time = 500,
-                skills = Mechanics:4,
-                recipes = Intermediate Mechanics,
                 requireInstalled = DoorFrontLeft;WindowFrontLeft,
-                test = Vehicles.InstallTest.Default,
-                complete = NEVLib.Armor.installComplete,
-            }
-            table uninstall
-            {
-                items
-                {
-                    1
-                    {
-                        tags = base:screwdriver,
-                        count = 1,
-                        keep = true,
-                        equip = primary,
-                    }
-                }
-                time = 500,
-                skills = Mechanics:4,
-                recipes = Intermediate Mechanics,
-                test = Vehicles.UninstallTest.Default,
-                complete = Vehicles.UninstallComplete.Default,
-            }
-            lua
-            {
-                create = NEVLib.Armor.create,
-                init = NEVLib.Armor.init,
             }
         }
         part NEVArmorWindowFrontRight
@@ -936,54 +828,11 @@ module Base
             {
                 file = NEV_Cybertruck_OptDoorArmorFR,
             }
-            parent = DoorFrontRight,
-            area = SeatFrontRight,
-            mechanicArea = Right,
-            category = bodywork,
-            itemType = NEVLib.Pickup_DoorArmor;NEVLib.Pickup_DoorArmor_Fine,
             specificItem = false,
-            durability = 5,
+            itemType = NEVLib.Pickup_DoorArmor;NEVLib.Pickup_DoorArmor_Fine,
             table install
             {
-                items
-                {
-                    1
-                    {
-                        tags = base:screwdriver,
-                        count = 1,
-                        keep = true,
-                        equip = primary,
-                    }
-                }
-                time = 500,
-                skills = Mechanics:4,
-                recipes = Intermediate Mechanics,
                 requireInstalled = DoorFrontRight;WindowFrontRight,
-                test = Vehicles.InstallTest.Default,
-                complete = NEVLib.Armor.installComplete,
-            }
-            table uninstall
-            {
-                items
-                {
-                    1
-                    {
-                        tags = base:screwdriver,
-                        count = 1,
-                        keep = true,
-                        equip = primary,
-                    }
-                }
-                time = 500,
-                skills = Mechanics:4,
-                recipes = Intermediate Mechanics,
-                test = Vehicles.UninstallTest.Default,
-                complete = Vehicles.UninstallComplete.Default,
-            }
-            lua
-            {
-                create = NEVLib.Armor.create,
-                init = NEVLib.Armor.init,
             }
         }
         part NEVArmorWindowRearLeft
@@ -992,54 +841,11 @@ module Base
             {
                 file = NEV_Cybertruck_OptDoorArmorRL,
             }
-            parent = DoorRearLeft,
-            area = SeatRearLeft,
-            mechanicArea = Left,
-            category = bodywork,
-            itemType = NEVLib.Pickup_DoorArmor;NEVLib.Pickup_DoorArmor_Fine,
             specificItem = false,
-            durability = 5,
+            itemType = NEVLib.Pickup_DoorArmor;NEVLib.Pickup_DoorArmor_Fine,
             table install
             {
-                items
-                {
-                    1
-                    {
-                        tags = base:screwdriver,
-                        count = 1,
-                        keep = true,
-                        equip = primary,
-                    }
-                }
-                time = 500,
-                skills = Mechanics:4,
-                recipes = Intermediate Mechanics,
                 requireInstalled = DoorRearLeft;WindowRearLeft,
-                test = Vehicles.InstallTest.Default,
-                complete = NEVLib.Armor.installComplete,
-            }
-            table uninstall
-            {
-                items
-                {
-                    1
-                    {
-                        tags = base:screwdriver,
-                        count = 1,
-                        keep = true,
-                        equip = primary,
-                    }
-                }
-                time = 500,
-                skills = Mechanics:4,
-                recipes = Intermediate Mechanics,
-                test = Vehicles.UninstallTest.Default,
-                complete = Vehicles.UninstallComplete.Default,
-            }
-            lua
-            {
-                create = NEVLib.Armor.create,
-                init = NEVLib.Armor.init,
             }
         }
         part NEVArmorWindowRearRight
@@ -1048,54 +854,11 @@ module Base
             {
                 file = NEV_Cybertruck_OptDoorArmorRR,
             }
-            parent = DoorRearRight,
-            area = SeatRearRight,
-            mechanicArea = Right,
-            category = bodywork,
-            itemType = NEVLib.Pickup_DoorArmor;NEVLib.Pickup_DoorArmor_Fine,
             specificItem = false,
-            durability = 5,
+            itemType = NEVLib.Pickup_DoorArmor;NEVLib.Pickup_DoorArmor_Fine,
             table install
             {
-                items
-                {
-                    1
-                    {
-                        tags = base:screwdriver,
-                        count = 1,
-                        keep = true,
-                        equip = primary,
-                    }
-                }
-                time = 500,
-                skills = Mechanics:4,
-                recipes = Intermediate Mechanics,
                 requireInstalled = DoorRearRight;WindowRearRight,
-                test = Vehicles.InstallTest.Default,
-                complete = NEVLib.Armor.installComplete,
-            }
-            table uninstall
-            {
-                items
-                {
-                    1
-                    {
-                        tags = base:screwdriver,
-                        count = 1,
-                        keep = true,
-                        equip = primary,
-                    }
-                }
-                time = 500,
-                skills = Mechanics:4,
-                recipes = Intermediate Mechanics,
-                test = Vehicles.UninstallTest.Default,
-                complete = Vehicles.UninstallComplete.Default,
-            }
-            lua
-            {
-                create = NEVLib.Armor.create,
-                init = NEVLib.Armor.init,
             }
         }
         part NEVArmorWindshield
@@ -1104,54 +867,8 @@ module Base
             {
                 file = NEV_Cybertruck_OptWindshieldFront,
             }
-            area = Engine,
-            mechanicArea = Engine,
-            category = bodywork,
-            itemType = NEVLib.Pickup_WindshieldArmor;NEVLib.Pickup_WindshieldArmor_Fine,
             specificItem = false,
-            durability = 5,
-            table install
-            {
-                items
-                {
-                    1
-                    {
-                        tags = base:screwdriver,
-                        count = 1,
-                        keep = true,
-                        equip = primary,
-                    }
-                }
-                time = 550,
-                skills = Mechanics:4,
-                recipes = Intermediate Mechanics,
-                requireInstalled = Windshield,
-                test = Vehicles.InstallTest.Default,
-                complete = NEVLib.Armor.installComplete,
-            }
-            table uninstall
-            {
-                items
-                {
-                    1
-                    {
-                        tags = base:screwdriver,
-                        count = 1,
-                        keep = true,
-                        equip = primary,
-                    }
-                }
-                time = 550,
-                skills = Mechanics:4,
-                recipes = Intermediate Mechanics,
-                test = Vehicles.UninstallTest.Default,
-                complete = Vehicles.UninstallComplete.Default,
-            }
-            lua
-            {
-                create = NEVLib.Armor.create,
-                init = NEVLib.Armor.init,
-            }
+            itemType = NEVLib.Pickup_WindshieldArmor;NEVLib.Pickup_WindshieldArmor_Fine,
         }
         part NEVArmorWindshieldRear
         {
@@ -1159,54 +876,8 @@ module Base
             {
                 file = NEV_Cybertruck_OptWindshieldRear,
             }
-            area = TruckBed,
-            mechanicArea = Back,
-            category = bodywork,
-            itemType = NEVLib.Pickup_WindshieldRearArmor;NEVLib.Pickup_WindshieldRearArmor_Fine,
             specificItem = false,
-            durability = 5,
-            table install
-            {
-                items
-                {
-                    1
-                    {
-                        tags = base:screwdriver,
-                        count = 1,
-                        keep = true,
-                        equip = primary,
-                    }
-                }
-                time = 700,
-                skills = Mechanics:4,
-                recipes = Intermediate Mechanics,
-                requireInstalled = WindshieldRear,
-                test = Vehicles.InstallTest.Default,
-                complete = NEVLib.Armor.installComplete,
-            }
-            table uninstall
-            {
-                items
-                {
-                    1
-                    {
-                        tags = base:screwdriver,
-                        count = 1,
-                        keep = true,
-                        equip = primary,
-                    }
-                }
-                time = 700,
-                skills = Mechanics:4,
-                recipes = Intermediate Mechanics,
-                test = Vehicles.UninstallTest.Default,
-                complete = Vehicles.UninstallComplete.Default,
-            }
-            lua
-            {
-                create = NEVLib.Armor.create,
-                init = NEVLib.Armor.init,
-            }
+            itemType = NEVLib.Pickup_WindshieldRearArmor;NEVLib.Pickup_WindshieldRearArmor_Fine,
         }
         part NEVBullbarFront
         {
@@ -1219,53 +890,11 @@ module Base
                 file = NEV_Cybertruck_OptBullbarFront,
             }
             parent = EngineDoor,
-            area = Engine,
-            mechanicArea = Engine,
-            category = bodywork,
-            itemType = NEVLib.Pickup_BullbarFront;NEVLib.Pickup_BullbarFront_Fine,
             specificItem = false,
-            durability = 5,
+            itemType = NEVLib.Pickup_BullbarFront;NEVLib.Pickup_BullbarFront_Fine,
             table install
             {
-                items
-                {
-                    1
-                    {
-                        tags = base:wrench,
-                        count = 1,
-                        keep = true,
-                        equip = primary,
-                    }
-                }
-                time = 450,
-                skills = Mechanics:3,
-                recipes = Intermediate Mechanics,
                 requireInstalled = EngineDoor,
-                test = Vehicles.InstallTest.Default,
-                complete = NEVLib.Armor.installComplete,
-            }
-            table uninstall
-            {
-                items
-                {
-                    1
-                    {
-                        tags = base:wrench,
-                        count = 1,
-                        keep = true,
-                        equip = primary,
-                    }
-                }
-                time = 450,
-                skills = Mechanics:3,
-                recipes = Intermediate Mechanics,
-                test = Vehicles.UninstallTest.Default,
-                complete = Vehicles.UninstallComplete.Default,
-            }
-            lua
-            {
-                create = NEVLib.Armor.create,
-                init = NEVLib.Armor.init,
             }
         }
         part NEVBullbarRear
@@ -1279,53 +908,11 @@ module Base
                 file = NEV_Cybertruck_OptBullbarRear,
             }
             parent = TrunkDoor,
-            area = TruckBed,
-            mechanicArea = Back,
-            category = bodywork,
-            itemType = NEVLib.Pickup_BullbarRear;NEVLib.Pickup_BullbarRear_Fine,
             specificItem = false,
-            durability = 5,
+            itemType = NEVLib.Pickup_BullbarRear;NEVLib.Pickup_BullbarRear_Fine,
             table install
             {
-                items
-                {
-                    1
-                    {
-                        tags = base:wrench,
-                        count = 1,
-                        keep = true,
-                        equip = primary,
-                    }
-                }
-                time = 450,
-                skills = Mechanics:3,
-                recipes = Intermediate Mechanics,
                 requireInstalled = TrunkDoor,
-                test = Vehicles.InstallTest.Default,
-                complete = NEVLib.Armor.installComplete,
-            }
-            table uninstall
-            {
-                items
-                {
-                    1
-                    {
-                        tags = base:wrench,
-                        count = 1,
-                        keep = true,
-                        equip = primary,
-                    }
-                }
-                time = 450,
-                skills = Mechanics:3,
-                recipes = Intermediate Mechanics,
-                test = Vehicles.UninstallTest.Default,
-                complete = Vehicles.UninstallComplete.Default,
-            }
-            lua
-            {
-                create = NEVLib.Armor.create,
-                init = NEVLib.Armor.init,
             }
         }
         part NEVRoofRack
@@ -1334,59 +921,8 @@ module Base
             {
                 file = NEV_Cybertruck_OptRoofRack,
             }
-            area = TruckBed,
-            mechanicArea = Back,
-            category = bodywork,
-            itemType = NEVLib.Pickup_RoofRack,
             specificItem = false,
-            durability = 5,
-            container
-            {
-                capacity = 50,
-                test = NEVLib.Armor.roofRackAccess,
-            }
-            table install
-            {
-                items
-                {
-                    1
-                    {
-                        tags = base:wrench,
-                        count = 1,
-                        keep = true,
-                        equip = primary,
-                    }
-                }
-                time = 1500,
-                skills = Mechanics:1,
-                recipes = Intermediate Mechanics,
-                test = Vehicles.InstallTest.Default,
-                complete = NEVLib.Armor.installComplete,
-            }
-            table uninstall
-            {
-                items
-                {
-                    1
-                    {
-                        tags = base:wrench,
-                        count = 1,
-                        keep = true,
-                        equip = primary,
-                    }
-                }
-                time = 1500,
-                skills = Mechanics:1,
-                recipes = Intermediate Mechanics,
-                requireEmpty = true,
-                test = Vehicles.UninstallTest.Default,
-                complete = Vehicles.UninstallComplete.Default,
-            }
-            lua
-            {
-                create = NEVLib.Armor.create,
-                init = NEVLib.Armor.init,
-            }
+            itemType = NEVLib.Pickup_RoofRack,
         }
         part NEVTireGuardFrontLeft
         {
@@ -1394,55 +930,8 @@ module Base
             {
                 file = NEV_Cybertruck_OptTireGuardL,
             }
-            wheel = FrontLeft,
-            area = TireFrontLeft,
-            mechanicArea = Left,
-            category = tire,
-            itemType = NEVLib.Pickup_TireGuard;NEVLib.Pickup_TireGuard_Fine,
             specificItem = false,
-            durability = 5,
-            table install
-            {
-                items
-                {
-                    1
-                    {
-                        tags = base:wrench,
-                        count = 1,
-                        keep = true,
-                        equip = primary,
-                    }
-                }
-                time = 400,
-                skills = Mechanics:3,
-                recipes = Intermediate Mechanics,
-                requireInstalled = TireFrontLeft,
-                test = Vehicles.InstallTest.Default,
-                complete = NEVLib.Armor.installComplete,
-            }
-            table uninstall
-            {
-                items
-                {
-                    1
-                    {
-                        tags = base:wrench,
-                        count = 1,
-                        keep = true,
-                        equip = primary,
-                    }
-                }
-                time = 400,
-                skills = Mechanics:3,
-                recipes = Intermediate Mechanics,
-                test = Vehicles.UninstallTest.Default,
-                complete = Vehicles.UninstallComplete.Default,
-            }
-            lua
-            {
-                create = NEVLib.Armor.create,
-                init = NEVLib.Armor.init,
-            }
+            itemType = NEVLib.Pickup_TireGuard;NEVLib.Pickup_TireGuard_Fine,
         }
         part NEVTireGuardFrontRight
         {
@@ -1450,55 +939,8 @@ module Base
             {
                 file = NEV_Cybertruck_OptTireGuardR,
             }
-            wheel = FrontRight,
-            area = TireFrontRight,
-            mechanicArea = Right,
-            category = tire,
-            itemType = NEVLib.Pickup_TireGuard;NEVLib.Pickup_TireGuard_Fine,
             specificItem = false,
-            durability = 5,
-            table install
-            {
-                items
-                {
-                    1
-                    {
-                        tags = base:wrench,
-                        count = 1,
-                        keep = true,
-                        equip = primary,
-                    }
-                }
-                time = 400,
-                skills = Mechanics:3,
-                recipes = Intermediate Mechanics,
-                requireInstalled = TireFrontRight,
-                test = Vehicles.InstallTest.Default,
-                complete = NEVLib.Armor.installComplete,
-            }
-            table uninstall
-            {
-                items
-                {
-                    1
-                    {
-                        tags = base:wrench,
-                        count = 1,
-                        keep = true,
-                        equip = primary,
-                    }
-                }
-                time = 400,
-                skills = Mechanics:3,
-                recipes = Intermediate Mechanics,
-                test = Vehicles.UninstallTest.Default,
-                complete = Vehicles.UninstallComplete.Default,
-            }
-            lua
-            {
-                create = NEVLib.Armor.create,
-                init = NEVLib.Armor.init,
-            }
+            itemType = NEVLib.Pickup_TireGuard;NEVLib.Pickup_TireGuard_Fine,
         }
         part NEVTireGuardRearLeft
         {
@@ -1506,55 +948,8 @@ module Base
             {
                 file = NEV_Cybertruck_OptTireGuardL,
             }
-            wheel = RearLeft,
-            area = TireRearLeft,
-            mechanicArea = Left,
-            category = tire,
-            itemType = NEVLib.Pickup_TireGuard;NEVLib.Pickup_TireGuard_Fine,
             specificItem = false,
-            durability = 5,
-            table install
-            {
-                items
-                {
-                    1
-                    {
-                        tags = base:wrench,
-                        count = 1,
-                        keep = true,
-                        equip = primary,
-                    }
-                }
-                time = 400,
-                skills = Mechanics:3,
-                recipes = Intermediate Mechanics,
-                requireInstalled = TireRearLeft,
-                test = Vehicles.InstallTest.Default,
-                complete = NEVLib.Armor.installComplete,
-            }
-            table uninstall
-            {
-                items
-                {
-                    1
-                    {
-                        tags = base:wrench,
-                        count = 1,
-                        keep = true,
-                        equip = primary,
-                    }
-                }
-                time = 400,
-                skills = Mechanics:3,
-                recipes = Intermediate Mechanics,
-                test = Vehicles.UninstallTest.Default,
-                complete = Vehicles.UninstallComplete.Default,
-            }
-            lua
-            {
-                create = NEVLib.Armor.create,
-                init = NEVLib.Armor.init,
-            }
+            itemType = NEVLib.Pickup_TireGuard;NEVLib.Pickup_TireGuard_Fine,
         }
         part NEVTireGuardRearRight
         {
@@ -1562,55 +957,8 @@ module Base
             {
                 file = NEV_Cybertruck_OptTireGuardR,
             }
-            wheel = RearRight,
-            area = TireRearRight,
-            mechanicArea = Right,
-            category = tire,
-            itemType = NEVLib.Pickup_TireGuard;NEVLib.Pickup_TireGuard_Fine,
             specificItem = false,
-            durability = 5,
-            table install
-            {
-                items
-                {
-                    1
-                    {
-                        tags = base:wrench,
-                        count = 1,
-                        keep = true,
-                        equip = primary,
-                    }
-                }
-                time = 400,
-                skills = Mechanics:3,
-                recipes = Intermediate Mechanics,
-                requireInstalled = TireRearRight,
-                test = Vehicles.InstallTest.Default,
-                complete = NEVLib.Armor.installComplete,
-            }
-            table uninstall
-            {
-                items
-                {
-                    1
-                    {
-                        tags = base:wrench,
-                        count = 1,
-                        keep = true,
-                        equip = primary,
-                    }
-                }
-                time = 400,
-                skills = Mechanics:3,
-                recipes = Intermediate Mechanics,
-                test = Vehicles.UninstallTest.Default,
-                complete = Vehicles.UninstallComplete.Default,
-            }
-            lua
-            {
-                create = NEVLib.Armor.create,
-                init = NEVLib.Armor.init,
-            }
+            itemType = NEVLib.Pickup_TireGuard;NEVLib.Pickup_TireGuard_Fine,
         }
         part WindowFrontLeft
         {
