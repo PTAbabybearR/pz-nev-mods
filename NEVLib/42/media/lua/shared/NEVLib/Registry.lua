@@ -36,10 +36,11 @@ Registry.DEFAULTS = {
     -- set by the library, not the pack: the reference capacity = the powertrain's middle battery
     -- (Registry.refBatteryKWh); the car's draw is solved on it. The battery fitted has its own (batteryItemKWh).
     batteryKWh = false,
-    idleKW = 0.6,                -- powered, standing still
-    driveA = 0.08,               -- kW per km/h
-    driveB = 0.0009,             -- kW per (km/h)^2
-    heaterKW = 1.0,              -- heater / AC while active (powered)
+    -- 必填，真车的 kW：每台车的能耗不同，库里放一个值就等于把某一台车的数套给别的车
+    idleKW = false,              -- powered, standing still
+    driveA = false,              -- kW per km/h
+    driveB = false,              -- kW per (km/h)^2
+    heaterKW = false,            -- heater / AC while active (powered)
     massKg = false,              -- required
     -- the top speed while driving forward on the throttle: the script maxSpeed is the steering
     -- reference (130, every NEV), this is set as the runtime top speed while the throttle is down (Parts.applyLimp),
@@ -69,12 +70,10 @@ Registry.DEFAULTS = {
     -- { [part id] = chance 0..1 } of an add-on coming with a spawned car
     armor = false,
     armorSpawn = false,
-    -- where the car spawns (NEVLib/Spawns): { [zone] = share of that zone table's cars } for the zones
-    -- where it should be more common than the library's base share; every other ordinary-car zone gets the base
+    -- where the car spawns (NEVLib/Spawns), by its price class: { parkingstall = share (the traffic jams take it
+    -- too), medium = weight, good = weight, and trailerpark / bad / sport / junkyard = share only where it belongs };
+    -- a zone not declared spawns none of it, false = the car never spawns
     spawn = false,
-    -- the model pack's own spawn switch: "<table>.<key>" of its boolean sandbox
-    -- option SandboxVars.<table>.<key> (the table is the part of the option name before the dot, not NEVLib)
-    spawnOption = false,
     -- part models hidden while a door is open (NEVLib/HideWhenOpen): { { door = id, model = id, part = id? } }
     hideWhenOpen = false,
     -- a car one can look into: its skins carry the glass marks (NEVLib/CabinView)
@@ -167,7 +166,10 @@ end
 
 -- What a model pack must say itself (no silent library
 -- default that is really one car's value), and every key it may use.
-Registry.REQUIRED = { "powertrain", "massKg" }
+Registry.REQUIRED = { "powertrain", "massKg", "idleKW", "driveA", "driveB", "heaterKW" }
+-- 和真车有关、但有合理通用值的键：没写就用默认值，并记一条 WARN 点名，让新车型包知道自己套用了什么。
+-- 锚定原版的库常量不列在这里。
+Registry.ADVISED = { "campingKW", "regenEfficiency", "cabinSealParts", "initialSocMin", "initialSocMax", "chargePortSide" }
 Registry.POWERTRAINS = { BEV = true, EREV = true }
 Registry.PORT_SIDES = { FrontLeft = true, FrontRight = true, RearLeft = true, RearRight = true }
 local spareTireSides = { Front = true, Rear = true, Left = true, Right = true }
@@ -213,22 +215,17 @@ function Registry.validateGasTankL(full)
     return problems
 end
 
--- Problems of a spawnOption declaration: false, or a string with exactly one dot, both sides non-empty, and a
--- table that is not the library's own NEVLib (every pack would write the same key there).
-function Registry.validateSpawnOption(opt)
-    if opt == nil or opt == false then return {} end
-    local bad = { "spawnOption " .. tostring(opt) .. " (\"<table>.<key>\", table not NEVLib)" }
-    if type(opt) ~= "string" then return bad end
-    local tbl = string.match(opt, "^([^%.]+)%.[^%.]+$")
-    if not tbl or tbl == "NEVLib" then return bad end
-    return {}
-end
-
 -- Problems of a registered model (list of strings, empty when fine).
 function Registry.validate(full)
     local problems = {}
     for _, k in ipairs(full.missingRequired or {}) do problems[#problems + 1] = "missing " .. k end
     for _, k in ipairs(full.unknownKeys or {}) do problems[#problems + 1] = "unknown key " .. k end
+    for _, k in ipairs(Registry.SCALED_KEYS) do
+        local v = full.real and full.real[k]
+        if v ~= nil and v ~= false and (type(v) ~= "number" or v < 0) then
+            problems[#problems + 1] = k .. " " .. tostring(v) .. " (kW >= 0)"
+        end
+    end
     if not Registry.POWERTRAINS[full.powertrain] then problems[#problems + 1] = "powertrain " .. tostring(full.powertrain) end
     if type(full.batteryKWh) ~= "number" or full.batteryKWh <= 0 then problems[#problems + 1] = "batteryKWh" end
     if full.packBatteryKWh ~= nil then
@@ -257,7 +254,6 @@ function Registry.validate(full)
         or (manual.part ~= nil and (type(manual.part) ~= "string" or manual.part == ""))) then
         problems[#problems + 1] = "manualLoot (item full type and optional container part id)"
     end
-    for _, s in ipairs(Registry.validateSpawnOption(full.spawnOption)) do problems[#problems + 1] = s end
     if full.burnt ~= false and (type(full.burnt) ~= "string" or not string.find(full.burnt, "Burnt", 1, true)) then
         problems[#problems + 1] = "burnt " .. tostring(full.burnt) .. " (a vehicle script name with Burnt in it)"
     end
@@ -296,7 +292,12 @@ function Registry.register(scriptName, cfg)
     for k, v in pairs(Registry.DEFAULTS) do full[k] = v end
     full.missingRequired, full.unknownKeys = {}, {}
     for _, k in ipairs(Registry.REQUIRED) do
-        if not cfg or cfg[k] == nil then full.missingRequired[#full.missingRequired + 1] = k end
+        -- 写成 false 和没写一样：false 是 DEFAULTS 里「必填」的占位，放过去就会被当成 0 悄悄算下去
+        if not cfg or cfg[k] == nil or cfg[k] == false then full.missingRequired[#full.missingRequired + 1] = k end
+    end
+    full.defaultedKeys = {}
+    for _, k in ipairs(Registry.ADVISED) do
+        if not cfg or cfg[k] == nil then full.defaultedKeys[#full.defaultedKeys + 1] = k end
     end
     for k, v in pairs(cfg or {}) do
         if Registry.DEFAULTS[k] == nil and not Registry.EXTRA_KEYS[k] then
@@ -313,7 +314,8 @@ function Registry.register(scriptName, cfg)
     full.real = {}
     for _, k in ipairs(Registry.SCALED_KEYS) do
         full.real[k] = full[k]
-        full[k] = full[k] * full.energyScale
+        -- 缺失或写错由 validate 报出；这里按 0 记，免得注册和每帧计算报错
+        full[k] = type(full[k]) == "number" and full[k] * full.energyScale or 0
     end
     full.scriptName = scriptName
     local spare = full.spareTire
@@ -321,6 +323,10 @@ function Registry.register(scriptName, cfg)
         Util.log("WARN", { where = "Registry.register", model = scriptName,
             problem = "spareTire requires part, side (Front/Rear/Left/Right) and damageParts (body part ids)" })
         full.spareTire = false
+    end
+    if #full.defaultedKeys > 0 then
+        Util.log("WARN", { where = "Registry.register", model = scriptName,
+            defaulted = table.concat(full.defaultedKeys, ",") })
     end
     local problems = Registry.validate(full)
     if #problems > 0 then

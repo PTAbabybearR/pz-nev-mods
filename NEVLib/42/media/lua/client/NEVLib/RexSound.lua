@@ -70,11 +70,13 @@ end
 
 -- After every shared scan (NEVLib.Nearby, every 500 ms): the cars around follow their extender, the ones
 -- no longer around (out of range, removed) are stopped.
-function RexSound.onScan(found)
-    local seen = {}
-    for _, v in ipairs(found) do
-        seen[v] = true
-        RexSound.updateVehicle(v, State.get(v).rexOn == true)
+function RexSound.onScan(found, player, cfgOf, stateOf)
+    local seen = cfgOf or {}
+    local readState = stateOf or State.get
+    for i = 1, #found do
+        local v = found[i]
+        if not cfgOf then seen[v] = true end
+        RexSound.updateVehicle(v, readState(v).rexOn == true)
     end
     for v in pairs(playing) do
         if not seen[v] then RexSound.updateVehicle(v, false) end

@@ -15,6 +15,7 @@
 require "NEVLib/Util"
 require "NEVLib/Registry"
 require "Vehicles/TimedActions/ISUninstallVehiclePart"
+require "TimedActions/ISEquipHeavyItem"
 
 local Util, Registry = NEVLib.Util, NEVLib.Registry
 local HeavyParts = {}
@@ -40,6 +41,40 @@ function ISUninstallVehiclePart:complete()
     local item = self.part and self.part:getInventoryItem()
     local r = origComplete(self)
     if item and self.part:getInventoryItem() == nil then afterGuarded(self.vehicle, item, self.character) end
+    return r
+end
+
+-- 从地上抱起重物时，原版 ISEquipHeavyItem:complete 只把物品放到身上，不清地上那个物件：背包窗口一刷新
+-- （ISInventoryPage 把附近地上物件里的物品重新放进地面容器），零件就从手里回到地上；装到车上以后地上也还留着一份。
+-- 所以抱稳以后把地上那个物件清掉。只管核心库认得的动力电池和增程器，原版和别的 mod 的重物不碰；只在单机做。
+local function isOurs(item)
+    local t = item:getFullType()
+    return Registry.batteryItemKWh(t) ~= nil or t == "NEVLib.RangeExtender"
+end
+
+function HeavyParts.afterPickUp(item, chr)
+    if (isClient and isClient()) or (isServer and isServer()) then return false end
+    if not item or not chr or not isOurs(item) then return false end
+    local world = item:getWorldItem()
+    local sq = world and world:getSquare()
+    -- 物品确实在身上、在手里才清；否则地上那份可能就是唯一的一份
+    if not sq or not chr:getInventory():contains(item) or chr:getPrimaryHandItem() ~= item then return false end
+    -- 写法照原版单机拾取：client/TimedActions/ISGrabItemAction.lua 的 transferItem（For SP only）
+    sq:transmitRemoveItemFromSquare(world)
+    world:removeFromWorld()
+    world:removeFromSquare()
+    world:setSquare(nil)
+    item:setWorldItem(nil)
+    ISInventoryPage.renderDirty = true
+    return true
+end
+
+local pickUpGuarded = Util.guard("heavyPickUp", HeavyParts.afterPickUp)
+
+local origPickUp = ISEquipHeavyItem.complete
+function ISEquipHeavyItem:complete()
+    local r = origPickUp(self)
+    pickUpGuarded(self.item, self.character)
     return r
 end
 

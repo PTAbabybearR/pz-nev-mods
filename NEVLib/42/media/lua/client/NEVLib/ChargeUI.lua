@@ -99,21 +99,6 @@ function ChargeUI.view3D()
     return false
 end
 
--- After every shared scan (NEVLib.Nearby): the charging NEVs
--- within RADIUS of the player.
-Nearby.onScan(Util.guard("chargeUIScan", function(found, player)   -- its own name: the draw is "chargeUI"
-    local px, py = player:getX(), player:getY()
-    local r = ChargeUI.RADIUS
-    local list = {}
-    for _, v in ipairs(found) do
-        -- charging first: most cars around are not, and their position costs two Java calls
-        if State.get(v).charge and math.abs(v:getX() - px) <= r and math.abs(v:getY() - py) <= r then
-            list[#list + 1] = v
-        end
-    end
-    tracked = list
-end))
-
 local whiteTex, plugTex, fuelTex = nil, nil, nil
 local function textures()
     if whiteTex == nil then whiteTex = getTexture("media/ui/NEVLib/white.png") or false end
@@ -224,6 +209,36 @@ end
 -- A charge started from the menu shows up immediately.
 function ChargeUI.rescan() Nearby.rescan() end
 
-Events.OnPostUIDraw.Add(Util.guard("chargeUI", draw))
+local drawFn = Util.guard("chargeUI", draw)
+local drawing = false
+
+-- When neither kind of bar has anything to draw, there is no work for OnPostUIDraw.
+-- Both scans notify this function; a menu-triggered charge rescan still shows its bar immediately.
+local function syncDraw()
+    local wanted = tracked[1] ~= nil or Refuel.list()[1] ~= nil
+    if wanted == drawing then return end
+    if wanted then Events.OnPostUIDraw.Add(drawFn) else Events.OnPostUIDraw.Remove(drawFn) end
+    drawing = wanted
+end
+
+Refuel.onActivityChanged = syncDraw
+syncDraw()
+
+-- After every shared scan (NEVLib.Nearby): the charging NEVs
+-- within RADIUS of the player.
+Nearby.onScan(Util.guard("chargeUIScan", function(found, player, cfgOf, stateOf)  -- the draw is "chargeUI"
+    local px, py = player:getX(), player:getY()
+    local r = ChargeUI.RADIUS
+    local list = {}
+    for i = 1, #found do
+        local v = found[i]
+        -- charging first: most cars around are not, and their position costs two Java calls
+        if stateOf(v).charge and math.abs(v:getX() - px) <= r and math.abs(v:getY() - py) <= r then
+            list[#list + 1] = v
+        end
+    end
+    tracked = list
+    syncDraw()
+end))
 
 return ChargeUI

@@ -101,11 +101,16 @@ function Battery.settle(vehicle, why)
     Util.settlePart(vehicle, Battery.part(vehicle), Battery.updateFn, why)
 end
 
-function Battery.isPowered(vehicle)
-    local part = Battery.part(vehicle)
-    if not part or not part:getInventoryItem() then return false end -- no battery fitted: never powered
+-- state: the car's state when the caller already holds it; item: the battery part's item when the caller already
+-- holds it (false: none fitted).
+function Battery.isPowered(vehicle, state, item)
+    if item == nil then
+        local part = Battery.part(vehicle)
+        item = part and part:getInventoryItem()
+    end
+    if not item then return false end                    -- no battery fitted: never powered
     if vehicle:isEngineRunning() then return true end
-    return NEVLib.State.get(vehicle).camping == true
+    return (state or NEVLib.State.get(vehicle)).camping == true
 end
 
 -- The charge a car that is neither easy-use nor a "good car" spawns with follows the vanilla "initial gas" and

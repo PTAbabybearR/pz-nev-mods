@@ -1,0 +1,303 @@
+/* Copyright (c) 2026 熊叔
+   This Source Code Form is subject to the terms of the Mozilla Public
+   License, v. 2.0. If a copy of the MPL was not distributed with this
+   file, You can obtain one at https://mozilla.org/MPL/2.0/.
+   Parts of this file reuse Project Zomboid content, (c) The Indie Stone; those
+   parts are not covered by this licence. See NOTICE.txt. */
+module Base
+{
+    /* 每台车共用的零件模板。车辆脚本用 template = <名>, 引入；模板的零件加在这一行所在的位置
+       （VehicleScript.Load 按块里的元素顺序处理），零件 id 和原版、和已发布的车一致，老存档按 id 认零件。
+       车自己的东西（模型、所在区域、物品类型、容量）写在这一行后面的 part <id> { } 里，合并进模板的零件。
+       顶替原版模板的（电池、电机、暖风）在模板里先套原版模板再改，车辆脚本里用它们代替原版那一行。
+       合并时 table 逐键合并，lua 块却整块替换原来的（服务端自检 screen-hooks），所以这里的 lua 块写全原版的项；
+       车辆脚本里覆盖这些零件时不要再写 lua 块。 */
+
+    /* 动力电池：原版 Battery 零件改成牵引电池。车辆脚本用下面按动力形式分的两个，不直接用这个。
+       specificItem 默认 true，会在物品名后面加车的 mechanicType，所以关掉。
+       装拆：电工 2 级，螺丝刀加扳手，时间 300；键合并进原版模板的 table（第 1 件螺丝刀留着，第 2 件加扳手）。
+       和原版零件一样，技能不是硬门槛，不够时成功率下降（VehicleUtils.calculateInstallationSuccess）。 */
+    template vehicle NEVBattery
+    {
+        template = Battery,
+        part Battery
+        {
+            specificItem = false,
+            /* 重零件是双手抱着装的：原版换工具到手上时会把抱着的扔到地上，安装就作废。
+               所以安装的工具只要求带着，不写 equip。编号的一段会整段替换原版模板的，要写全。 */
+            table install
+            {
+                items
+                {
+                    1
+                    {
+                        tags = base:screwdriver,
+                        count = 1,
+                        keep = true,
+                    }
+                    2
+                    {
+                        tags = base:wrench,
+                        count = 1,
+                        keep = true,
+                    }
+                }
+                time = 300,
+                skills = Electricity:2,
+            }
+            table uninstall
+            {
+                items
+                {
+                    2
+                    {
+                        tags = base:wrench,
+                        count = 1,
+                        keep = true,
+                    }
+                }
+                time = 300,
+                skills = Electricity:2,
+                /* 原版规则之外，露营、充电时不能拆 */
+                test = NEVLib.Parts.batteryUninstallTest,
+            }
+            lua
+            {
+                create = NEVLib.Parts.createBattery,
+                update = NEVLib.Parts.updateBattery,
+            }
+        }
+    }
+
+    /* 纯电车的电池：核心库的三档纯电电池（新车刷出其中一档，NEVLib.Battery.create） */
+    template vehicle NEVBatteryBEV
+    {
+        template = NEVBattery,
+        part Battery
+        {
+            specificItem = false,
+            itemType = NEVLib.TractionBatteryBEV_Low;NEVLib.TractionBatteryBEV_Mid;NEVLib.TractionBatteryBEV_High,
+        }
+    }
+
+    /* 增程车的电池：核心库的三档增程电池 */
+    template vehicle NEVBatteryEREV
+    {
+        template = NEVBattery,
+        part Battery
+        {
+            specificItem = false,
+            itemType = NEVLib.TractionBatteryEREV_Low;NEVLib.TractionBatteryEREV_Mid;NEVLib.TractionBatteryEREV_High,
+        }
+    }
+
+    /* 电机：原版 Engine 零件，update 换成电机的（也让零件更新一直跑） */
+    template vehicle NEVMotor
+    {
+        template = Engine,
+        part Engine
+        {
+            lua
+            {
+                create = Vehicles.Create.Engine,
+                update = NEVLib.Parts.updateMotor,
+                checkEngine = Vehicles.CheckEngine.Engine,
+            }
+        }
+    }
+
+    /* 暖风：原版 Heater 零件，耗电由核心库算 */
+    template vehicle NEVHeater
+    {
+        template = Heater,
+        part Heater
+        {
+            category = engine,
+            lua
+            {
+                update = NEVLib.Parts.updateHeater,
+            }
+        }
+    }
+
+    /* 增程车的油箱：原版二型的小、中、大油箱（mechanicType 的数字由引擎加），容量由核心库按车的
+       Register.lua gasTankL 写进装着的油箱：create／init／安装／读档／update 时写，拆下时还原
+       （NEVLib.Parts.fitGasTank）。 */
+    template vehicle NEVGasTank
+    {
+        part GasTank
+        {
+            mechanicArea = Back,
+            area = GasTank,
+            category = gastank,
+            itemType = Base.SmallGasTank;Base.NormalGasTank;Base.BigGasTank,
+            mechanicRequireKey = true,
+            durability = 5,
+            container
+            {
+                test = Vehicles.ContainerAccess.GasTank,
+                contentType = Gasoline,
+                /* 关掉：原版 getNumberByCondition 把容量下限定在 5，3／4 L 会显示成 5 L，5 L 也永远不会变小 */
+                conditionAffectsCapacity = false,
+            }
+            lua
+            {
+                create = NEVLib.Parts.createGasTank,
+                init = NEVLib.Parts.initGasTank,
+                update = NEVLib.Parts.updateGasTank,
+            }
+            table install
+            {
+                items
+                {
+                    1
+                    {
+                        tags = base:screwdriver,
+                        count = 1,
+                        keep = true,
+                        equip = secondary,
+                    }
+                    2
+                    {
+                        tags = base:wrench,
+                        count = 1,
+                        keep = true,
+                        equip = primary,
+                    }
+                }
+                time = 500,
+                skills = Mechanics:7,
+                recipes = Intermediate Mechanics,
+                test = Vehicles.InstallTest.Default,
+                complete = NEVLib.Parts.installGasTank,
+            }
+            table uninstall
+            {
+                items
+                {
+                    1
+                    {
+                        tags = base:screwdriver,
+                        count = 1,
+                        keep = true,
+                        equip = secondary,
+                    }
+                    2
+                    {
+                        tags = base:wrench,
+                        count = 1,
+                        keep = true,
+                        equip = primary,
+                    }
+                }
+                time = 500,
+                skills = Mechanics:7,
+                recipes = Intermediate Mechanics,
+                test = Vehicles.UninstallTest.Default,
+                requireEmpty = true,
+                complete = NEVLib.Parts.uninstallGasTank,
+            }
+        }
+    }
+
+    /* 增程器：核心库的增程器物品，装在机舱 */
+    template vehicle NEVRangeExtender
+    {
+        part NEVRangeExtender
+        {
+            mechanicArea = Engine,
+            area = Engine,
+            category = engine,
+            itemType = NEVLib.RangeExtender,
+            specificItem = false,
+            mechanicRequireKey = true,
+            durability = 5,
+            /* 双手抱着装，工具不写 equip，原因同 NEVBattery */
+            table install
+            {
+                items
+                {
+                    1
+                    {
+                        tags = base:wrench,
+                        count = 1,
+                        keep = true,
+                    }
+                }
+                time = 800,
+                skills = Mechanics:5,
+                recipes = Intermediate Mechanics,
+                test = Vehicles.InstallTest.Default,
+                door = EngineDoor,
+            }
+            table uninstall
+            {
+                items
+                {
+                    1
+                    {
+                        tags = base:wrench,
+                        count = 1,
+                        keep = true,
+                        equip = primary,
+                    }
+                }
+                time = 800,
+                skills = Mechanics:5,
+                recipes = Intermediate Mechanics,
+                test = Vehicles.UninstallTest.Default,
+            }
+            lua
+            {
+                create = NEVLib.Parts.createRangeExtender,
+                update = NEVLib.Parts.updateRangeExtender,
+            }
+        }
+    }
+
+    /* 车载冰箱：核心库的冰箱物品。车辆脚本在后面写本车的 area。
+       它是容器，战利品窗口按零件顺序排容器按钮：这一行写在座位和手套箱后面。
+       容量 20 是原版最小的冰箱；老存档里更小的读档时调大（NEVLib.Fridge.CAPACITY）。 */
+    template vehicle NEVFridge
+    {
+        part NEVFridge
+        {
+            mechanicArea = Interior,
+            specificItem = false,
+            itemType = NEVLib.Fridge,
+            mechanicRequireKey = true,
+            durability = 3,
+            container
+            {
+                capacity = 20,
+                test = NEVLib.Parts.fridgeAccess,
+            }
+            lua
+            {
+                create = NEVLib.Parts.createFridge,
+                update = NEVLib.Parts.updateFridge,
+            }
+        }
+    }
+
+    /* 充电时插在充电口上的充电枪：按充电方式显示 Fast／Slow，由各客户端的 NEVLib ChargeLook 切换，
+       不充电时都藏起来。没有物品：装不上也拆不下，维修窗口不列（nodisplay）。
+       车辆脚本在后面写两个模型 model Fast、model Slow。 */
+    template vehicle NEVChargeGun
+    {
+        part NEVChargeGun
+        {
+            setAllModelsVisible = false,
+            category = nodisplay,
+        }
+    }
+
+    /* 充电口区域：充电桩要在它 4 格内、储能电源（便携电站）2 格内才能充（NEVLib.Charging），区域名固定为 ChargePort。
+       位置随真车充电口而定，车辆脚本在这一行后面写本车的 area ChargePort 和 xywh。 */
+    template vehicle NEVChargePort
+    {
+        area ChargePort
+        {
+        }
+    }
+}

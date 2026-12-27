@@ -429,8 +429,16 @@ function Power.onFrame(vehicle, mem)
         soc = mem.soc
     end
     if not running and vehicle:isEngineStarted() then
-        -- we never use the vanilla start sequence: someone pressed the pedal
-        Power.requestDrive(vehicle, vehicle:getDriver(), "pedal")
+        -- 读档时，存档前在运转的车由原版重放一次启动，停在 StartingSuccess；
+        -- 驾驶座没人时这不是踩油门，直接回到运转。只看驾驶座会放过「启动失败
+        -- 的同一刻换到后排」，所以还要看这个状态，其余一律按踩油门判。
+        if not vehicle:getDriver() and tostring(vehicle:getEngineState()) == "StartingSuccess" then
+            vehicle:engineDoRunning()
+            Util.log("POWER", { event = "restoreRunning", why = "reload" })
+        else
+            -- we never use the vanilla start sequence: someone pressed the pedal
+            Power.requestDrive(vehicle, vehicle:getDriver(), "pedal")
+        end
         running = vehicle:isEngineRunning()
         soc = (Battery.getSoc(vehicle))
     end

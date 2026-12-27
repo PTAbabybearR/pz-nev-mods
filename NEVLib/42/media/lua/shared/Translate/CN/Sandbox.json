@@ -1,7 +1,7 @@
 {
     "Sandbox_NEVLib": "新能源车",
     "Sandbox_NEV_SpawnRate": "生成率倍率",
-    "Sandbox_NEV_SpawnRate_tooltip": "新能源车出现的频率。1 ＝ 默认：路边、停车场等普通车位里约 2 %%，富人区更多；不受其他车辆 mod 影响。0 ＝ 不出现。只影响还没去过的区域。",
+    "Sandbox_NEV_SpawnRate_tooltip": "新能源车出现的频率。1 ＝ 默认：越便宜的车越常见，路边、停车场等普通车位里每款约 0.2–6 %%；中产区、富人区里新能源车合计约占 40 %%、50 %%；不受其他车辆 mod 影响。调大会挤掉其他车，一处最多 95 %%。0 ＝ 不出现。只影响还没去过的区域。",
     "Sandbox_NEV_EnergyUse": "耗电倍率",
     "Sandbox_NEV_EnergyUse_tooltip": "行驶和启动后待机的耗电。",
     "Sandbox_NEV_Regen": "能量回收倍率",

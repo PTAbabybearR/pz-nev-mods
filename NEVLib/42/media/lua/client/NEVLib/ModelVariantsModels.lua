@@ -9,7 +9,8 @@
 -- item changed some other way (another mod, the debug menus) gets no Lua event on the client, so the NEVs around the
 -- player that declare modelVariants are looked at with the shared scan (NEVLib.Nearby, every 500 ms; the
 -- NEVLib/ArmorModels and NEVLib/HideWhenOpenModels way): a car entering the list is applied once in full, then
--- only when the item object of one of its declared parts that take an item changed.
+-- only when the item object of one of its declared parts that take an item changed. The scan reads those parts
+-- (Nearby.watchParts) and this looks at its own only when the scan saw one change.
 require "NEVLib/Util"
 require "NEVLib/ModelVariants"
 require "NEVLib/Nearby"
@@ -18,50 +19,59 @@ local Util, ModelVariants, Nearby = NEVLib.Util, NEVLib.ModelVariants, NEVLib.Ne
 
 local watched = setmetatable({}, { __mode = "k" })       -- vehicle -> { parts, items }
 
-local function watch(v, decl)
-    local w = { parts = {}, items = {} }
+-- the declared parts that take an item
+local function partsOf(v, decl)
+    local parts = {}
     for _, e in ipairs(decl) do
         for _, pid in ipairs(e.parts) do
             local p = v:getPartById(pid)
             local types = p and p:getItemType()
-            if types and not types:isEmpty() then
-                w.parts[#w.parts + 1] = p
-                w.items[#w.parts] = p:getInventoryItem()
-            end
+            if types and not types:isEmpty() then parts[#parts + 1] = p end
         end
     end
+    return parts
+end
+
+local function watch(v, decl)
+    local w = { parts = partsOf(v, decl), items = {} }
+    for i, p in ipairs(w.parts) do w.items[i] = p:getInventoryItem() end
     return w
 end
 
 local function itemsChanged(w)
     local changed = false
-    for i, p in ipairs(w.parts) do
-        local item = p:getInventoryItem()
-        if item ~= w.items[i] then
-            w.items[i] = item
+    local parts, items = w.parts, w.items
+    for i = 1, #parts do
+        local item = parts[i]:getInventoryItem()
+        if item ~= items[i] then
+            items[i] = item
             changed = true
         end
     end
     return changed
 end
 
-Nearby.onScan(Util.guardKeep("modelVariantsScan", function(found)
-    local inList = {}
-    for _, v in ipairs(found) do
-        local cfg = Nearby.cfg(v)                        -- the scan read it
+Nearby.watchParts("modelVariantsParts", function(v, cfg)
+    local decl = cfg and cfg.modelVariants
+    return decl and partsOf(v, decl) or {}
+end)
+
+Nearby.onScan(Util.guardKeep("modelVariantsScan", function(found, player, cfgOf, _, changedOf)
+    for i = 1, #found do
+        local v = found[i]
+        local cfg = cfgOf[v]                             -- the scan read it
         local decl = cfg and cfg.modelVariants
         if decl then
-            inList[v] = true
             local w = watched[v]
             if not w then
                 watched[v] = watch(v, decl)
                 ModelVariants.apply(v)
-            elseif itemsChanged(w) then
+            elseif (not changedOf or changedOf[v]) and itemsChanged(w) then
                 ModelVariants.apply(v)
             end
         end
     end
     for v in pairs(watched) do
-        if not inList[v] then watched[v] = nil end
+        if not cfgOf[v] or not cfgOf[v].modelVariants then watched[v] = nil end
     end
 end))

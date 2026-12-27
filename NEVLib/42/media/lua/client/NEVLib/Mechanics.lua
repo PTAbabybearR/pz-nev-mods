@@ -84,6 +84,49 @@ for _, method in ipairs({ "doMenuTooltip", "renderCarOverlayTooltip" }) do
     end
 end
 
+-- 选装件没装时示意图上不画。原版对有 install 表、却没装物品的零件，照样画它的图并按耐久 0 的颜色闪
+-- （ISVehicleMechanics:923-939）；车型在自己的示意图条目里写名单 `installedOnly = { "零件 id", ... }`，
+-- 每帧画之前，名单里没装的零件把车自己 PartList 里的图换成什么都不画的条目，装着的换回原图。
+-- 点击矩形在全局条目里（isMouseOverPart，:977-999）不动，空位照样能点、能装。
+-- 名单挂在示意图条目上而不是注册表：画什么本来就由示意图条目决定，原版车和别的 mod 的车没有这一项，一律不碰。
+local NOTHING = { multipleImg = true, img = {} }
+
+-- 原版找示意图条目的方式：车辆脚本指定的示意图名优先，否则用脚本名
+function Mechanics.overlayProps(vehicle)
+    local name = vehicle:getScriptName()
+    local script = vehicle.getScript and vehicle:getScript()
+    if script and script:getCarMechanicsOverlay() then name = script:getCarMechanicsOverlay() end
+    return name and ISCarMechanicsOverlay and ISCarMechanicsOverlay.CarList[name]
+end
+
+function Mechanics.hideUninstalled(vehicle)
+    local props = vehicle and Mechanics.overlayProps(vehicle)
+    local ids = props and props.installedOnly
+    if not (ids and props.PartList) then return end
+    -- 第一次换之前记下原图；没有自己条目的记 false，装着时换回 nil
+    local own = props.nevInstalledDraw
+    if not own then
+        own = {}
+        for _, id in ipairs(ids) do own[id] = props.PartList[id] or false end
+        props.nevInstalledDraw = own
+    end
+    for _, id in ipairs(ids) do
+        local part = vehicle:getPartById(id)
+        if part and part:getInventoryItem() then
+            props.PartList[id] = own[id] or nil
+        else
+            props.PartList[id] = NOTHING
+        end
+    end
+end
+
+local vanillaRenderCarOverlay = ISVehicleMechanics.renderCarOverlay
+local hideUninstalledGuarded = Util.guard("overlayInstalledOnly", Mechanics.hideUninstalled)
+function ISVehicleMechanics:renderCarOverlay(...)
+    hideUninstalledGuarded(self.vehicle)
+    return vanillaRenderCarOverlay(self, ...)
+end
+
 -- Range extender repair: vanilla only offers "Repair Engine" for the part named "Engine"
 -- (ISVehicleMechanics.lua:324-340). The same option, with the same conditions,
 -- is added for our range extender: engine parts, wrench, Mechanics >= the

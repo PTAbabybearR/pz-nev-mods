@@ -127,7 +127,11 @@ local function advance(self, progress, final, move)
     self.asked = math.max(self.asked, target)
     if self.pending < STEP_KWH and not (final and self.pending > 1e-9) then return true end
     local want = self.pending
-    local got = move(want)
+    local got, skip = move(want)
+    if skip then   -- paused (power away for a moment): what the progress asked meanwhile is not charged, not a failure
+        self.pending = 0
+        return true
+    end
     self.done = self.done + got
     self.pending = want - got
     if self.pending <= CARRY_KWH then
@@ -165,8 +169,17 @@ function NEVPowerStationChargeAction:start()
     PowerStation.chargeSeen(self, self.square)   -- generator info window
 end
 
+-- Another mod's power away for a moment (Charging.otherPowerGrace, the same rule as a car's charge): the action goes on
+-- but charges nothing until it is back; it stops when the power stays away. Power last from the grid or a vanilla
+-- generator: stops at once, as before. Single player (update / stop / perform) and the server (live / complete /
+-- serverStop) all settle through here. Once stopped it moves nothing more: a multiplayer server cannot end the action
+-- itself, so complete() / serverStop() still come and would otherwise charge the rest when the power is back.
 function NEVPowerStationChargeAction:advance(progress, final)
+    if self.stopped then return end
     local ok = advance(self, progress, final, function(kwh)
+        local src = PowerStation.powerSource(self.square, true)
+        if NEVLib.Charging.otherPowerGrace(self.lost, self, src, self.src) then return 0, true end
+        if src then self.src = src end
         return PowerStation.chargeStep(self.item, self.square, kwh)
     end)
     if not ok then
@@ -237,6 +250,8 @@ function NEVPowerStationChargeAction:new(character, item, worldObj)
     o.startKwh = o.item and PowerStation.kwh(o.item) or 0   -- not "start": that would hide the start() method (Java rawgets it)
     o.planned = o.item and PowerStation.CAPACITY_KWH - o.startKwh or 0
     o.asked, o.pending, o.done = 0, 0, 0
+    o.src = o.square and PowerStation.powerSource(o.square)   -- where its power last came from (the pause rule)
+    o.lost = {}
     o.maxTime = o:getDuration()
     return o
 end

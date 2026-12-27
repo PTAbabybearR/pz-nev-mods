@@ -283,8 +283,9 @@ function Powertrain.simulate(p)
         if campingKW > 0 and soc < Powertrain.CAMPING_EXIT_SOC then
             out.campingExit = true
             campingKW = 0
-            -- the heater only stays on through camping when nobody powered the car
-            if driveKW <= 0 then heaterKW = 0 end
+            -- 没通电的车退出露营时，暖风、中控屏和行人监测都会被关掉（Camping.set 在这次
+            -- 更新之后才执行），长时间补算要从退出那一刻就停掉它们的用电，不能扣到整段结束
+            if driveKW <= 0 then heaterKW, accessoryKW = 0, 0 end
         end
         if out.full then chargeKW = 0 end
     end

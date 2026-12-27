@@ -1,7 +1,7 @@
 {
     "Sandbox_NEVLib": "New Energy Vehicles",
     "Sandbox_NEV_SpawnRate": "Spawn rate multiplier",
-    "Sandbox_NEV_SpawnRate_tooltip": "How often new energy vehicles appear. 1 = default: about 2 %% of the cars in ordinary parking spots, more in rich areas; other vehicle mods do not change it. 0 = none. Applies to areas not visited yet.",
+    "Sandbox_NEV_SpawnRate_tooltip": "How often new energy vehicles appear. 1 = default: cheaper cars are more common, each model about 0.2-6 %% of the cars in ordinary parking spots; NEVs together are about 40 %% of the cars in middle-class areas and 50 %% in rich ones; other vehicle mods do not change it. Higher values crowd out other cars, at most 95 %% of one place. 0 = none. Applies to areas not visited yet.",
     "Sandbox_NEV_EnergyUse": "Energy use multiplier",
     "Sandbox_NEV_EnergyUse_tooltip": "Electricity used for driving and standing powered on.",
     "Sandbox_NEV_Regen": "Regenerative braking multiplier",

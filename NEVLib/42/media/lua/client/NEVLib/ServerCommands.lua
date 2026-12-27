@@ -9,6 +9,7 @@
 -- and every client:
 --   radio  { vehicle, on, channel, volume } the radio / screen the power state switched (NEVLib.Power.applyRadio)
 --   v2lClear { x, y } the server cleared the building whose centre square this is (NEVLib.V2L.onServerClear)
+--   genRange { range, vertical } the generator range the server reads (NEVLib.Charging.setServerRange)
 require "NEVLib/Util"
 require "NEVLib/Menu"
 require "NEVLib/Power"
@@ -35,6 +36,8 @@ function ServerCommands.on(module, command, args)
         NEVLib.Power.applyRadio(args)
     elseif command == "v2lClear" and type(args.x) == "number" and type(args.y) == "number" and NEVLib.V2L then
         NEVLib.V2L.onServerClear(args.x, args.y)
+    elseif command == "genRange" and NEVLib.Charging then
+        NEVLib.Charging.setServerRange(args)
     end
 end
 

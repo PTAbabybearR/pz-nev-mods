@@ -57,29 +57,41 @@ local function onExit(chr)
     end
 end
 
--- Every frame: the vehicle the local player sits in is watched for vanilla's
+-- Every frame while the local player sits in a NEV: that vehicle is watched for vanilla's
 -- gas-pedal start (Power.onFrame). The game seats the character about 2.5 s
 -- before OnEnterVehicle fires (the event waits for the enter animation), so the first frame in a new vehicle counts
 -- as sitting down (why=seated). Once a second it is re-decided, so hotwiring, picking
 -- up the key or a recharged battery power the car without re-seating.
+-- On foot (or in another car) nothing runs per frame: a look every SEAT_MS hooks the per-frame watch once the local
+-- player sits in a NEV, and the watch unhooks itself when they leave it. The client fires OnTick about 244 times a
+-- second; on foot two Java calls every tick cost more than all of this module's work in a car. SEAT_MS is far
+-- inside the 2.5 s before the player can drive.
+Events_.SEAT_MS = 50
 local nextCheck = 0
-local frameMem, memUsed = {}, false
+local frameMem = {}
 local seatPlayer, seatIn = nil, nil   -- what AirFilter.seat was last told
-local function onTick()
-    local player = getPlayer()
-    local vehicle = player and player:getVehicle()
-    -- hooks the filter (AirFilter.seat), told only when the player or its seated state changed (telling it every
-    -- frame would double the cost of this tick)
+-- hooks the filter (AirFilter.seat), told only when the player or its seated state changed (telling it every
+-- frame would double the cost of the tick)
+local function noteSeat(player, vehicle)
     local inVehicle = vehicle ~= nil and not player:isDead()
     if player ~= seatPlayer or inVehicle ~= seatIn then
         seatPlayer, seatIn = player, inVehicle
         AirFilter.seat(player, inVehicle)
     end
+end
+
+local tickHooked = false
+local hookTick
+
+local function onTick()
+    local player = getPlayer()
+    local vehicle = player and player:getVehicle()
+    noteSeat(player, vehicle)
     if not vehicle or not Registry.isNEV(vehicle) then
-        if memUsed then frameMem, memUsed = {}, false end   -- Not a new table every frame on foot
+        frameMem = {}
+        hookTick(false)
         return
     end
-    memUsed = true
     local seatedNow = frameMem.vehicle ~= vehicle
     lastVehicle[player] = vehicle
     Parts.applyLimp(vehicle)   -- empty-battery speed limit, physics runs here
@@ -111,6 +123,28 @@ local function onTick()
     nextCheck = now + 1000
     Power.evaluate(vehicle, "tick")
 end
+-- core: keeps running after an error, logged at most once a minute
+local tickFn = Util.guardKeep("powerTick", onTick)
+hookTick = function(on)
+    if on == tickHooked then return end
+    tickHooked = on
+    -- removing the running OnTick from inside it is safe (as in DashRoute and EngineSound)
+    if on then Events.OnTick.Add(tickFn) else Events.OnTick.Remove(tickFn) end
+end
+
+-- Every SEAT_MS while the per-frame watch is off: the seated state, and the watch hooked once in a NEV. Its first
+-- frame runs right here (the frame of sitting down); if the game also runs the callback just added in this same tick,
+-- that second run finds the seat already noted and does nothing more.
+local function lookSeat()
+    if tickHooked then return end
+    local player = getPlayer()
+    local vehicle = player and player:getVehicle()
+    noteSeat(player, vehicle)
+    if vehicle and Registry.isNEV(vehicle) then
+        hookTick(true)
+        tickFn()
+    end
+end
 
 -- Every game minute in single player: the part-update kick over the loaded NEVs (Parts.kickTracked; the server does
 -- it on a server, server/NEVLib/Server.lua). A multiplayer client runs no part updates, so it does nothing.
@@ -122,8 +156,7 @@ local guard = Util.guard
 Events.OnEnterVehicle.Add(guard("onEnter", onEnter))
 Events.OnSwitchVehicleSeat.Add(guard("onSwitchSeat", onSwitchSeat))
 Events.OnExitVehicle.Add(guard("onExit", onExit))
--- core: keeps running after an error, logged at most once a minute
-Events.OnTick.Add(NEVLib.Util.guardKeep("powerTick", onTick))
+NEVLib.Schedule.every("powerSeatLook", Events_.SEAT_MS, lookSeat)
 Events.EveryOneMinute.Add(guard("kick", everyMinute))
 -- airFilter: shared/NEVLib/AirFilter.lua; hooked while a local player sits in a vehicle (the
 -- tick above, and this look for the other split-screen players)

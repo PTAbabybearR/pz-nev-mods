@@ -214,6 +214,11 @@ end
 -- Server.lua, so one malformed command cannot switch off all later ones.
 function Net.onClientCommand(module, command, player, args)
     if module ~= Net.MODULE then return end
+    -- not about a vehicle: the generator range this server reads (Charging.generatorRange)
+    if command == "genRange" then
+        if player then Charging.sendRange(player) end
+        return
+    end
     local fn = Net.actions[command]
     if type(args) ~= "table" or type(args.vehicle) ~= "number" then
         Util.log("NET", { event = "refused", command = tostring(command), why = "badArgs" })

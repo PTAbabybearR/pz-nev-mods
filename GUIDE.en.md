@@ -30,7 +30,7 @@ Everything the NEV cars share lives in the core library.
 - **Armour and add-ons**: window grilles, windshield armour and front / rear bull bars take crashes and zombie attacks on the windows, front and rear and slowly wear down; with a grille on, zombies cannot grab that seat - roll the window down to shoot out (the grille then stands aside and does not protect); a roof rack adds a big container. One set per vehicle class (e.g. SUV), swappable between those cars.
 - **Modification manual**: read the "NEV SUV Modification Manual" to weld the armour and the roof rack (found at mechanics, car supply and book stores); armour comes in normal and Fine grades — Fine stops more and can only be made by hand; a repair recipe needs no book.
 - **Traction batteries by grade**: BEV / EREV / PHEV, each low / mid / high, swappable between cars of the same kind; a higher grade goes further and charges longer.
-- **Spawning**: NEV cars appear wherever ordinary vanilla cars do, and other vehicle mods do not crowd them out.
+- **Spawning**: by price class - cheaper cars are more common on streets and parking lots, expensive ones mostly in rich areas; NEVs make up 40-50 % of the cars in middle-class and rich areas. Other vehicle mods do not crowd them out.
 - **Smart driving**: no driving-assist module of our own yet — use **Minidoracat AutoDrive** for now: the autopilot installs, plans routes and drives, drawing from the traction battery; tested in single player with its latest version at release.
 - **Dedicated dashboard**: charge, fuel, range, energy mode and status at a glance, styled after the real car's screens.
 - **Sandbox options**: the "New Energy Vehicles" page sets spawn rate, energy use, charge times, range-extender noise, dashboard size and more.
@@ -47,7 +47,7 @@ A range-extended electric SUV. Introduction video on Bilibili (in Chinese): http
 - **Spare tire**: stored under the trunk floor without using trunk capacity; removed and fitted like any vanilla tire.
 - Traction battery and range extender can be swapped in the mechanics screen; range extender and body parts can be repaired.
 - **Add-ons**: window grilles, windshield armour front and rear, front / rear bull bars, a roof rack and tire guards; spawned cars sometimes come with a roof rack or a bull bar.
-- **Spawns**: wherever ordinary vanilla cars do — streets, houses, parking lots, trailer parks, traffic jams — more often in wealthy and middle-class areas.
+- **Spawns**: streets, parking lots, traffic jams and middle-class and wealthy areas, most often middle-class ones; not in poor areas, trailer parks or sports car lots.
 
 ### Tesla Cybertruck
 A battery-electric pickup. Introduction video on Bilibili (in Chinese): https://www.bilibili.com/video/BV1PEnB6TEXz/
@@ -61,7 +61,7 @@ A battery-electric pickup. Introduction video on Bilibili (in Chinese): https://
 - The traction battery can be swapped in the mechanics screen; electric batteries come in low / mid / high grades.
 - Takes the apocalypse armour of the core library's pickup class: door armour plates, windshield armour front and rear, front / rear bull bars, a roof rack and tire guards (with the guards on, tires do not blow out from low condition); they look like gunmetal steel plates with rivets, and the recipes are in the "NEV Pickup Modification Manual".
 - Front trunk: stand at the front of the car and open the front trunk lid to reach it.
-- **Spawns**: wherever ordinary vanilla cars do — streets, houses, parking lots, trailer parks, traffic jams.
+- **Spawns**: mostly in wealthy areas, now and then in middle-class areas, streets, parking lots and traffic jams; not in poor areas, trailer parks or sports car lots.
 - **How is it different from other Cybertruck mods**: more than "a battery instead of a fuel tank" — gas-station fast charging, home chargers, the power station, camping, air filter, infotainment screen, the dashboard and smart-driving compatibility all come from the core library, shared by every NEV car to come.
 
 ## Compatibility

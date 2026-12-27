@@ -1,0 +1,679 @@
+/* Copyright (c) 2026 熊叔
+   This Source Code Form is subject to the terms of the Mozilla Public
+   License, v. 2.0. If a copy of the MPL was not distributed with this
+   file, You can obtain one at https://mozilla.org/MPL/2.0/. */
+module Base
+{
+    /* 装甲和选装件的 13 个零件：车窗护网四件、前后挡风护板、前后护杠、车顶架、轮胎护板四件。
+       车全都有时写 template = NEVArmor,（按下面的顺序加进来）；只要其中几件时一件一行写
+       template = NEVArmor/part/<零件 id>,。
+       模板里是装拆规则和 lua 钩子；车辆脚本在后面的 part <id> { } 里写模型和物品类型——核心库按车型大类的
+       物品，「普通;Fine」普通档在前（NEVLib.Armor.createNormal）——还有本车的父零件、安装前提等不同之处。
+       刷出时带不带由 Register.lua armorSpawn 定（NEVLib.Armor.create，只刷普通档）。
+       保护对象的锁（护网、护板没拆就不能拆车窗、轮胎）是原版零件上的，写在车辆脚本里：
+       part WindowFrontLeft { table uninstall { requireUninstalled = NEVArmorWindowFrontLeft, } } 等。 */
+    template vehicle NEVArmor
+    {
+        part NEVArmorWindowFrontLeft
+        {
+            parent = DoorFrontLeft,
+            area = SeatFrontLeft,
+            mechanicArea = Left,
+            category = bodywork,
+            specificItem = false,
+            durability = 5,
+            table install
+            {
+                items
+                {
+                    1
+                    {
+                        tags = base:screwdriver,
+                        count = 1,
+                        keep = true,
+                        equip = primary,
+                    }
+                }
+                time = 500,
+                skills = Mechanics:4,
+                recipes = Intermediate Mechanics,
+                requireInstalled = WindowFrontLeft,
+                test = Vehicles.InstallTest.Default,
+                complete = NEVLib.Armor.installComplete,
+            }
+            table uninstall
+            {
+                items
+                {
+                    1
+                    {
+                        tags = base:screwdriver,
+                        count = 1,
+                        keep = true,
+                        equip = primary,
+                    }
+                }
+                time = 500,
+                skills = Mechanics:4,
+                recipes = Intermediate Mechanics,
+                test = Vehicles.UninstallTest.Default,
+                complete = Vehicles.UninstallComplete.Default,
+            }
+            lua
+            {
+                create = NEVLib.Armor.create,
+                init = NEVLib.Armor.init,
+            }
+        }
+        part NEVArmorWindowFrontRight
+        {
+            parent = DoorFrontRight,
+            area = SeatFrontRight,
+            mechanicArea = Right,
+            category = bodywork,
+            specificItem = false,
+            durability = 5,
+            table install
+            {
+                items
+                {
+                    1
+                    {
+                        tags = base:screwdriver,
+                        count = 1,
+                        keep = true,
+                        equip = primary,
+                    }
+                }
+                time = 500,
+                skills = Mechanics:4,
+                recipes = Intermediate Mechanics,
+                requireInstalled = WindowFrontRight,
+                test = Vehicles.InstallTest.Default,
+                complete = NEVLib.Armor.installComplete,
+            }
+            table uninstall
+            {
+                items
+                {
+                    1
+                    {
+                        tags = base:screwdriver,
+                        count = 1,
+                        keep = true,
+                        equip = primary,
+                    }
+                }
+                time = 500,
+                skills = Mechanics:4,
+                recipes = Intermediate Mechanics,
+                test = Vehicles.UninstallTest.Default,
+                complete = Vehicles.UninstallComplete.Default,
+            }
+            lua
+            {
+                create = NEVLib.Armor.create,
+                init = NEVLib.Armor.init,
+            }
+        }
+        part NEVArmorWindowRearLeft
+        {
+            parent = DoorRearLeft,
+            area = SeatRearLeft,
+            mechanicArea = Left,
+            category = bodywork,
+            specificItem = false,
+            durability = 5,
+            table install
+            {
+                items
+                {
+                    1
+                    {
+                        tags = base:screwdriver,
+                        count = 1,
+                        keep = true,
+                        equip = primary,
+                    }
+                }
+                time = 500,
+                skills = Mechanics:4,
+                recipes = Intermediate Mechanics,
+                requireInstalled = WindowRearLeft,
+                test = Vehicles.InstallTest.Default,
+                complete = NEVLib.Armor.installComplete,
+            }
+            table uninstall
+            {
+                items
+                {
+                    1
+                    {
+                        tags = base:screwdriver,
+                        count = 1,
+                        keep = true,
+                        equip = primary,
+                    }
+                }
+                time = 500,
+                skills = Mechanics:4,
+                recipes = Intermediate Mechanics,
+                test = Vehicles.UninstallTest.Default,
+                complete = Vehicles.UninstallComplete.Default,
+            }
+            lua
+            {
+                create = NEVLib.Armor.create,
+                init = NEVLib.Armor.init,
+            }
+        }
+        part NEVArmorWindowRearRight
+        {
+            parent = DoorRearRight,
+            area = SeatRearRight,
+            mechanicArea = Right,
+            category = bodywork,
+            specificItem = false,
+            durability = 5,
+            table install
+            {
+                items
+                {
+                    1
+                    {
+                        tags = base:screwdriver,
+                        count = 1,
+                        keep = true,
+                        equip = primary,
+                    }
+                }
+                time = 500,
+                skills = Mechanics:4,
+                recipes = Intermediate Mechanics,
+                requireInstalled = WindowRearRight,
+                test = Vehicles.InstallTest.Default,
+                complete = NEVLib.Armor.installComplete,
+            }
+            table uninstall
+            {
+                items
+                {
+                    1
+                    {
+                        tags = base:screwdriver,
+                        count = 1,
+                        keep = true,
+                        equip = primary,
+                    }
+                }
+                time = 500,
+                skills = Mechanics:4,
+                recipes = Intermediate Mechanics,
+                test = Vehicles.UninstallTest.Default,
+                complete = Vehicles.UninstallComplete.Default,
+            }
+            lua
+            {
+                create = NEVLib.Armor.create,
+                init = NEVLib.Armor.init,
+            }
+        }
+        part NEVArmorWindshield
+        {
+            area = Engine,
+            mechanicArea = Engine,
+            category = bodywork,
+            specificItem = false,
+            durability = 5,
+            table install
+            {
+                items
+                {
+                    1
+                    {
+                        tags = base:screwdriver,
+                        count = 1,
+                        keep = true,
+                        equip = primary,
+                    }
+                }
+                time = 550,
+                skills = Mechanics:4,
+                recipes = Intermediate Mechanics,
+                requireInstalled = Windshield,
+                test = Vehicles.InstallTest.Default,
+                complete = NEVLib.Armor.installComplete,
+            }
+            table uninstall
+            {
+                items
+                {
+                    1
+                    {
+                        tags = base:screwdriver,
+                        count = 1,
+                        keep = true,
+                        equip = primary,
+                    }
+                }
+                time = 550,
+                skills = Mechanics:4,
+                recipes = Intermediate Mechanics,
+                test = Vehicles.UninstallTest.Default,
+                complete = Vehicles.UninstallComplete.Default,
+            }
+            lua
+            {
+                create = NEVLib.Armor.create,
+                init = NEVLib.Armor.init,
+            }
+        }
+        part NEVArmorWindshieldRear
+        {
+            area = TruckBed,
+            mechanicArea = Back,
+            category = bodywork,
+            specificItem = false,
+            durability = 5,
+            table install
+            {
+                items
+                {
+                    1
+                    {
+                        tags = base:screwdriver,
+                        count = 1,
+                        keep = true,
+                        equip = primary,
+                    }
+                }
+                time = 700,
+                skills = Mechanics:4,
+                recipes = Intermediate Mechanics,
+                requireInstalled = WindshieldRear,
+                test = Vehicles.InstallTest.Default,
+                complete = NEVLib.Armor.installComplete,
+            }
+            table uninstall
+            {
+                items
+                {
+                    1
+                    {
+                        tags = base:screwdriver,
+                        count = 1,
+                        keep = true,
+                        equip = primary,
+                    }
+                }
+                time = 700,
+                skills = Mechanics:4,
+                recipes = Intermediate Mechanics,
+                test = Vehicles.UninstallTest.Default,
+                complete = Vehicles.UninstallComplete.Default,
+            }
+            lua
+            {
+                create = NEVLib.Armor.create,
+                init = NEVLib.Armor.init,
+            }
+        }
+        part NEVBullbarFront
+        {
+            area = Engine,
+            mechanicArea = Engine,
+            category = bodywork,
+            specificItem = false,
+            durability = 5,
+            table install
+            {
+                items
+                {
+                    1
+                    {
+                        tags = base:wrench,
+                        count = 1,
+                        keep = true,
+                        equip = primary,
+                    }
+                }
+                time = 450,
+                skills = Mechanics:3,
+                recipes = Intermediate Mechanics,
+                test = Vehicles.InstallTest.Default,
+                complete = NEVLib.Armor.installComplete,
+            }
+            table uninstall
+            {
+                items
+                {
+                    1
+                    {
+                        tags = base:wrench,
+                        count = 1,
+                        keep = true,
+                        equip = primary,
+                    }
+                }
+                time = 450,
+                skills = Mechanics:3,
+                recipes = Intermediate Mechanics,
+                test = Vehicles.UninstallTest.Default,
+                complete = Vehicles.UninstallComplete.Default,
+            }
+            lua
+            {
+                create = NEVLib.Armor.create,
+                init = NEVLib.Armor.init,
+            }
+        }
+        part NEVBullbarRear
+        {
+            area = TruckBed,
+            mechanicArea = Back,
+            category = bodywork,
+            specificItem = false,
+            durability = 5,
+            table install
+            {
+                items
+                {
+                    1
+                    {
+                        tags = base:wrench,
+                        count = 1,
+                        keep = true,
+                        equip = primary,
+                    }
+                }
+                time = 450,
+                skills = Mechanics:3,
+                recipes = Intermediate Mechanics,
+                test = Vehicles.InstallTest.Default,
+                complete = NEVLib.Armor.installComplete,
+            }
+            table uninstall
+            {
+                items
+                {
+                    1
+                    {
+                        tags = base:wrench,
+                        count = 1,
+                        keep = true,
+                        equip = primary,
+                    }
+                }
+                time = 450,
+                skills = Mechanics:3,
+                recipes = Intermediate Mechanics,
+                test = Vehicles.UninstallTest.Default,
+                complete = Vehicles.UninstallComplete.Default,
+            }
+            lua
+            {
+                create = NEVLib.Armor.create,
+                init = NEVLib.Armor.init,
+            }
+        }
+        part NEVRoofRack
+        {
+            area = TruckBed,
+            mechanicArea = Back,
+            category = bodywork,
+            specificItem = false,
+            durability = 5,
+            container
+            {
+                capacity = 100,
+                test = NEVLib.Armor.roofRackAccess,
+            }
+            table install
+            {
+                items
+                {
+                    1
+                    {
+                        tags = base:wrench,
+                        count = 1,
+                        keep = true,
+                        equip = primary,
+                    }
+                }
+                time = 1500,
+                skills = Mechanics:1,
+                recipes = Intermediate Mechanics,
+                test = Vehicles.InstallTest.Default,
+                complete = NEVLib.Armor.installComplete,
+            }
+            table uninstall
+            {
+                items
+                {
+                    1
+                    {
+                        tags = base:wrench,
+                        count = 1,
+                        keep = true,
+                        equip = primary,
+                    }
+                }
+                time = 1500,
+                skills = Mechanics:1,
+                recipes = Intermediate Mechanics,
+                requireEmpty = true,
+                test = Vehicles.UninstallTest.Default,
+                complete = Vehicles.UninstallComplete.Default,
+            }
+            lua
+            {
+                create = NEVLib.Armor.create,
+                init = NEVLib.Armor.init,
+            }
+        }
+        part NEVTireGuardFrontLeft
+        {
+            wheel = FrontLeft,
+            area = TireFrontLeft,
+            mechanicArea = Left,
+            category = tire,
+            specificItem = false,
+            durability = 5,
+            table install
+            {
+                items
+                {
+                    1
+                    {
+                        tags = base:wrench,
+                        count = 1,
+                        keep = true,
+                        equip = primary,
+                    }
+                }
+                time = 400,
+                skills = Mechanics:3,
+                recipes = Intermediate Mechanics,
+                requireInstalled = TireFrontLeft,
+                test = Vehicles.InstallTest.Default,
+                complete = NEVLib.Armor.installComplete,
+            }
+            table uninstall
+            {
+                items
+                {
+                    1
+                    {
+                        tags = base:wrench,
+                        count = 1,
+                        keep = true,
+                        equip = primary,
+                    }
+                }
+                time = 400,
+                skills = Mechanics:3,
+                recipes = Intermediate Mechanics,
+                test = Vehicles.UninstallTest.Default,
+                complete = Vehicles.UninstallComplete.Default,
+            }
+            lua
+            {
+                create = NEVLib.Armor.create,
+                init = NEVLib.Armor.init,
+            }
+        }
+        part NEVTireGuardFrontRight
+        {
+            wheel = FrontRight,
+            area = TireFrontRight,
+            mechanicArea = Right,
+            category = tire,
+            specificItem = false,
+            durability = 5,
+            table install
+            {
+                items
+                {
+                    1
+                    {
+                        tags = base:wrench,
+                        count = 1,
+                        keep = true,
+                        equip = primary,
+                    }
+                }
+                time = 400,
+                skills = Mechanics:3,
+                recipes = Intermediate Mechanics,
+                requireInstalled = TireFrontRight,
+                test = Vehicles.InstallTest.Default,
+                complete = NEVLib.Armor.installComplete,
+            }
+            table uninstall
+            {
+                items
+                {
+                    1
+                    {
+                        tags = base:wrench,
+                        count = 1,
+                        keep = true,
+                        equip = primary,
+                    }
+                }
+                time = 400,
+                skills = Mechanics:3,
+                recipes = Intermediate Mechanics,
+                test = Vehicles.UninstallTest.Default,
+                complete = Vehicles.UninstallComplete.Default,
+            }
+            lua
+            {
+                create = NEVLib.Armor.create,
+                init = NEVLib.Armor.init,
+            }
+        }
+        part NEVTireGuardRearLeft
+        {
+            wheel = RearLeft,
+            area = TireRearLeft,
+            mechanicArea = Left,
+            category = tire,
+            specificItem = false,
+            durability = 5,
+            table install
+            {
+                items
+                {
+                    1
+                    {
+                        tags = base:wrench,
+                        count = 1,
+                        keep = true,
+                        equip = primary,
+                    }
+                }
+                time = 400,
+                skills = Mechanics:3,
+                recipes = Intermediate Mechanics,
+                requireInstalled = TireRearLeft,
+                test = Vehicles.InstallTest.Default,
+                complete = NEVLib.Armor.installComplete,
+            }
+            table uninstall
+            {
+                items
+                {
+                    1
+                    {
+                        tags = base:wrench,
+                        count = 1,
+                        keep = true,
+                        equip = primary,
+                    }
+                }
+                time = 400,
+                skills = Mechanics:3,
+                recipes = Intermediate Mechanics,
+                test = Vehicles.UninstallTest.Default,
+                complete = Vehicles.UninstallComplete.Default,
+            }
+            lua
+            {
+                create = NEVLib.Armor.create,
+                init = NEVLib.Armor.init,
+            }
+        }
+        part NEVTireGuardRearRight
+        {
+            wheel = RearRight,
+            area = TireRearRight,
+            mechanicArea = Right,
+            category = tire,
+            specificItem = false,
+            durability = 5,
+            table install
+            {
+                items
+                {
+                    1
+                    {
+                        tags = base:wrench,
+                        count = 1,
+                        keep = true,
+                        equip = primary,
+                    }
+                }
+                time = 400,
+                skills = Mechanics:3,
+                recipes = Intermediate Mechanics,
+                requireInstalled = TireRearRight,
+                test = Vehicles.InstallTest.Default,
+                complete = NEVLib.Armor.installComplete,
+            }
+            table uninstall
+            {
+                items
+                {
+                    1
+                    {
+                        tags = base:wrench,
+                        count = 1,
+                        keep = true,
+                        equip = primary,
+                    }
+                }
+                time = 400,
+                skills = Mechanics:3,
+                recipes = Intermediate Mechanics,
+                test = Vehicles.UninstallTest.Default,
+                complete = Vehicles.UninstallComplete.Default,
+            }
+            lua
+            {
+                create = NEVLib.Armor.create,
+                init = NEVLib.Armor.init,
+            }
+        }
+    }
+}

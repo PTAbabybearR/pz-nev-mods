@@ -198,7 +198,7 @@ module NEVLib
         Tags = base:hasmetal;nev:metalarmor,
     }
 
-    /* Roof rack: a 50-capacity container on the roof; no protection, no grade. */
+    /* Roof rack: a 100-capacity container on the roof (NEVLib.Armor.ROOF_RACK_CAPACITY); no protection, no grade. */
     item SUV_RoofRack
     {
         DisplayCategory = VehicleMaintenance,

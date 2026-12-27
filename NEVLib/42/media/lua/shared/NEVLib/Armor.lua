@@ -515,6 +515,7 @@ function Armor.init(vehicle, part)
         initLooked[vehicle] = true
         Armor.track(vehicle)
     end
+    Armor.fitRoofRack(vehicle, part)   -- an old save's rack: raised at load
     if NEVLib.Parts then NEVLib.Parts.track(vehicle) end   -- the loaded NEVs of the part-update kick
 end
 
@@ -522,6 +523,7 @@ end
 function Armor.installComplete(vehicle, part)
     local base = Vehicles and Vehicles.InstallComplete and Vehicles.InstallComplete.Default
     if base then base(vehicle, part) end   -- vanilla: the damage overlay
+    Armor.fitRoofRack(vehicle, part)   -- a rack made at the old capacity, moved from another car
     Armor.track(vehicle)
     for _, a in ipairs(Armor.declOf(vehicle) or {}) do
         if a.part == part:getId() and a.window and a.meshWindow ~= true then
@@ -541,6 +543,34 @@ end
 -- of the bonnet (Engine area).
 Armor.ROOF_RACK_SIDE_AREAS = { "SeatFrontLeft", "SeatFrontRight", "SeatRearLeft", "SeatRearRight",
                                "TireFrontLeft", "TireFrontRight", "TireRearLeft", "TireRearRight" }
+-- Roof rack capacity: the car scripts' container capacity (both cars, the selftests and unit tests check it). The
+-- capacity travels with the fitted item, as the fridge's (Parts.migrateFridge): a spawned rack's MaxCapacity is the
+-- part's at that time and is saved with the item, and every load / install sets the container's from it
+-- (VehiclePart.doInventoryItemStats), so a rack made when the capacity was 50 stays 50 whatever the script says - on
+-- the car it came with, and on any car it is moved to. A crafted rack has no MaxCapacity and leaves the container at
+-- what it was, which an old rack may have left at 50. So at load (the part's init) and at install the server raises
+-- the item's to ROOF_RACK_CAPACITY and fits the same item again: the container and what is in it stay. Only up: a
+-- rack already holding as much is left alone (a second load does nothing, another mod's bigger rack is kept).
+-- Server only (single player: here); a client gets the item from the server.
+Armor.ROOF_RACK_PART = "NEVRoofRack"
+Armor.ROOF_RACK_CAPACITY = 100
+
+function Armor.fitRoofRack(vehicle, part)
+    if isClient and isClient() then return false end
+    if not part or part:getId() ~= Armor.ROOF_RACK_PART then return false end
+    local item = part:getInventoryItem()
+    if not item then return false end
+    local want = Armor.ROOF_RACK_CAPACITY
+    local from, cap = item:getMaxCapacity() or 0, part:getContainerCapacity() or 0
+    if from >= want and cap >= want then return false end
+    item:setMaxCapacity(math.max(want, from))
+    part:setInventoryItem(item)
+    vehicle:transmitPartItem(part)
+    Util.log("ROOFRACK", { event = "capacity", item = item:getFullType(), from = from, container = cap,
+                           to = item:getMaxCapacity() })
+    return true
+end
+
 function Armor.roofRackAccess(vehicle, part, chr)
     if not part:getInventoryItem() then return false end
     if chr:getVehicle() then return false end

@@ -128,19 +128,29 @@ end
 
 -- Vanilla IsoCarBatteryCharger.update:161: haveElectricity() (generator) or
 -- grid power in a room. A car's vehicle-to-load does not count - the generator branch
--- needs a generator Charging.findGenerator finds, and it skips the vehicle-to-load ones.
-function PowerStation.squarePowered(sq)
-    if sq == nil then return false end
-    if sq:hasGridPower() and sq:getRoom() ~= nil then return true end
-    return sq:haveElectricity() and Charging.findGenerator(sq) ~= nil
+-- needs something Charging.payerFor finds (a vanilla generator, or another mod's power), and it skips the
+-- vehicle-to-load ones.
+-- Where its power comes from: "grid" (in a room), "other" (another mod's), "generator", or nil (not powered).
+-- periodic: asked at every settlement of a running charge (Charging.payerFor).
+function PowerStation.powerSource(sq, periodic)
+    if sq == nil then return nil end
+    if sq:hasGridPower() and sq:getRoom() ~= nil then return "grid" end
+    if not sq:haveElectricity() then return nil end
+    local payer = Charging.payerFor(sq, periodic)
+    if payer == Charging.OTHER_POWER then return "other" end
+    return payer ~= nil and "generator" or nil
 end
 
--- The generator paying for it, or nil (grid power in a room: free). Outdoors
--- before the shutoff the grid does not count, so a generator nearby pays.
-function PowerStation.generatorFor(sq)
+function PowerStation.squarePowered(sq)
+    return PowerStation.powerSource(sq) ~= nil
+end
+
+-- The generator paying for it, or nil (grid power in a room, another mod's power: free). Outdoors
+-- before the shutoff the grid does not count, so a generator nearby pays. periodic: see Charging.payerFor.
+function PowerStation.generatorFor(sq, periodic)
     if not sq or (sq:hasGridPower() and sq:getRoom() ~= nil) then return nil end
     if not sq:haveElectricity() then return nil end
-    return Charging.findGenerator(sq)
+    return Charging.findGenerator(sq, periodic)
 end
 
 -- Why it cannot be charged on `sq` (nil = it can); `sq` is where it is placed.
@@ -284,13 +294,14 @@ function PowerStation.chargeKW()
     return PowerStation.CAPACITY_KWH / (PowerStation.chargeMinutes() / 60)
 end
 
--- Stations charging on `generator` and their fuel use in L/h.
+-- Stations charging on `generator` and their fuel use in L/h. The info window asks every frame: read as a running
+-- charge reads (periodic), so a station paused on a refusal is not scanned again each frame.
 function PowerStation.generatorLoad(generator)
     local now, n = getTimestampMs(), 0
     for key, c in pairs(PowerStation.charging) do
         if now - c.seen > PowerStation.STALE_MS then
             PowerStation.charging[key] = nil
-        elseif generator and PowerStation.generatorFor(c.square) == generator then
+        elseif generator and PowerStation.generatorFor(c.square, true) == generator then
             n = n + 1
         end
     end

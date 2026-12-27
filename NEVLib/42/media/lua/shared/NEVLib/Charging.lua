@@ -122,10 +122,22 @@ end
 -- power, or a generator when exterior generators are allowed. A car's vehicle-to-load does
 -- not count - haveElectricity() cannot tell whose power it is, so a generator must be found, and findGenerator skips
 -- the vehicle-to-load ones (two cars powering each other's chargers would make energy from nothing).
+-- Another mod's power (Charging.payerFor = OTHER_POWER: wind, solar, wiring mods that light squares with no generator)
+-- counts like the grid: free, and not tied to AllowExteriorGenerator (that option is about vanilla generators).
+-- Where the power comes from, for charging: "grid", "other" (another mod's), "generator" (a vanilla one, which pays),
+-- or nil (not powered for charging). periodic: asked again and again while a charge runs (Charging.payerFor).
+function Charging.powerSource(sq, periodic)
+    if not sq then return nil end
+    if sq:hasGridPower() then return "grid" end
+    if not sq:haveElectricity() then return nil end
+    local payer = Charging.payerFor(sq, periodic)
+    if payer == Charging.OTHER_POWER then return "other" end
+    if payer ~= nil and Config.vanilla("AllowExteriorGenerator", true) then return "generator" end
+    return nil
+end
+
 function Charging.squarePowered(sq)
-    if not sq then return false end
-    if sq:hasGridPower() then return true end
-    return Config.vanilla("AllowExteriorGenerator", true) and sq:haveElectricity() and Charging.findGenerator(sq) ~= nil
+    return Charging.powerSource(sq) ~= nil
 end
 
 -- Powered only by a car's vehicle-to-load: the refusal names that instead of "no electricity here".
@@ -142,7 +154,7 @@ end
 -- found (the generator's square is not loaded). Charging stays refused there (no free charge).
 function Charging.unpaidPowerReason(sq)
     if sq == nil or sq:hasGridPower() or not sq:haveElectricity() then return nil end
-    if Charging.findGenerator(sq) ~= nil then return nil end
+    if Charging.payerFor(sq) ~= nil then return nil end
     return Charging.findV2LGenerator(sq) ~= nil and "v2lPower" or "powerUnseen"
 end
 
@@ -544,7 +556,7 @@ function Charging.start(vehicle, kind, sourceObj)
     -- line shows both durations (game vs real time; ms is meaningless after a save / load)
     st.charge = { kind = kind, x = sq:getX(), y = sq:getY(), z = sq:getZ(),
                   sx = vehicle:getX(), sy = vehicle:getY(),
-                  t0 = getGameTime():getWorldAgeHours(), ms0 = getTimestampMs() }
+                  t0 = getGameTime():getWorldAgeHours(), ms0 = getTimestampMs(), src = Charging.powerSource(sq) }
     vehicle:setNeedPartsUpdate(true)
     Util.log("CHARGE", { event = "start", kind = kind, soc = (NEVLib.Battery.getSoc(vehicle)),
                          fullMin = Charging.fullMinutes(Registry.get(vehicle), kind, Registry.installedBatteryKWh(vehicle)) })
@@ -582,6 +594,34 @@ function Charging.stop(vehicle, reason)
     end
 end
 
+-- Another mod's power drops for a moment between vanilla clearing its registration (IsoChunk.checkForMissingGenerators,
+-- on chunk load) and the mod registering it again (wind power: every 2 s, SuWindPower_System REFRESH_MS). A charge whose
+-- power last came from another mod pauses through such a gap and stops only when the power has been away
+-- OTHER_GRACE_MS; one whose power last came from the grid or a vanilla generator stops at once, as before. By the power
+-- the charge itself last used (charge.src, saved with it), not by what the square had: a square that went from another
+-- mod's power to a generator's has no grace left. The clock starts at the first check that finds the power gone, not at
+-- the last one that saw it: the battery update runs once a game minute, a real minute apart on a 24-hour day. `lost`
+-- maps the charge to that first miss (real ms, weak keys: a charge that ended is forgotten); power back clears it.
+Charging.OTHER_GRACE_MS = 10000
+local powerLost = setmetatable({}, { __mode = "k" })
+
+-- Powered now (src = its source): clear the miss. Not powered (src = nil): true while the gap may still be another
+-- mod's re-registering.
+function Charging.otherPowerGrace(lost, key, src, lastSrc)
+    if src ~= nil then
+        lost[key] = nil
+        return false
+    end
+    if lastSrc ~= "other" then return false end
+    local now = getTimestampMs and getTimestampMs() or 0
+    local at = lost[key]
+    if at == nil then
+        lost[key] = now
+        return true
+    end
+    return now - at < Charging.OTHER_GRACE_MS
+end
+
 -- Called from the battery update. Returns the charging power in kW (0 when
 -- not charging or paused) and, when charging must end, a stop reason.
 -- "far": the port is out of the source's reach, the start's rule. From the charge's coordinates, so it is known
@@ -596,7 +636,10 @@ function Charging.check(vehicle, cfg, capKWh)
     local sq = Charging.sourceSquare(charge)
     if not sq then return 0, nil end -- source square not loaded: pause
     if not Charging.findSource(charge, sq) then return 0, "noSource" end
-    if not Charging.squarePowered(sq) then return 0, "noPower" end
+    local src = Charging.powerSource(sq, true)
+    if Charging.otherPowerGrace(powerLost, charge, src, charge.src) then return 0, nil end
+    if not src then return 0, "noPower" end
+    if charge.src ~= src then charge.src = src end
     return Charging.rateKW(cfg, charge.kind, capKWh, Registry.installedBatteryKWh(vehicle)), nil
 end
 
@@ -609,11 +652,126 @@ end
 -- own map object, not a vanilla consumer), so we take the fuel ourselves.
 ---------------------------------------------------------------------------
 
+-- How far a generator reaches: vanilla's GeneratorTileRange and GeneratorVerticalPowerRange. LG Extended Electricity
+-- (workshop 3779562002) takes the range over by default: it holds vanilla's two options at 1 and lights each running
+-- generator's circle itself, out to its own GeneratorRange / GeneratorVerticalRange. Searching only 1 square there would
+-- find no vanilla generator and let it charge for free. Its own answer is asked when it is loaded (global LGEE:
+-- generatorRange / generatorVertical, LGEECore): it knows whether this boot took the range over, which its switch alone
+-- does not say - switched off mid-session the takeover holds until the restart (EE.takeoverLatched), switched off at
+-- boot the vanilla range stands. Without it the options are read the way it reads them (EE.takeoverActive /
+-- verticalTakeoverActive, the boot latch aside).
+local function wholeOption(v, fallback)
+    if type(v) ~= "number" or v < 1 then return fallback end
+    return math.floor(v)
+end
+
+local function lgRange()
+    local ee = LGEE
+    if type(ee) ~= "table" or type(ee.generatorRange) ~= "function" or type(ee.generatorVertical) ~= "function" then
+        return nil
+    end
+    local ok, range, vertical = pcall(function() return ee.generatorRange(), ee.generatorVertical() end)
+    if not ok or type(range) ~= "number" or type(vertical) ~= "number" then return nil end
+    return wholeOption(range, 20), math.max(0, math.floor(vertical))
+end
+
+-- This side's own reading (single player, a server; a client until the server's answer arrives).
+function Charging.localGeneratorRange()
+    local range, vertical = lgRange()
+    if range then return range, vertical end
+    range = wholeOption(Config.vanilla("GeneratorTileRange", 20), 20)
+    vertical = wholeOption(Config.vanilla("GeneratorVerticalPowerRange", 3), 3)
+    local lg = SandboxVars and SandboxVars.LGExtendedElectricity
+    if type(lg) == "table" and lg.Enabled == true and lg.TakeOverGeneratorRange ~= false and range == 1 then
+        range = wholeOption(lg.GeneratorRange, 20)
+        if lg.TakeOverGeneratorVerticalRange ~= false and vertical == 1 then
+            vertical = wholeOption(lg.GeneratorVerticalRange, 1)
+        end
+    end
+    return range, vertical
+end
+
+-- In multiplayer a client takes the server's range. LG keeps its boot takeover only on the server (EE.takeoverLatched,
+-- LGEEGrid); with the switch turned off mid-session the sandbox options reach the clients (vanilla options still 1)
+-- but the latch does not, so a client reading for itself would search 1 square where the server searches LG's range:
+-- a far generator paying on the server would be free on the client, a car's vehicle-to-load refused there let through
+-- here. The client asks (genRange) when it has no answer and again every RANGE_ASK_MS; the server sends its answer to
+-- every client when it changes. Until the first answer the client reads for itself.
+Charging.RANGE_ASK_MS = 60000
+Charging.serverRange = nil         -- client: { range, vertical, at } from the server
+local rangeAskedAt = nil           -- client: when it last asked
+local rangeSent = nil              -- server: what it last sent everyone
+
+local function forgetPayers() end   -- set below, once the remembered payers exist
+
+-- Server: the answer to a client's genRange (player), or to every client (player = nil).
+function Charging.sendRange(player)
+    if not sendServerCommand then return end
+    local range, vertical = Charging.localGeneratorRange()
+    local args = { range = range, vertical = vertical }
+    if player then sendServerCommand(player, "NEVLib", "genRange", args)
+    else sendServerCommand("NEVLib", "genRange", args) end
+end
+
+-- Client: the server's answer (ServerCommands genRange).
+function Charging.setServerRange(args)
+    if type(args) ~= "table" or type(args.range) ~= "number" or type(args.vertical) ~= "number" then return end
+    local old = Charging.serverRange
+    local range, vertical = wholeOption(args.range, 20), math.max(0, math.floor(args.vertical))
+    Charging.serverRange = { range = range, vertical = vertical, at = getTimestampMs and getTimestampMs() or 0 }
+    if not old or old.range ~= range or old.vertical ~= vertical then forgetPayers() end
+end
+
+local function askServerRange()
+    local now = getTimestampMs and getTimestampMs() or 0
+    local s = Charging.serverRange
+    if s and now - s.at < Charging.RANGE_ASK_MS then return end
+    if rangeAskedAt and now - rangeAskedAt < Charging.RANGE_ASK_MS / 6 then return end
+    local player = getPlayer and getPlayer()
+    if not player or not sendClientCommand then return end
+    rangeAskedAt = now
+    sendClientCommand(player, "NEVLib", "genRange", {})
+end
+
+function Charging.generatorRange()
+    if isClient and isClient() then
+        askServerRange()
+        local s = Charging.serverRange
+        if s then return s.range, s.vertical end
+        return Charging.localGeneratorRange()
+    end
+    local range, vertical = Charging.localGeneratorRange()
+    if isServer and isServer() and (not rangeSent or rangeSent.range ~= range or rangeSent.vertical ~= vertical) then
+        local first = rangeSent == nil
+        rangeSent = { range = range, vertical = vertical }
+        if not first then Charging.sendRange(nil) end    -- changed: tell every client; at boot they ask themselves
+    end
+    return range, vertical
+end
+
+-- A solar mod's battery bank built as an IsoGenerator: Immersive Solar Arrays and its forks, and Plysken Solar Revolution
+-- on the same tile sheet (LG Extended Electricity's FOREIGN_SHEET knows it by that sheet); Jeeve's and Kader come from the
+-- same lineage. The bank wears solarmod_tileset_01_0 and re-dresses with its charge (PowerBankObject_Server). Its fuel is a mirror of the bank's charge that the mod writes or never refills,
+-- so it is not ours to burn or switch off (ISA: drained to 0 and switched off, the house goes dark). Its power counts as
+-- another mod's (OTHER_POWER). A vanilla generator wired to an ISA bank as its backup (the failsafe tile _15 stands on
+-- that generator's square, not on the generator) is a vanilla generator.
+Charging.SOLAR_BANK_TILESET = "solarmod_tileset_01_"
+function Charging.isSolarBank(obj)
+    local sprite = obj and obj:getSprite()
+    local name = sprite and sprite:getName()
+    return name ~= nil and string.sub(name, 1, #Charging.SOLAR_BANK_TILESET) == Charging.SOLAR_BANK_TILESET
+end
+
+-- A running generator that pays by its fuel: not a car's vehicle-to-load, not a solar bank.
+local function paysFuel(gen)
+    return not Charging.isV2LGenerator(gen) and not Charging.isSolarBank(gen)
+end
+
 -- The nearest running generator whose area covers `sq`: within
--- GeneratorTileRange, on the same level or up to GeneratorVerticalPowerRange
+-- the range (generatorRange), on the same level or up to the vertical range
 -- levels above / below (IsoGenerator.isPoweringSquare:671). Where areas overlap vanilla has no single
 -- "the" generator; the nearest one pays. Other levels are only searched when
--- none is on this one (each level is a 41 x 41 square scan).
+-- none is on this one (each level is a 41 x 41 square scan at the default range).
 -- Its fuel and on / off reach the clients by themselves: IsoGenerator.setFuel
 -- and setActivated sync() on a server (:482-489, :495-522).
 local function scanGenerator(sq, range, vertical, v2l)
@@ -625,7 +783,9 @@ local function scanGenerator(sq, range, vertical, v2l)
             local gen = s:getGenerator()
             -- never a car's vehicle-to-load: where it overlaps a vanilla one, that one pays.
             -- v2l = true looks for the vehicle-to-load ones only (the refusal's reason, Charging.onlyV2L).
-            if gen and gen:isActivated() and Charging.isV2LGenerator(gen) == v2l then
+            local want = gen and gen:isActivated()
+                and (v2l and Charging.isV2LGenerator(gen) or (not v2l and paysFuel(gen)))
+            if want then
                 local d = Util.dist(x, y, s:getX(), s:getY())
                 if d <= range and d < bestD then best, bestD = gen, d end
             end
@@ -642,47 +802,148 @@ local function scanGenerator(sq, range, vertical, v2l)
     return nil
 end
 
--- The scan above runs up to 7 levels of 41 x 41 squares, and a power
--- station charging on a generator asks for it twice a frame. The generator found is remembered per
--- square and only re-checked (still running, still standing on its square, still in range); a full scan
--- again when that fails and every GEN_RESCAN_MS, so the nearest one still pays when another is started.
+-- Every chunk a generator powering `sq` could stand in is loaded on this side. By chunk (IsoCell.getChunkForGridSquare
+-- :361, 8 x 8, all levels), not by square: an upper floor with nothing built is nil squares in a loaded chunk. Only the
+-- chunks that reach into the circle (the reach is round, IsoGenerator.isPoweringSquare): a corner chunk of the bounding
+-- square with no square in range holds no generator that could power `sq`.
+local CHUNK = 8
+local function clamp(v, lo, hi)
+    if v < lo then return lo end
+    if v > hi then return hi end
+    return v
+end
+local function rangeLoaded(sq, range)
+    local cell = getCell()
+    local x, y = sq:getX(), sq:getY()
+    for cy = math.floor((y - range) / CHUNK), math.floor((y + range) / CHUNK) do
+        for cx = math.floor((x - range) / CHUNK), math.floor((x + range) / CHUNK) do
+            local nx = clamp(x, cx * CHUNK, cx * CHUNK + CHUNK - 1)
+            local ny = clamp(y, cy * CHUNK, cy * CHUNK + CHUNK - 1)
+            if Util.dist(x, y, nx, ny) <= range and cell:getChunkForGridSquare(cx * CHUNK, cy * CHUNK, 0) == nil then
+                return false
+            end
+        end
+    end
+    return true
+end
+
+-- What pays for a square's electricity when the grid does not (Charging.payerFor):
+-- a vanilla generator; OTHER_POWER = another mod's power - the square has electricity, every chunk in generator range is
+-- loaded, and neither a vanilla generator nor a car's vehicle-to-load is found there (wind and solar mods that register
+-- squares with chunk:addGeneratorPos and no generator, a wiring mod's far end, a solar bank): free, like the grid; nil =
+-- nobody (a generator's chunk not loaded: "powerUnseen", or only a car's vehicle-to-load: "v2lPower").
+-- The scans run up to 7 levels of 41 x 41 squares, and a power station charging asks twice a frame. The answer is
+-- remembered per square and only re-checked (the generator still running, standing on its square, in range); a full
+-- scan again when that fails and every GEN_RESCAN_MS, so the nearest one pays when another is started, and a vanilla
+-- generator started where another mod's power was takes over within that time. "Nobody" is remembered too, with what
+-- it saw (the square lit, the range loaded, a car's vehicle-to-load near), but only a running charge reads it back
+-- (periodic = true: a car's charge check, a power station paused in its grace asking at every settlement). Those three
+-- are asked again each time and any change scans at once - a chunk loading or a car switching off its vehicle-to-load -
+-- so such a refusal lasts while nothing it rests on has moved (a vanilla generator started beside a car's
+-- vehicle-to-load is seen within GEN_RESCAN_MS). A menu or a start never reads it: a generator just started is seen
+-- there at once, as before.
+Charging.OTHER_POWER = "other"
 Charging.GEN_RESCAN_MS = 5000
 local genMemo, genMemoSize = {}, 0
+forgetPayers = function() genMemo, genMemoSize = {}, 0 end
+-- Still in the world: an unloaded chunk's squares keep their objects (IsoChunk.removeFromWorld -> softClear keeps the
+-- special objects, getGenerator reads them) but the cell no longer returns them - a generator there is not seen.
 local function stillPowers(gen, sq, range, vertical)
     if not gen:isActivated() then return false end
     local gs = gen:getSquare()
     if not gs or gs:getGenerator() ~= gen then return false end
+    if getCell():getGridSquare(gs:getX(), gs:getY(), gs:getZ()) ~= gs then return false end
     if math.abs(gs:getZ() - sq:getZ()) > vertical then return false end
     return Util.dist(sq:getX(), sq:getY(), gs:getX(), gs:getY()) <= range
 end
 
-local function findGenerator(sq)
-    local range = Config.vanilla("GeneratorTileRange", 20)
-    local vertical = Config.vanilla("GeneratorVerticalPowerRange", 3)
-    local key = sq:getX() .. "," .. sq:getY() .. "," .. sq:getZ()
-    local now = getTimestampMs and getTimestampMs() or 0
+local function squareKey(sq)
+    return sq:getX() .. "," .. sq:getY() .. "," .. sq:getZ()
+end
+
+local function nowMs()
+    return getTimestampMs and getTimestampMs() or 0
+end
+
+-- A car's vehicle-to-load switched on within reach of `sq`, by the cars' own record (V2L.start notes where it put its
+-- generator; the car's state reaches the clients with its modData). Cheap next to a square scan: the remembered
+-- "another mod's power" is re-checked with it on every ask, so a car starting its vehicle-to-load there is refused at
+-- once, not after GEN_RESCAN_MS.
+local function v2lCarNear(sq, range, vertical)
+    local cell = getCell()
+    local set = cell and cell:getVehicles()
+    if not set then return false end
+    local x, y, z = sq:getX(), sq:getY(), sq:getZ()
+    local it = set:iterator()
+    while it:hasNext() do
+        local v = it:next()
+        local d = v and Registry.isNEV(v) and State.get(v).v2l
+        if d and d.on and d.gx ~= nil and math.abs((d.gz or 0) - z) <= vertical
+                and Util.dist(x, y, d.gx, d.gy) <= range then
+            return true
+        end
+    end
+    return false
+end
+
+function Charging.payerFor(sq, periodic)
+    if not sq then return nil end
+    local range, vertical = Charging.generatorRange()
+    local key = squareKey(sq)
+    local now = nowMs()
     local m = genMemo[key]
-    if m and now - m.at < Charging.GEN_RESCAN_MS and stillPowers(m.gen, sq, range, vertical) then return m.gen end
+    if m and now - m.at < Charging.GEN_RESCAN_MS then
+        if m.gen and stillPowers(m.gen, sq, range, vertical) then return m.gen end
+        -- remembered as another mod's power: only the vanilla-generator scan is skipped (a generator started there is
+        -- seen within GEN_RESCAN_MS and pays from then); the rest is asked again - a chunk unloaded or a car's
+        -- vehicle-to-load started since must refuse now (powerUnseen / v2lPower), never charge free
+        if m.other and sq:haveElectricity() and rangeLoaded(sq, range) and not v2lCarNear(sq, range, vertical) then
+            return Charging.OTHER_POWER
+        end
+        if m.none and periodic and m.lit == sq:haveElectricity() and m.loaded == rangeLoaded(sq, range)
+                and m.v2l == v2lCarNear(sq, range, vertical) then
+            return nil
+        end
+    end
     local gen = scanGenerator(sq, range, vertical)
+    local other = gen == nil and sq:haveElectricity() and rangeLoaded(sq, range)
+        and scanGenerator(sq, range, vertical, true) == nil
     if not m then
         if genMemoSize >= 256 then genMemo, genMemoSize = {}, 0 end   -- bounded: a few charging spots at a time
         genMemoSize = genMemoSize + 1
     end
-    genMemo[key] = gen and { gen = gen, at = now } or { gen = nil, at = -math.huge }
-    return gen
+    if gen then
+        genMemo[key] = { gen = gen, at = now }
+        return gen
+    end
+    if other then
+        genMemo[key] = { other = true, at = now }
+        return Charging.OTHER_POWER
+    end
+    genMemo[key] = { none = true, at = now, lit = sq:haveElectricity(), loaded = rangeLoaded(sq, range),
+                     v2l = v2lCarNear(sq, range, vertical) }
+    return nil
+end
+
+-- The vanilla generator paying for `sq`, or nil (another mod's power, or none found). periodic: see payerFor.
+local function findGenerator(sq, periodic)
+    local payer = Charging.payerFor(sq, periodic)
+    if payer == Charging.OTHER_POWER then return nil end
+    return payer
 end
 Charging.findGenerator = findGenerator
 
--- A running vehicle-to-load generator covering `sq` (same range as vanilla), or nil. Not remembered: only asked
--- when charging is refused (a menu being shown), never per frame.
+-- A running vehicle-to-load generator covering `sq` (same range as a vanilla one), or nil. Not remembered: asked when
+-- charging is refused (a menu being shown), and when another mod's power is re-checked (every GEN_RESCAN_MS).
 function Charging.findV2LGenerator(sq)
-    return scanGenerator(sq, Config.vanilla("GeneratorTileRange", 20), Config.vanilla("GeneratorVerticalPowerRange", 3), true)
+    local range, vertical = Charging.generatorRange()
+    return scanGenerator(sq, range, vertical, true)
 end
 
--- The generator powering a source square, or nil (grid power, or none).
-function Charging.generatorFor(sq)
+-- The generator powering a source square, or nil (grid power, another mod's power, or none). periodic: see payerFor.
+function Charging.generatorFor(sq, periodic)
     if not sq or sq:hasGridPower() then return nil end
-    return findGenerator(sq)
+    return findGenerator(sq, periodic)
 end
 
 ---------------------------------------------------------------------------
@@ -737,27 +998,28 @@ end
 -- vehicles charging on it (home charger or DC fast charger it powers)
 -- and their fuel use in litres per hour (charging power x litres per kWh). The
 -- vanilla window lists only map objects (IsoGenerator.setSurroundingElectricity),
--- so the chargers powering our cars are found here. A vehicle
--- stands within START_RANGE of its source and the source within the generator range.
+-- so the chargers powering our cars are found here. From the cell's vehicles by where each charge's source is:
+-- every level the generator reaches (it pays for a charger a floor above or below it), each car once. The window
+-- asks every frame (ISGeneratorInfoWindow.update -> getRichText), so the payers are read as a running charge reads
+-- them (periodic): a refusal remembered is not scanned again each frame.
 function Charging.generatorLoad(generator)
     local gsq = generator and generator:getSquare()
     if not gsq then return 0, 0 end
-    local cell = getCell()
-    local r = Config.vanilla("GeneratorTileRange", 20) + Charging.START_RANGE
-    local seen, n, lph = {}, 0, 0
-    for dy = -r, r, 2 do
-        for dx = -r, r, 2 do
-            local sq = cell:getGridSquare(gsq:getX() + dx, gsq:getY() + dy, gsq:getZ())
-            local v = sq and sq:getVehicleContainer()
-            if v and not seen[v] then
-                seen[v] = true
-                local charge = Registry.isNEV(v) and State.get(v).charge
-                if charge and Charging.generatorFor(Charging.sourceSquare(charge)) == generator then
-                    n = n + 1
-                    lph = lph + Charging.rateKW(Registry.get(v), charge.kind, NEVLib.Battery.capacityKWh(v),
-                        Registry.installedBatteryKWh(v)) * Charging.fuelPerKWh()
-                end
-            end
+    local set = getCell():getVehicles()
+    if not set then return 0, 0 end
+    local range, vertical = Charging.generatorRange()
+    local gx, gy, gz = gsq:getX(), gsq:getY(), gsq:getZ()
+    local n, lph = 0, 0
+    local it = set:iterator()
+    while it:hasNext() do
+        local v = it:next()
+        local charge = v and Registry.isNEV(v) and State.get(v).charge
+        if charge and type(charge.x) == "number" and type(charge.y) == "number"
+                and math.abs((charge.z or 0) - gz) <= vertical and Util.dist(gx, gy, charge.x, charge.y) <= range
+                and Charging.generatorFor(Charging.sourceSquare(charge), true) == generator then
+            n = n + 1
+            lph = lph + Charging.rateKW(Registry.get(v), charge.kind, NEVLib.Battery.capacityKWh(v),
+                Registry.installedBatteryKWh(v)) * Charging.fuelPerKWh()
         end
     end
     return n, lph

@@ -21,7 +21,6 @@ require "NEVLib/Registry"
 require "NEVLib/DashPanel"
 
 local Util, Registry, Panel = NEVLib.Util, NEVLib.Registry, NEVLib.DashPanel
-local T = Util.text
 
 local Route = {}
 NEVLib.DashRoute = Route
@@ -353,14 +352,13 @@ function Route.release(n)
 end
 
 ---------------------------------------------------------------------------
--- Next tick (one check of a flag per tick while there is nothing to do)
+-- Next tick (registered only while there is work)
 ---------------------------------------------------------------------------
 
-local queued = false
+local tickAttached = false
+local tickFn = Util.guardKeep("dashRouteTick", function() Route.nextTick() end)
 
 function Route.nextTick()
-    if not queued then return end
-    queued = false
     local work = Route.pending
     Route.pending = {}
     for n, w in pairs(work) do
@@ -371,6 +369,13 @@ function Route.nextTick()
             if w.scan > 1 and st and st.mine then Route.later(n, "scan", w.scan - 1) end
         end
         if w.release then Route.release(n) end
+    end
+    -- A player can occupy slot 0, so use pairs rather than the array length.
+    for _ in pairs(Route.pending) do return end
+    if tickAttached then
+        -- Event.trigger supports removing its own running callback (as in EngineSound).
+        Events.OnTick.Remove(tickFn)
+        tickAttached = false
     end
 end
 
@@ -383,52 +388,11 @@ function Route.later(n, what, ticks)
     else
         w[what] = true
     end
-    queued = true
-end
-
----------------------------------------------------------------------------
--- The obsolete player patch
----------------------------------------------------------------------------
-
-Route.PATCH_IDS = { NEVRDFix_TestCore_020 = true, NEV_RealisticDash_Router = true }
-
-function Route.patchInstalled()
-    if rawget(_G, "NEVRDFixTest") ~= nil or rawget(_G, "NEVRDCompat") ~= nil then return true end
-    local mods = getActivatedMods and getActivatedMods()
-    if not mods then return false end
-    for i = 0, mods:size() - 1 do
-        local id = string.gsub(tostring(mods:get(i)), "^\\", "")
-        if Route.PATCH_IDS[id] then return true end
-    end
-    return false
-end
-
--- Its car list emptied (before its client file reads it, it takes no car), and once it has installed, its own
--- shutdown (takes its hooks and events off again). Its files are not touched.
-function Route.disablePatch()
-    local sel = rawget(_G, "NEVRDFixTestSelection")
-    if type(sel) == "table" then
-        local names = {}
-        for name in pairs(sel) do names[#names + 1] = name end
-        for _, name in ipairs(names) do sel[name] = nil end
-    end
-    local R = rawget(_G, "NEVRDFixTest")
-    if type(R) == "table" and R.enabled and type(R.shutdown) == "function" then
-        local ok, err = pcall(R.shutdown)
-        Util.log("DASH", { event = "patchShutdown", ok = tostring(ok), err = err and tostring(err) or nil })
+    if not tickAttached then
+        Events.OnTick.Add(tickFn)
+        tickAttached = true
     end
 end
-
-local told = false
-function Route.tellPatch()
-    if told or not Route.patchInstalled() then return end
-    told = true
-    Util.log("DASH", { event = "patchInstalled" })
-    local chr = getSpecificPlayer(0)
-    if chr and HaloTextHelper then HaloTextHelper.addBadText(chr, T("IGUI_NEV_Dash_PatchObsolete")) end
-end
-
-if Route.patchInstalled() then Route.disablePatch() end
 
 ---------------------------------------------------------------------------
 -- Events (registered after vanilla's: the client files load after vanilla)
@@ -480,9 +444,7 @@ end
 Route.wrapCreatePlayerData()
 
 function Route.onGameStart()
-    if Route.patchInstalled() then Route.disablePatch() end
     reconcileAll()
-    Route.tellPatch()
 end
 
 -- Unbound at once; held dashboards back the next tick like any leaving (C); the record dropped after that.
@@ -497,12 +459,6 @@ function Route.onDeath(chr)
     if st.held then Route.later(n, "release") else Route.players[n] = nil end
 end
 
-function Route.onBoot()
-    if Route.patchInstalled() then Route.disablePatch() end
-end
-
-Events.OnGameBoot.Add(Util.guard("dashRouteBoot", Route.onBoot))
-Events.OnTick.Add(Util.guardKeep("dashRouteTick", Route.nextTick))
 Events.OnEnterVehicle.Add(Util.guardKeep("dashRouteEnter", Route.onEnter))
 Events.OnExitVehicle.Add(Util.guardKeep("dashRouteExit", Route.onExit))
 Events.OnSwitchVehicleSeat.Add(Util.guardKeep("dashRouteSeat", Route.onSeat))

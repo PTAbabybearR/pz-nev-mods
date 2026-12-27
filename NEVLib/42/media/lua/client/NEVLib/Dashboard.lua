@@ -262,12 +262,6 @@ end
 -- The vanilla-style icons (the panel's own children, NEVLib/DashPanel)
 ---------------------------------------------------------------------------
 
--- The obsolete player patch calls this from its own panel; the panel
--- has nothing of vanilla's left to hide, only the screen button.
-function Dashboard.applyVisibility(self)
-    Dashboard.applyScreenButton(self)
-end
-
 -- Radio button -> infotainment screen button. Only the icon,
 -- the tooltip and the size change; the click is the panel's onClickRadio.
 -- Checked every frame, so installing / removing the item is seen.
