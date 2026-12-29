@@ -13,9 +13,11 @@ require "NEVLib/Charging"
 require "NEVLib/Fridge"
 require "NEVLib/Battery"
 require "NEVLib/V2L"
+require "NEVLib/EngineSounds"
 
-local Util, State, Power, Camping, Charging, Fridge, Battery, V2L =
-    NEVLib.Util, NEVLib.State, NEVLib.Power, NEVLib.Camping, NEVLib.Charging, NEVLib.Fridge, NEVLib.Battery, NEVLib.V2L
+local Util, State, Power, Camping, Charging, Fridge, Battery, V2L, EngineSounds =
+    NEVLib.Util, NEVLib.State, NEVLib.Power, NEVLib.Camping, NEVLib.Charging, NEVLib.Fridge, NEVLib.Battery, NEVLib.V2L,
+    NEVLib.EngineSounds
 local Net = {}
 NEVLib.Net = Net
 
@@ -42,11 +44,14 @@ Net.actions = {
         Util.log("SETTING", { keepLights = st.keepLights })
         return true
     end,
-    -- the simulated engine sound of this car, on / off (kept on the car, for everybody in it)
-    toggleEngineSound = function(vehicle)
+    -- the simulated engine sound of this car: a sound's id or "off" (kept on the car, for everybody in it)
+    setEngineSound = function(vehicle, args)
+        local id = args and args.sound
+        if not EngineSounds.valid(id) then return false, "badSound" end
         local st = State.get(vehicle)
-        st.engineSoundOff = st.engineSoundOff ~= true
-        Util.log("SETTING", { engineSoundOff = st.engineSoundOff })
+        st.engineSoundOff = id == EngineSounds.OFF
+        if not st.engineSoundOff then st.engineSound = id end
+        Util.log("SETTING", { engineSound = id })
         return true
     end,
     toggleFridge = function(vehicle)
@@ -129,7 +134,7 @@ end
 Net.NEAR_TILES = 6
 Net.RULES = {
     powerOn = "inside", setMode = "inside", toggleExitAllOff = "inside", toggleKeepLights = "inside",
-    toggleEngineSound = "inside", toggleCamping = "inside",
+    setEngineSound = "inside", toggleCamping = "inside",
     evaluatePower = "inside+exit", toggleFridge = "near", setFridgeMode = "near", startCharge = "near", stopCharge = "near",
     v2lUnlock = "near", v2lStart = "near", v2lStop = "near",
 }
@@ -203,10 +208,11 @@ end
 
 -- A refused or failed command: tell that player why (on a
 -- multiplayer client Net.run returns true at once, so the menu's own message never comes). Shown by
--- client/NEVLib/ServerCommands.lua.
-function Net.reply(player, vehicle, why)
+-- client/NEVLib/ServerCommands.lua. command: which command was refused, for the module that sent it (optional).
+function Net.reply(player, vehicle, why, command)
     if not player or not why or not sendServerCommand then return end
-    sendServerCommand(player, Net.MODULE, "reason", { vehicle = vehicle and vehicle:getId() or -1, why = tostring(why) })
+    sendServerCommand(player, Net.MODULE, "reason", { vehicle = vehicle and vehicle:getId() or -1, why = tostring(why),
+                                                      command = command })
 end
 
 -- Server side of multiplayer: validated, then run, then the vehicle's state
@@ -233,7 +239,7 @@ function Net.onClientCommand(module, command, player, args)
     if not ok then
         Util.log("NET", { event = "refused", command = command, why = why,
                           player = player and player:getUsername() or "?" })
-        Net.reply(player, vehicle, why)
+        Net.reply(player, vehicle, why, command)
         return
     end
     local before = Net.stateKey(vehicle)

@@ -97,6 +97,16 @@ Registry.DEFAULTS = {
     -- the driver's screen this car uses: a name registered with NEVLib.DashSkin (client); false = the library's
     -- own dashboard (NEVLib/Dashboard)
     dashSkin = false,
+    -- 坦途模式（NEVLib/SmoothRide）：{ wheelRadius = 车辆脚本里车轮的 radius }，Lua 读不到脚本里的这个数
+    smoothRide = false,
+    -- 零重力座椅（NEVLib/ZeroGravity）：{ seats = { 座位号, ... } }
+    zeroGravity = false,
+    -- 便捷换胎：有电、停稳、车里没人时换轮胎不用千斤顶（NEVLib/EasyTire）
+    easyTire = false,
+    -- 车内插座：给干电池和普通车电瓶充电（NEVLib/Socket）
+    socket = false,
+    -- 主动迎宾：带钥匙走近时亮灯并解锁（NEVLib/Welcome）
+    welcome = false,
 }
 
 -- Energy scale: model packs keep
@@ -280,6 +290,19 @@ function Registry.validate(full)
         else
             for _, s in ipairs(NEVLib.ModelVariants.validate(full.modelVariants, full)) do problems[#problems + 1] = s end
         end
+    end
+    if full.smoothRide ~= false and (type(full.smoothRide) ~= "table"
+            or type(full.smoothRide.wheelRadius) ~= "number" or full.smoothRide.wheelRadius <= 0) then
+        problems[#problems + 1] = "smoothRide (wheelRadius > 0)"
+    end
+    if full.zeroGravity ~= false then
+        local seats = type(full.zeroGravity) == "table" and full.zeroGravity.seats
+        local good = type(seats) == "table" and #seats > 0
+        for _, s in ipairs(good and seats or {}) do good = good and type(s) == "number" and s >= 0 end
+        if not good then problems[#problems + 1] = "zeroGravity (seats)" end
+    end
+    for _, k in ipairs({ "easyTire", "socket", "welcome" }) do
+        if type(full[k]) ~= "boolean" then problems[#problems + 1] = k .. " (true / false)" end
     end
     if full.armor and NEVLib.Armor then
         for _, s in ipairs(NEVLib.Armor.validate(full.armor)) do problems[#problems + 1] = s end

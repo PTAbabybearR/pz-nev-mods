@@ -17,22 +17,91 @@ require "NEVLib/Util"
 require "NEVLib/Registry"
 require "NEVLib/Config"
 require "Vehicles/TimedActions/ISUninstallVehiclePart"
+require "RadioCom/ISRadioAction"
+require "TimedActions/ISDeviceBatteryAction"
+require "TimedActions/ISDeviceMediaAction"
 
 local Util, Registry = NEVLib.Util, NEVLib.Registry
 local Screen = {}
 NEVLib.Screen = Screen
 
 Screen.PART_ID = "Radio"
+-- 后排娱乐屏：车辆脚本里有这个零件的车才有。前后两块各有自己的开关、频道和带子，互不影响。
+Screen.REAR_PART_ID = "NEVRearScreen"
+Screen.PART_IDS = { Screen.PART_ID, Screen.REAR_PART_ID }
+
+local function isScreen(part)
+    local id = part:getId()
+    return id == Screen.PART_ID or id == Screen.REAR_PART_ID
+end
+
+-- 这个座位的人用哪一块屏的零件编号；没有后排屏的车，后排返回 nil
+function Screen.partIdFor(vehicle, seat)
+    if seat <= 1 then return Screen.PART_ID end
+    return vehicle:getPartById(Screen.REAR_PART_ID) and Screen.REAR_PART_ID or nil
+end
+
+-- 有后排屏的车：每个座位只能操作自己那块，后排屏还要通电。原版的窗口只看距离，
+-- 开着窗口换座位或断电后，按钮照样能按，所以在动作里再查一遍。没有后排屏的车照原版。
+function Screen.mayOperate(character, part)
+    local vehicle = part:getVehicle()
+    if not isScreen(part) or not vehicle or not Registry.isNEV(vehicle) then return true end
+    if not vehicle:getPartById(Screen.REAR_PART_ID) then return true end
+    if character:getVehicle() ~= vehicle then return false end
+    if part:getId() == Screen.REAR_PART_ID and not NEVLib.Battery.isPowered(vehicle) then return false end
+    return Screen.partIdFor(vehicle, vehicle:getSeat(character)) == part:getId()
+end
+
+local origRadioValid = ISRadioAction.isValid
+function ISRadioAction:isValid()
+    local dd = self.deviceData
+    if self.character and dd and dd:isVehicleDevice() and not Screen.mayOperate(self.character, self.device) then
+        return false
+    end
+    return origRadioValid(self)
+end
+
+-- 放带子、取带子：原版只传车所在的格子，两头都取那台车上的第一块屏，后排的带子会放进前排。
+-- 有后排屏的车直接传选中的那块；不能操作的屏不给参数，动作就不成立。
+local origParameter = ISDeviceBatteryAction.getDeviceDataParameter
+function ISDeviceBatteryAction:getDeviceDataParameter(character, device, deviceType)
+    if deviceType == "VehiclePart" and character and device and isScreen(device) then
+        local vehicle = device:getVehicle()
+        if vehicle and Registry.isNEV(vehicle) and vehicle:getPartById(Screen.REAR_PART_ID) then
+            return Screen.mayOperate(character, device) and device or nil
+        end
+    end
+    return origParameter(self, character, device, deviceType)
+end
+
+local origFromParameter = ISDeviceBatteryAction.getDeviceDataFromParameter
+function ISDeviceBatteryAction:getDeviceDataFromParameter(character, parameter)
+    if parameter and instanceof(parameter, "VehiclePart") then
+        return isScreen(parameter) and Screen.mayOperate(character, parameter) and parameter:getDeviceData() or nil
+    end
+    return origFromParameter(self, character, parameter)
+end
+
+local origMediaValid = ISDeviceMediaAction.isValid
+function ISDeviceMediaAction:isValid()
+    local dd = self.deviceData
+    if not dd then return false end
+    if self.character and dd:isVehicleDevice() and not Screen.mayOperate(self.character, dd:getParent()) then return false end
+    return origMediaValid(self)
+end
 
 -- Power while switched on, powered or not: 1/3 of a vanilla television's
 -- generator load (screen area about 1/3: 15.7 in. against a ~27 in. CRT).
 Screen.KW = Registry.VANILLA_TV_LOAD * Registry.VANILLA_LOAD_KW / 3
 
 function Screen.drawKW(vehicle)
-    local part = vehicle and vehicle:getPartById(Screen.PART_ID)
-    local dd = part and part:getInventoryItem() and part:getDeviceData()
-    if dd and dd:getIsTurnedOn() then return Screen.KW end
-    return 0
+    local kw = 0
+    for _, id in ipairs(Screen.PART_IDS) do
+        local part = vehicle and vehicle:getPartById(id)
+        local dd = part and part:getInventoryItem() and part:getDeviceData()
+        if dd and dd:getIsTurnedOn() then kw = kw + Screen.KW end
+    end
+    return kw
 end
 
 -- Part update. Vanilla Vehicles.Update.Radio copies the item's device values
@@ -52,13 +121,17 @@ function Screen.update(vehicle, part, elapsedMinutes)
         item:setUsedDelta(before)
         vehicle:transmitPartUsedDelta(battery)
     end
+    -- 后排屏没通电不能用：断电后窗口还开着的人又把它打开时，在这里关掉
+    if part:getId() == Screen.REAR_PART_ID and Registry.isNEV(vehicle) and not NEVLib.Battery.isPowered(vehicle) then
+        NEVLib.Power.screenOff(vehicle, part)
+    end
 end
 
 -- Takes the tape out of an NEV screen part into `container`. Returns true
 -- when a tape was ejected.
 function Screen.ejectTape(vehicle, part, container)
     if not vehicle or not part or not container then return false end
-    if part:getId() ~= Screen.PART_ID or not Registry.isNEV(vehicle) then return false end
+    if not isScreen(part) or not Registry.isNEV(vehicle) then return false end
     local dd = part:getDeviceData()
     if not dd or not dd:hasMedia() then return false end
     if dd:isPlayingMedia() then dd:StopPlayMedia() end
@@ -106,7 +179,7 @@ end
 
 -- Returns true when the installed item was swapped.
 function Screen.apply(vehicle, part)
-    if not part or part:getId() ~= Screen.PART_ID or not Registry.isNEV(vehicle) then return false end
+    if not part or not isScreen(part) or not Registry.isNEV(vehicle) then return false end
     -- part init runs on multiplayer clients too: the server swaps and sends
     -- the part (a client swapping on its own desynced it)
     if isClient and isClient() then return false end

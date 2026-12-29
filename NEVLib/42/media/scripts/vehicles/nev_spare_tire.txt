@@ -17,12 +17,6 @@ module Base
                 {
                     1
                     {
-                        type = Base.Jack,
-                        count = 1,
-                        keep = true,
-                    }
-                    2
-                    {
                         tags = base:lugwrench,
                         count = 1,
                         keep = true,
@@ -39,12 +33,6 @@ module Base
                 items
                 {
                     1
-                    {
-                        type = Base.Jack,
-                        count = 1,
-                        keep = true,
-                    }
-                    2
                     {
                         tags = base:lugwrench,
                         count = 1,

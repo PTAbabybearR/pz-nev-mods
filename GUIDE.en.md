@@ -12,7 +12,7 @@ The Steam Workshop pages only carry a short introduction; how everything works, 
 ## What the core library NEV Lib does
 Everything the NEV cars share lives in the core library.
 - Powers up when you get in, off when the last person leaves; carry the key, or "Hack the Car Computer".
-- Near-silent on electric power; a range-extended car only sounds like a generator when its range extender runs. A simulated engine sound plays inside the car only — zombies cannot hear it, and you can turn it off.
+- Near-silent on electric power; a range-extended car only sounds like a generator when its range extender runs. A simulated engine sound plays inside the car only: pick from nine sounds (V6, V8, V10, ion, hover and more) on the dashboard. Zombies cannot hear it, and you can turn it off.
 - Energy modes for range-extended cars: **EV** for stealth, **Hybrid** quiet in town and charging on the road, **Fuel priority** keeps the battery up while driving or camping.
 - No gear shifts; lifting off and braking recover charge; on a flat battery the range extender keeps you going, just slower.
 - **Car fridge**: cool, freeze or heat; it keeps working for a while after you leave — that ice cream you found finally stays frozen.
@@ -44,7 +44,7 @@ A range-extended electric SUV. Introduction video on Bilibili (in Chinese): http
 - Range-extended: quiet on electric power, the range extender charges when needed and keeps you going on a flat battery.
 - **Its own centre screen and HUD**: speed, gear, battery, fuel and range at a glance from the driver's seat.
 - Car fridge between the front seats, three rear seats, a roomy trunk.
-- **Spare tire**: stored under the trunk floor without using trunk capacity; removed and fitted like any vanilla tire.
+- **Spare tire**: stored under the trunk floor without using trunk capacity; taking it out or putting it back needs only a lug wrench, no jack.
 - Traction battery and range extender can be swapped in the mechanics screen; range extender and body parts can be repaired.
 - **Add-ons**: window grilles, windshield armour front and rear, front / rear bull bars, a roof rack and tire guards; spawned cars sometimes come with a roof rack or a bull bar.
 - **Spawns**: streets, parking lots, traffic jams and middle-class and wealthy areas, most often middle-class ones; not in poor areas, trailer parks or sports car lots.

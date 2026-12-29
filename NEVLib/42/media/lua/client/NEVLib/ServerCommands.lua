@@ -5,14 +5,15 @@
 
 -- NEV Lib: what the multiplayer server sends one player:
 --   tell   { key, bad }   a notice (NEVLib.Power.tell on the server)
---   reason { vehicle, why } a refused / failed command (NEVLib.Net.reply)
+--   reason { vehicle, why, command } a refused / failed command (NEVLib.Net.reply)
 -- and every client:
---   radio  { vehicle, on, channel, volume } the radio / screen the power state switched (NEVLib.Power.applyRadio)
+--   radio  { vehicle, part, on, channel, volume } the radio / screen the power state switched (NEVLib.Power.applyRadio)
 --   v2lClear { x, y } the server cleared the building whose centre square this is (NEVLib.V2L.onServerClear)
 --   genRange { range, vertical } the generator range the server reads (NEVLib.Charging.setServerRange)
 require "NEVLib/Util"
 require "NEVLib/Menu"
 require "NEVLib/Power"
+require "NEVLib/WelcomeWatch"
 
 local Util = NEVLib.Util
 local ServerCommands = {}
@@ -32,6 +33,7 @@ function ServerCommands.on(module, command, args)
         local vehicle = type(args.vehicle) == "number" and getVehicleById and getVehicleById(args.vehicle) or nil
         -- only reasons the player can act on have a text; anti-cheat refusals stay silent
         halo(NEVLib.Menu.reasonText(vehicle, args.why), true)
+        if vehicle and args.command == "welcome" and args.why == "tooFar" then NEVLib.WelcomeWatch.refused(vehicle) end
     elseif command == "radio" then
         NEVLib.Power.applyRadio(args)
     elseif command == "v2lClear" and type(args.x) == "number" and type(args.y) == "number" and NEVLib.V2L then

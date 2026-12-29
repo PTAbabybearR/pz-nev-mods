@@ -1,0 +1,558 @@
+/* Copyright (c) 2026 熊叔
+   This Source Code Form is subject to the terms of the Mozilla Public
+   License, v. 2.0. If a copy of the MPL was not distributed with this
+   file, You can obtain one at https://mozilla.org/MPL/2.0/. */
+module Base
+{
+    /* 模拟声浪的循环声和上电音（EngineSounds.lua）。声音和音量都由 EngineSound.lua 控制，坐在车里听，不分方位。 */
+    sound NEVEngine_heavy_core
+    {
+        category = Vehicle,
+        loop = true,
+        is3D = false,
+        clip
+        {
+            file = media/sound/NEVLib/heavy_core.wav,
+            distanceMax = 0,
+        }
+    }
+    sound NEVEngine_heavy_grit
+    {
+        category = Vehicle,
+        loop = true,
+        is3D = false,
+        clip
+        {
+            file = media/sound/NEVLib/heavy_grit.ogg,
+            distanceMax = 0,
+        }
+    }
+    sound NEVEngine_heavy_start
+    {
+        category = Vehicle,
+        loop = false,
+        is3D = false,
+        clip
+        {
+            file = media/sound/NEVLib/heavy_start.ogg,
+            distanceMax = 0,
+        }
+    }
+    sound NEVEngine_heavy_sub
+    {
+        category = Vehicle,
+        loop = true,
+        is3D = false,
+        clip
+        {
+            file = media/sound/NEVLib/heavy_sub.wav,
+            distanceMax = 0,
+        }
+    }
+    sound NEVEngine_hover_air
+    {
+        category = Vehicle,
+        loop = true,
+        is3D = false,
+        clip
+        {
+            file = media/sound/NEVLib/hover_air.ogg,
+            distanceMax = 0,
+        }
+    }
+    sound NEVEngine_hover_pad
+    {
+        category = Vehicle,
+        loop = true,
+        is3D = false,
+        clip
+        {
+            file = media/sound/NEVLib/hover_pad.wav,
+            distanceMax = 0,
+        }
+    }
+    sound NEVEngine_hover_pulse
+    {
+        category = Vehicle,
+        loop = true,
+        is3D = false,
+        clip
+        {
+            file = media/sound/NEVLib/hover_pulse.ogg,
+            distanceMax = 0,
+        }
+    }
+    sound NEVEngine_hover_start
+    {
+        category = Vehicle,
+        loop = false,
+        is3D = false,
+        clip
+        {
+            file = media/sound/NEVLib/hover_start.ogg,
+            distanceMax = 0,
+        }
+    }
+    sound NEVEngine_ion_bright
+    {
+        category = Vehicle,
+        loop = true,
+        is3D = false,
+        clip
+        {
+            file = media/sound/NEVLib/ion_bright.ogg,
+            distanceMax = 0,
+        }
+    }
+    sound NEVEngine_ion_core
+    {
+        category = Vehicle,
+        loop = true,
+        is3D = false,
+        clip
+        {
+            file = media/sound/NEVLib/ion_core.wav,
+            distanceMax = 0,
+        }
+    }
+    sound NEVEngine_ion_start
+    {
+        category = Vehicle,
+        loop = false,
+        is3D = false,
+        clip
+        {
+            file = media/sound/NEVLib/ion_start.ogg,
+            distanceMax = 0,
+        }
+    }
+    sound NEVEngine_ion_whine
+    {
+        category = Vehicle,
+        loop = true,
+        is3D = false,
+        clip
+        {
+            file = media/sound/NEVLib/ion_whine.ogg,
+            distanceMax = 0,
+        }
+    }
+    sound NEVEngine_jet_burn
+    {
+        category = Vehicle,
+        loop = true,
+        is3D = false,
+        clip
+        {
+            file = media/sound/NEVLib/jet_burn.ogg,
+            distanceMax = 0,
+        }
+    }
+    sound NEVEngine_jet_roar
+    {
+        category = Vehicle,
+        loop = true,
+        is3D = false,
+        clip
+        {
+            file = media/sound/NEVLib/jet_roar.ogg,
+            distanceMax = 0,
+        }
+    }
+    sound NEVEngine_jet_start
+    {
+        category = Vehicle,
+        loop = false,
+        is3D = false,
+        clip
+        {
+            file = media/sound/NEVLib/jet_start.ogg,
+            distanceMax = 0,
+        }
+    }
+    sound NEVEngine_jet_turbine
+    {
+        category = Vehicle,
+        loop = true,
+        is3D = false,
+        clip
+        {
+            file = media/sound/NEVLib/jet_turbine.ogg,
+            distanceMax = 0,
+        }
+    }
+    sound NEVEngine_metro_tone
+    {
+        category = Vehicle,
+        loop = true,
+        is3D = false,
+        clip
+        {
+            file = media/sound/NEVLib/metro_tone.ogg,
+            distanceMax = 0,
+        }
+    }
+    sound NEVEngine_motor_carrier
+    {
+        category = Vehicle,
+        loop = true,
+        is3D = false,
+        clip
+        {
+            file = media/sound/NEVLib/motor_carrier.ogg,
+            distanceMax = 0,
+        }
+    }
+    sound NEVEngine_motor_gear
+    {
+        category = Vehicle,
+        loop = true,
+        is3D = false,
+        clip
+        {
+            file = media/sound/NEVLib/motor_gear.ogg,
+            distanceMax = 0,
+        }
+    }
+    sound NEVEngine_motor_start
+    {
+        category = Vehicle,
+        loop = false,
+        is3D = false,
+        clip
+        {
+            file = media/sound/NEVLib/motor_start.ogg,
+            distanceMax = 0,
+        }
+    }
+    sound NEVEngine_motor_whine
+    {
+        category = Vehicle,
+        loop = true,
+        is3D = false,
+        clip
+        {
+            file = media/sound/NEVLib/motor_whine.ogg,
+            distanceMax = 0,
+        }
+    }
+    sound NEVEngine_road_low
+    {
+        category = Vehicle,
+        loop = true,
+        is3D = false,
+        clip
+        {
+            file = media/sound/NEVLib/road_low.ogg,
+            distanceMax = 0,
+        }
+    }
+    sound NEVEngine_road_wind
+    {
+        category = Vehicle,
+        loop = true,
+        is3D = false,
+        clip
+        {
+            file = media/sound/NEVLib/road_wind.ogg,
+            distanceMax = 0,
+        }
+    }
+    sound NEVEngine_v10_0a
+    {
+        category = Vehicle,
+        loop = true,
+        is3D = false,
+        clip
+        {
+            file = media/sound/NEVLib/v10_0a.ogg,
+            distanceMax = 0,
+        }
+    }
+    sound NEVEngine_v10_0b
+    {
+        category = Vehicle,
+        loop = true,
+        is3D = false,
+        clip
+        {
+            file = media/sound/NEVLib/v10_0b.ogg,
+            distanceMax = 0,
+        }
+    }
+    sound NEVEngine_v10_1a
+    {
+        category = Vehicle,
+        loop = true,
+        is3D = false,
+        clip
+        {
+            file = media/sound/NEVLib/v10_1a.ogg,
+            distanceMax = 0,
+        }
+    }
+    sound NEVEngine_v10_1b
+    {
+        category = Vehicle,
+        loop = true,
+        is3D = false,
+        clip
+        {
+            file = media/sound/NEVLib/v10_1b.ogg,
+            distanceMax = 0,
+        }
+    }
+    sound NEVEngine_v10_2a
+    {
+        category = Vehicle,
+        loop = true,
+        is3D = false,
+        clip
+        {
+            file = media/sound/NEVLib/v10_2a.ogg,
+            distanceMax = 0,
+        }
+    }
+    sound NEVEngine_v10_2b
+    {
+        category = Vehicle,
+        loop = true,
+        is3D = false,
+        clip
+        {
+            file = media/sound/NEVLib/v10_2b.ogg,
+            distanceMax = 0,
+        }
+    }
+    sound NEVEngine_v10_3a
+    {
+        category = Vehicle,
+        loop = true,
+        is3D = false,
+        clip
+        {
+            file = media/sound/NEVLib/v10_3a.ogg,
+            distanceMax = 0,
+        }
+    }
+    sound NEVEngine_v10_3b
+    {
+        category = Vehicle,
+        loop = true,
+        is3D = false,
+        clip
+        {
+            file = media/sound/NEVLib/v10_3b.ogg,
+            distanceMax = 0,
+        }
+    }
+    sound NEVEngine_v10_start
+    {
+        category = Vehicle,
+        loop = false,
+        is3D = false,
+        clip
+        {
+            file = media/sound/NEVLib/v10_start.ogg,
+            distanceMax = 0,
+        }
+    }
+    sound NEVEngine_v6_0a
+    {
+        category = Vehicle,
+        loop = true,
+        is3D = false,
+        clip
+        {
+            file = media/sound/NEVLib/v6_0a.ogg,
+            distanceMax = 0,
+        }
+    }
+    sound NEVEngine_v6_0b
+    {
+        category = Vehicle,
+        loop = true,
+        is3D = false,
+        clip
+        {
+            file = media/sound/NEVLib/v6_0b.ogg,
+            distanceMax = 0,
+        }
+    }
+    sound NEVEngine_v6_1a
+    {
+        category = Vehicle,
+        loop = true,
+        is3D = false,
+        clip
+        {
+            file = media/sound/NEVLib/v6_1a.ogg,
+            distanceMax = 0,
+        }
+    }
+    sound NEVEngine_v6_1b
+    {
+        category = Vehicle,
+        loop = true,
+        is3D = false,
+        clip
+        {
+            file = media/sound/NEVLib/v6_1b.ogg,
+            distanceMax = 0,
+        }
+    }
+    sound NEVEngine_v6_2a
+    {
+        category = Vehicle,
+        loop = true,
+        is3D = false,
+        clip
+        {
+            file = media/sound/NEVLib/v6_2a.ogg,
+            distanceMax = 0,
+        }
+    }
+    sound NEVEngine_v6_2b
+    {
+        category = Vehicle,
+        loop = true,
+        is3D = false,
+        clip
+        {
+            file = media/sound/NEVLib/v6_2b.ogg,
+            distanceMax = 0,
+        }
+    }
+    sound NEVEngine_v6_3a
+    {
+        category = Vehicle,
+        loop = true,
+        is3D = false,
+        clip
+        {
+            file = media/sound/NEVLib/v6_3a.ogg,
+            distanceMax = 0,
+        }
+    }
+    sound NEVEngine_v6_3b
+    {
+        category = Vehicle,
+        loop = true,
+        is3D = false,
+        clip
+        {
+            file = media/sound/NEVLib/v6_3b.ogg,
+            distanceMax = 0,
+        }
+    }
+    sound NEVEngine_v6_start
+    {
+        category = Vehicle,
+        loop = false,
+        is3D = false,
+        clip
+        {
+            file = media/sound/NEVLib/v6_start.ogg,
+            distanceMax = 0,
+        }
+    }
+    sound NEVEngine_v8_0a
+    {
+        category = Vehicle,
+        loop = true,
+        is3D = false,
+        clip
+        {
+            file = media/sound/NEVLib/v8_0a.ogg,
+            distanceMax = 0,
+        }
+    }
+    sound NEVEngine_v8_0b
+    {
+        category = Vehicle,
+        loop = true,
+        is3D = false,
+        clip
+        {
+            file = media/sound/NEVLib/v8_0b.ogg,
+            distanceMax = 0,
+        }
+    }
+    sound NEVEngine_v8_1a
+    {
+        category = Vehicle,
+        loop = true,
+        is3D = false,
+        clip
+        {
+            file = media/sound/NEVLib/v8_1a.ogg,
+            distanceMax = 0,
+        }
+    }
+    sound NEVEngine_v8_1b
+    {
+        category = Vehicle,
+        loop = true,
+        is3D = false,
+        clip
+        {
+            file = media/sound/NEVLib/v8_1b.ogg,
+            distanceMax = 0,
+        }
+    }
+    sound NEVEngine_v8_2a
+    {
+        category = Vehicle,
+        loop = true,
+        is3D = false,
+        clip
+        {
+            file = media/sound/NEVLib/v8_2a.ogg,
+            distanceMax = 0,
+        }
+    }
+    sound NEVEngine_v8_2b
+    {
+        category = Vehicle,
+        loop = true,
+        is3D = false,
+        clip
+        {
+            file = media/sound/NEVLib/v8_2b.ogg,
+            distanceMax = 0,
+        }
+    }
+    sound NEVEngine_v8_3a
+    {
+        category = Vehicle,
+        loop = true,
+        is3D = false,
+        clip
+        {
+            file = media/sound/NEVLib/v8_3a.ogg,
+            distanceMax = 0,
+        }
+    }
+    sound NEVEngine_v8_3b
+    {
+        category = Vehicle,
+        loop = true,
+        is3D = false,
+        clip
+        {
+            file = media/sound/NEVLib/v8_3b.ogg,
+            distanceMax = 0,
+        }
+    }
+    sound NEVEngine_v8_start
+    {
+        category = Vehicle,
+        loop = false,
+        is3D = false,
+        clip
+        {
+            file = media/sound/NEVLib/v8_start.ogg,
+            distanceMax = 0,
+        }
+    }
+}

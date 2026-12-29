@@ -23,6 +23,7 @@ local function fresh()
         exitAllOff = false, -- vehicle setting: leaving the car turns off every device, fridge too
         keepLights = false, -- vehicle setting: the headlights stay as they were at power-off; add-only field, no migration
         engineSoundOff = false, -- vehicle setting: the simulated engine sound is off; add-only field, no migration (nil = on)
+        engineSound = nil,  -- 车辆设置：选了哪种模拟声浪；后加的字段，nil 是默认那种（EngineSounds.chosen）
         holdSoc = nil,      -- fuel priority: SOC to hold (captured when switching)
         snap = nil,         -- devices remembered at power-off
         camping = false,
@@ -32,6 +33,9 @@ local function fresh()
         kwhPerKm = nil,     -- moving average for the range estimate
         v2l = nil,          -- vehicle-to-load: { unlocked, wearK, on, gx, gy, gz, fuelW, kw, stop }; add-only field, none = locked
         stationGive = nil,  -- { id, untilH } the power station giving to this car (PowerStation.markGiving); add-only field
+        zeroG = nil,        -- 开着的零重力座椅：{ ["s座位号"] = 坐的人 }；后加的字段，不用迁移
+        welcomeOff = nil,   -- 车辆设置：关掉主动迎宾；后加的字段，nil 是开着
+        welcomeLit = nil,   -- 车灯正由迎宾点亮；后加的字段
         poweredOnce = nil,  -- powered on (drive / camping) at least once; add-only field, old saves: Battery.everPowered
         lastSpeed = 0,
     }

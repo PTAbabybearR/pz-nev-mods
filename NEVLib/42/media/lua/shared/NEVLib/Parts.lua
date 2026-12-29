@@ -175,7 +175,8 @@ function Parts.updateBattery(vehicle, part, elapsedMinutes)
     local heaterKW = (running and heaterActive) and cfg.heaterKW * acc or 0
     local campingKW = camping and Camping.loadKW(cfg, heaterActive, hd and hd.temperature) or 0
     local screenKW = NEVLib.Screen.drawKW(vehicle) * acc
-    local accessoryKW = screenKW + Parts.monitorKW(vehicle) * acc   -- the pedestrian monitor while powered
+    local accessoryKW = screenKW + (Parts.monitorKW(vehicle)   -- the pedestrian monitor while powered
+        + NEVLib.ZeroGravity.drawKW(vehicle)) * acc
     -- charging on generator power (a home charger or a DC fast charger it powers) runs as far as the generator's fuel
     -- pays for, by the kWh at the library's one price; grid power is free
     local generator, chargeKWhMax = nil, nil

@@ -1,6 +1,7 @@
 pz-nev mods - Art Licence
-NEV Lib, NEV - Li Auto L6 and NEV - Tesla Cybertruck (Project Zomboid mods),
-from NEV Lib 1.5.0, Li Auto L6 1.5.0 and Tesla Cybertruck 1.1.0 on.
+NEV Lib, NEV - Li Auto L6, NEV - Tesla Cybertruck and NEV - Li Auto L8
+(Project Zomboid mods), from NEV Lib 1.5.0, Li Auto L6 1.5.0, Tesla
+Cybertruck 1.1.0 and Li Auto L8 1.0.0 on.
 
 Copyright (c) 2026 熊叔
 
@@ -54,8 +55,8 @@ THE USE OF THE ART.
 ------------------------------------------------------------------------
 中文说明（以上英文条款为准）
 
-美术许可：NEV Lib、理想L6、Tesla Cybertruck（《僵尸毁灭工程》mod），
-从 NEV Lib 1.5.0、理想L6 1.5.0、Tesla Cybertruck 1.1.0 起适用。
+美术许可：NEV Lib、理想L6、Tesla Cybertruck、理想L8（《僵尸毁灭工程》mod），
+从 NEV Lib 1.5.0、理想L6 1.5.0、Tesla Cybertruck 1.1.0、理想L8 1.0.0 起适用。
 
 本系列 mod 的美术，作者保留全部权利。代码是开源的（见下），美术不是。
 本许可列出不用问作者就可以对美术做的事。

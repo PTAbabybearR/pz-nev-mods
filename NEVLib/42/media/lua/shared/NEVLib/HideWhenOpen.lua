@@ -20,6 +20,53 @@ NEVLib = NEVLib or {}
 local HideWhenOpen = {}
 NEVLib.HideWhenOpen = HideWhenOpen
 
+-- 核心库显示或藏起零件模型都走这里。引擎每换一次零件模型就重建整车模型，新模型上没有血迹和破损；原版装拆零件时会让
+-- 引擎在车辆下次更新时补画，核心库常在那之后才换，所以换完要再立一次标记。同一刻换多个零件，引擎只补画一次。
+-- 引擎不说这次有没有真的换，所以单机按车记下每个零件上次的结果：物品和结果都没变就不补，第一次见到的补一次。
+-- 联机时服务器的清单会改模型而不通知这边，记下的靠不住，每次都补。
+-- 游戏的 Lua 表没有弱键，离开世界的车要自己清：记新车时顺便清。
+local last = {}                    -- 车 -> { 零件 = { item = 物品, on = { 模型 = 显示没有 }, info = { 模型 = 引擎的对象 } } }
+HideWhenOpen.last = last   -- tests
+
+local function record(vehicle, part)
+    local car = last[vehicle]
+    if not car then
+        for v in pairs(last) do if v:isRemovedFromWorld() then last[v] = nil end end
+        car = {}
+        last[vehicle] = car
+    end
+    local item, was = part:getInventoryItem(), car[part]
+    if not was or was.item ~= item then
+        was = { item = item, on = {}, info = {} }
+        car[part] = was
+    end
+    return was
+end
+
+local function changed(vehicle, part, id, on)
+    local was = record(vehicle, part)
+    if was.on[id] == on then return false end
+    was.on[id] = on
+    return true
+end
+
+function HideWhenOpen.setModel(vehicle, part, id, on)
+    on = on and true or false
+    part:setModelVisible(id, on)
+    if isClient() or isServer() or changed(vehicle, part, id, on) then vehicle:updateDamageOverlayLater() end
+end
+
+-- 每次扫描都要重摆的模型走这里（服务器不知道它，清单一到就把它收掉）。显示时引擎会给出模型对象，对象换了才是真的
+-- 重摆过，才补画。返回是不是重摆过。
+function HideWhenOpen.keepModel(vehicle, part, id)
+    local info = vehicle:setModelVisible(part, part:getScriptPart():getModelById(id), true)
+    local was = record(vehicle, part)
+    if was.info[id] == info then return false end
+    was.info[id], was.on[id] = info, true
+    vehicle:updateDamageOverlayLater()
+    return true
+end
+
 -- Problems of a declaration (list of strings, empty when fine); nil / false = none declared.
 function HideWhenOpen.validate(decl)
     local problems = {}
@@ -63,7 +110,7 @@ end
 function HideWhenOpen.apply(vehicle, decl)
     for _, e in ipairs(decl or {}) do
         local part = vehicle:getPartById(e.part or e.door)
-        if part then part:setModelVisible(e.model, HideWhenOpen.visible(vehicle, e)) end
+        if part then HideWhenOpen.setModel(vehicle, part, e.model, HideWhenOpen.visible(vehicle, e)) end
     end
 end
 

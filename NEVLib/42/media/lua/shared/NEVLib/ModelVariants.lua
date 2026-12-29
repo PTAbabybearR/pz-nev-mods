@@ -17,6 +17,7 @@
 -- the client also re-applies when a part's item changes (client/NEVLib/ModelVariantsModels.lua). A car without a
 -- declaration is never touched.
 require "NEVLib/Util"
+require "NEVLib/HideWhenOpen"
 require "NEVLib/Registry"
 require "NEVLib/Armor"       -- the cross checks of validate (bull bar parts, the charge gun part) always run
 require "NEVLib/ChargeGun"
@@ -167,6 +168,16 @@ function ModelVariants.chosen(vehicle, e)
     return e.legacy
 end
 
+-- The model id the part shows on this car (nil: the part is in no entry).
+function ModelVariants.chosenOn(vehicle, partId)
+    for _, e in ipairs(ModelVariants.declOf(vehicle) or {}) do
+        for _, pid in ipairs(e.parts) do
+            if pid == partId then return ModelVariants.chosen(vehicle, e) end
+        end
+    end
+    return nil
+end
+
 -- Authoritative side (single player, the server): give every entry without a pick one - `legacy` for a car read
 -- from a save (fromSave), a weighted random pick for a new one. A pick already there is never changed. Returns the
 -- number of picks written.
@@ -203,7 +214,7 @@ local function applyEntry(vehicle, e, onlyPart)
             local part = vehicle:getPartById(pid)
             if part then
                 local show = fitted(part)
-                for _, id in ipairs(ordered(e)) do part:setModelVisible(id, show and id == want) end
+                for _, id in ipairs(ordered(e)) do NEVLib.HideWhenOpen.setModel(vehicle, part, id, show and id == want) end
             end
         end
     end

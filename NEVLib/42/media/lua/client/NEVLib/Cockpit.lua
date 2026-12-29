@@ -219,7 +219,8 @@ function Cockpit.campKW(vehicle)
     local heater = vehicle:getPartById("Heater")
     local hd = heater and heater:getModData()
     local kw = NEVLib.Camping.loadKW(cfg, hd ~= nil and hd.active == true, hd and hd.temperature)
-        + (NEVLib.Screen.drawKW(vehicle) + NEVLib.Parts.monitorKW(vehicle)) * acc
+        + (NEVLib.Screen.drawKW(vehicle) + NEVLib.Parts.monitorKW(vehicle)
+            + NEVLib.ZeroGravity.drawKW(vehicle)) * acc
     local fp = Fridge.part(vehicle)
     if fp and Fridge.isOn(fp) then kw = kw + Fridge.kw(vehicle) end
     if NEVLib.V2L.isOn(vehicle) then kw = kw + (NEVLib.V2L.data(vehicle).kw or 0) end
@@ -501,6 +502,10 @@ Cockpit.BUTTONS = {
         return { state = State.get(v).camping and "camp" or "off", text = "IGUI_NEV_Cockpit_Camp", tip = "IGUI_NEV_Cockpit_CampTip",
                  action = function() Menu.run(panel.character, "toggleCamping", v) end }
     end,
+    settings = function(panel, v)
+        return { state = NEVLib.ChoiceList.lists[panel.playerNum or 0] and "open" or "off", text = "IGUI_NEV_Cockpit_Settings",
+                 tip = "IGUI_NEV_Settings", action = function() NEVLib.ChoiceList.toggleSettings(panel.character, v) end }
+    end,
     screen = function(panel, v)
         local part = v:getPartById("Radio")
         local dd = part and part:getInventoryItem() and part:getDeviceData()
@@ -558,6 +563,7 @@ function Cockpit.changed(panel)
     local radio = v:getPartById("Radio")
     local dd = radio and radio:getInventoryItem() and radio:getDeviceData()
     look(13, dd and dd:getIsTurnedOn() == true)
+    look(14, NEVLib.ChoiceList.lists[panel.playerNum or 0] ~= nil)
     return diff
 end
 

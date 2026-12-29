@@ -10,7 +10,8 @@ The text below is `NOTICE.txt` as shipped in every mod's Workshop package of thi
 
 ```text
 pz-nev mods - Notices
-NEV Lib, NEV - Li Auto L6 and NEV - Tesla Cybertruck (Project Zomboid mods)
+NEV Lib, NEV - Li Auto L6, NEV - Tesla Cybertruck and NEV - Li Auto L8
+(Project Zomboid mods)
 
 LICENCES
   Code (Lua files, game scripts, translations, mod.info):
@@ -24,16 +25,17 @@ Project Zomboid is (c) The Indie Stone. These mods are made for the game and
 reuse some of the game's own content. Those parts remain The Indie Stone's;
 they are not licensed under the Mozilla Public License or LICENSE-ART.txt:
   - The vehicle scripts (NEV_LiL6: nev_lil6.txt; NEV_Cybertruck:
-    nev_cybertruck.txt) and the shared part templates they use (NEVLib:
-    nev_parts.txt) follow the structure of the game's own vehicle
-    scripts and reuse parts of their templates and values (about 85-90 lines
-    per vehicle), among them the install / uninstall rules of
+    nev_cybertruck.txt; NEV_LiL8: nev_lil8.txt) and the shared part
+    templates they use (NEVLib: nev_parts.txt) follow the structure of the
+    game's own vehicle scripts and reuse parts of their templates and values
+    (about 85-90 lines per vehicle), among them the install / uninstall rules of
     vehicle_suv_template.txt, the glove box of template_glovebox.txt, the
     gas tank of template_gastank.txt and, for the Li Auto L6, collision
     boxes derived from template_suv_collision.txt. This is how vehicle mods
     are made for the game.
   - The repair recipes "Fix LiL6 Trunk Welding" (NEV_LiL6:
-    nev_lil6_fixing.txt) and "Fix NEV Roof Rack Welding" (NEVLib:
+    nev_lil6_fixing.txt), "Fix LiL8 Trunk Welding" (NEV_LiL8:
+    nev_lil8_fixing.txt) and "Fix NEV Roof Rack Welding" (NEVLib:
     nev_fixing.txt) are the game's "Fix Trunk Welding" (vehiclesfixing.txt)
     for other items.
   - The frunk template (NEVLib: nev_frunk.txt) is modelled on the game's
@@ -60,7 +62,7 @@ are not affiliated with or endorsed by any vehicle manufacturer.
 ------------------------------------------------------------------------
 中文说明（以上英文为准）
 
-声明：NEV Lib、理想L6、Tesla Cybertruck（《僵尸毁灭工程》mod）
+声明：NEV Lib、理想L6、Tesla Cybertruck、理想L8（《僵尸毁灭工程》mod）
 
 许可
   代码（Lua 文件、游戏脚本、翻译、mod.info）：Mozilla Public License 2.0，
@@ -73,13 +75,15 @@ are not affiliated with or endorsed by any vehicle manufacturer.
 《僵尸毁灭工程》（Project Zomboid）版权属于 The Indie Stone。本系列 mod 是为
 这款游戏做的，复用了游戏本身的一部分内容。这些部分仍归 The Indie Stone 所有，
 不按 Mozilla Public License 或 LICENSE-ART.txt 授权：
-  - 车辆脚本（NEV_LiL6 的 nev_lil6.txt、NEV_Cybertruck 的 nev_cybertruck.txt）
-    和它们用的共用零件模板（NEVLib 的 nev_parts.txt）沿用游戏原版车辆脚本的结构，
-    并复用了其中部分模板和数值（每台车约 85–90 行），包括 vehicle_suv_template.txt
-    的拆装规则、template_glovebox.txt 的手套箱、template_gastank.txt 的油箱，
+  - 车辆脚本（NEV_LiL6 的 nev_lil6.txt、NEV_Cybertruck 的 nev_cybertruck.txt、
+    NEV_LiL8 的 nev_lil8.txt）和它们用的共用零件模板（NEVLib 的 nev_parts.txt）
+    沿用游戏原版车辆脚本的结构，并复用了其中部分模板和数值（每台车约 85–90 行），
+    包括 vehicle_suv_template.txt 的拆装规则、template_glovebox.txt 的手套箱、
+    template_gastank.txt 的油箱，
     以及理想L6 由 template_suv_collision.txt 换算出的碰撞箱。这是给本游戏做车辆
     mod 的通常做法。
-  - 维修配方「Fix LiL6 Trunk Welding」（NEV_LiL6 的 nev_lil6_fixing.txt）和
+  - 维修配方「Fix LiL6 Trunk Welding」（NEV_LiL6 的 nev_lil6_fixing.txt）、
+    「Fix LiL8 Trunk Welding」（NEV_LiL8 的 nev_lil8_fixing.txt）和
     「Fix NEV Roof Rack Welding」（NEVLib 的 nev_fixing.txt）是游戏原版的
     「Fix Trunk Welding」（vehiclesfixing.txt）换成了别的物品。
   - 前备箱模板（NEVLib 的 nev_frunk.txt）照游戏原版的后备箱部件

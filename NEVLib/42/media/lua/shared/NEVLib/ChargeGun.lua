@@ -11,6 +11,7 @@ require "NEVLib/Util"
 require "NEVLib/Registry"
 require "NEVLib/Charging"
 require "NEVLib/ChargeGunPoints"
+require "NEVLib/HideWhenOpen"
 
 local Charging, Points = NEVLib.Charging, NEVLib.ChargeGunPoints
 local ChargeGun = {}
@@ -18,6 +19,8 @@ NEVLib.ChargeGun = ChargeGun
 
 ChargeGun.PART = "NEVChargeGun"                     -- the car part with the two gun models (vehicle scripts)
 ChargeGun.MODEL = { fast = "Fast", slow = "Slow" }   -- charge.kind -> its model id in that part
+-- 有盖板的车在同一个零件里再放两个模型：合上的和打开的。两个都有才算有盖板。
+ChargeGun.LID_CLOSED, ChargeGun.LID_OPEN = "Closed", "Open"
 ChargeGun.FLOOR_H = 2.44949                          -- tile units per floor
 ChargeGun.FACINGS = { "S", "E", "N", "W" }           -- tile order 0-3
 ChargeGun.SEGS = 12                                  -- the line's shape
@@ -28,6 +31,23 @@ ChargeGun.RGB = { 0.10, 0.10, 0.11 }                 -- black, times the light (
 ChargeGun.THICK = 2
 
 local OFFSET = Charging.CHARGER_CHARGING_OFFSET     -- slow "charging" tile = standby + 8
+
+-- 盖板跟着充电枪开合：没在充电显示合上的，快充慢充显示打开的。没有盖板的车什么都不做，返回 false。
+function ChargeGun.showLid(vehicle, kind)
+    local part = vehicle:getPartById(ChargeGun.PART)
+    local script = part and part:getScriptPart()
+    if not script or not script:getModelById(ChargeGun.LID_CLOSED) or not script:getModelById(ChargeGun.LID_OPEN) then
+        return false
+    end
+    local open = kind ~= nil and ChargeGun.MODEL[kind] ~= nil
+    local H = NEVLib.HideWhenOpen
+    -- 盖板和枪都只有客户端知道，会被清单一起收掉：盖板没被动过，枪也就还在
+    if H.keepModel(vehicle, part, open and ChargeGun.LID_OPEN or ChargeGun.LID_CLOSED) then
+        H.setModel(vehicle, part, open and ChargeGun.LID_CLOSED or ChargeGun.LID_OPEN, false)
+        if open then H.setModel(vehicle, part, ChargeGun.MODEL[kind], true) end
+    end
+    return true
+end
 
 -- the tile number after `prefix` in a sprite name, or nil
 local function tileNo(name, prefix)

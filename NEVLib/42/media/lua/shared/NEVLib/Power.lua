@@ -22,6 +22,7 @@ require "NEVLib/Registry"
 require "NEVLib/State"
 require "NEVLib/Battery"
 require "NEVLib/Powertrain"
+require "NEVLib/Screen"
 
 local Util, Registry, State, Battery = NEVLib.Util, NEVLib.Registry, NEVLib.State, NEVLib.Battery
 local Power = {}
@@ -120,9 +121,13 @@ end
 -- Devices remembered across power-off
 ---------------------------------------------------------------------------
 
-local function radioData(vehicle)
-    local radio = vehicle:getPartById("Radio")
-    return radio and radio:getDeviceData()
+-- 车里的每一块屏：fn(零件, 设备数据)
+local function eachScreen(vehicle, fn)
+    for _, id in ipairs(NEVLib.Screen.PART_IDS) do
+        local part = vehicle:getPartById(id)
+        local rd = part and part:getDeviceData()
+        if rd then fn(part, rd) end
+    end
 end
 
 local function heaterData(vehicle)
@@ -140,9 +145,9 @@ local function sendHeater(vehicle)
     vehicle:transmitPartModData(vehicle:getPartById("Heater"))
 end
 
-local function sendRadio(vehicle, rd)
+local function sendRadio(vehicle, part, rd)
     if not (isServer and isServer()) or not sendServerCommand then return end
-    sendServerCommand("NEVLib", "radio", { vehicle = vehicle:getId(), on = rd:getIsTurnedOn() == true,
+    sendServerCommand("NEVLib", "radio", { vehicle = vehicle:getId(), part = part:getId(), on = rd:getIsTurnedOn() == true,
                                            channel = rd:getChannel(), volume = rd:getDeviceVolume() })
 end
 
@@ -151,21 +156,27 @@ end
 function Power.applyRadio(args)
     if type(args) ~= "table" or type(args.vehicle) ~= "number" or not getVehicleById then return end
     local vehicle = getVehicleById(args.vehicle)
-    local rd = vehicle and radioData(vehicle)
+    local id = args.part or NEVLib.Screen.PART_ID
+    if id ~= NEVLib.Screen.PART_ID and id ~= NEVLib.Screen.REAR_PART_ID then return end
+    local part = vehicle and vehicle:getPartById(id)
+    local rd = part and part:getDeviceData()
     if not rd then return end
     if type(args.channel) == "number" then rd:setChannelRaw(args.channel) end
     if type(args.volume) == "number" then rd:setDeviceVolumeRaw(args.volume) end
     rd:setTurnedOnRaw(args.on == true)
 end
 
+-- 存档里的键：前排屏的不能改，老存档里就是它
+local SNAP_KEYS = { [NEVLib.Screen.PART_ID] = "radio", [NEVLib.Screen.REAR_PART_ID] = "rearScreen" }
+
 function Power.snapshot(vehicle)
     local snap = { headlights = vehicle:getHeadlightsOn() }
-    local rd = radioData(vehicle)
-    if rd then
-        snap.radio = rd:getIsTurnedOn()
-        snap.radioChannel = rd:getChannel()
-        snap.radioVolume = rd:getDeviceVolume()
-    end
+    eachScreen(vehicle, function(part, rd)
+        local k = SNAP_KEYS[part:getId()]
+        snap[k] = rd:getIsTurnedOn()
+        snap[k .. "Channel"] = rd:getChannel()
+        snap[k .. "Volume"] = rd:getDeviceVolume()
+    end)
     local hd = heaterData(vehicle)
     if hd then
         snap.heater = hd.active == true
@@ -200,17 +211,20 @@ function Power.lightsDrainSoc(vehicle, minutes)
     return n * Power.HEADLIGHT_DRAIN * minutes
 end
 
+function Power.screenOff(vehicle, part)
+    local rd = part:getDeviceData()
+    if not rd then return end
+    -- infotainment screen: a playing tape stops and stays inside (StopPlayMedia sends itself)
+    if rd:isPlayingMedia() then rd:StopPlayMedia() end
+    if rd:getIsTurnedOn() then
+        rd:setIsTurnedOn(false)
+        sendRadio(vehicle, part, rd)
+    end
+end
+
 function Power.devicesOff(vehicle, keepLights)
     if not keepLights then vehicle:setHeadlightsOn(false) end
-    local rd = radioData(vehicle)
-    if rd then
-        -- infotainment screen: a playing tape stops and stays inside (StopPlayMedia sends itself)
-        if rd:isPlayingMedia() then rd:StopPlayMedia() end
-        if rd:getIsTurnedOn() then
-            rd:setIsTurnedOn(false)
-            sendRadio(vehicle, rd)
-        end
-    end
+    eachScreen(vehicle, function(part) Power.screenOff(vehicle, part) end)
     local hd = heaterData(vehicle)
     if hd and hd.active then
         hd.active = false
@@ -221,13 +235,14 @@ end
 function Power.restore(vehicle, snap)
     if not snap then return end
     if snap.headlights then vehicle:setHeadlightsOn(true) end
-    local rd = radioData(vehicle)
-    if rd and snap.radio then
-        if snap.radioChannel then rd:setChannel(snap.radioChannel) end
-        if snap.radioVolume then rd:setDeviceVolume(snap.radioVolume) end
+    eachScreen(vehicle, function(part, rd)
+        local k = SNAP_KEYS[part:getId()]
+        if not snap[k] then return end
+        if snap[k .. "Channel"] then rd:setChannel(snap[k .. "Channel"]) end
+        if snap[k .. "Volume"] then rd:setDeviceVolume(snap[k .. "Volume"]) end
         rd:setIsTurnedOn(true)
-        sendRadio(vehicle, rd)
-    end
+        sendRadio(vehicle, part, rd)
+    end)
     local hd = heaterData(vehicle)
     if hd and snap.heater then
         hd.active = true
@@ -388,6 +403,7 @@ function Power.onSeated(vehicle, chr, event)
     if target ~= "drive" and blocker and vehicle:getDriver() == chr then
         tell(chr, Power.reasonKey(blocker), true)
     end
+    NEVLib.ZeroGravity.resume(chr)
 end
 
 function Power.manualOn(vehicle, chr)

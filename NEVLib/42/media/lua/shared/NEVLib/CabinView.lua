@@ -7,12 +7,16 @@
 -- marks declares in Register.lua
 --     cabinView = { screen = "Lit", fixed = { { part = "PassengerCompartment", model = "Glass" } } }
 -- `screen` (optional): the model id of the "Radio" part that is the lit screen, shown while the car has power.
+-- `rearScreen`（可省）：后排娱乐屏零件上的亮面，这块屏开着时才显示。
+-- `rearOpen`（可省）：放下来的屏体随内饰换色。收起的屏体写进 modelVariants，放下来的模型 id 是 rearOpen 加上收起那个的
+-- id；开着时换成放下来的，关掉换回去。服务器只知道收起的那个，车停着没人开屏时，各端的模型清单一致。
 -- `fixed` (optional): panes that cannot be taken out (a glass roof, quarter windows), each a model of a part that takes
 -- no item - vanilla never shows such a model. They are shown here at every createPhysics, on the server too: a
 -- multiplayer server sends its whole visible-model list with the car's updates and a client hides what is not in it.
 -- With it the client (client/NEVLib/CabinViewModels.lua) keeps the panes drawn after the cabin, lights the screen, and
 -- hides the people in the car during the moves that would put them through the roof or the door.
 require "NEVLib/Util"
+require "NEVLib/HideWhenOpen"
 require "NEVLib/Registry"
 require "NEVLib/ModelVariants"   -- its OnSpawnVehicleEnd shows the seats, doors and cabin: it has to run before ours
 
@@ -45,8 +49,11 @@ CabinView.COLOR = { 0.59, 0.5, 0.5 }
 function CabinView.validate(decl)
     if decl == nil or decl == false then return {} end
     if type(decl) ~= "table" or (decl.screen ~= nil and type(decl.screen) ~= "string")
+        or (decl.rearScreen ~= nil and type(decl.rearScreen) ~= "string")
+        or (decl.rearOpen ~= nil and type(decl.rearOpen) ~= "string")
         or (decl.fixed ~= nil and type(decl.fixed) ~= "table") then
-        return { "cabinView: { screen = <model id of the Radio part>, fixed = { { part, model }, ... } } (both optional)" }
+        return { "cabinView: { screen = <model id of the Radio part>, rearScreen = <model id of the NEVRearScreen part>, "
+            .. "rearOpen = <prefix of the lowered models of that part>, fixed = { { part, model }, ... } } (all optional)" }
     end
     local problems = {}
     for i, e in ipairs(decl.fixed or {}) do
@@ -61,8 +68,8 @@ local function showFixed(vehicle, decl)
     for _, e in ipairs(decl.fixed or {}) do
         local part = vehicle:getPartById(e.part)
         if part then
-            part:setModelVisible(e.model, false)
-            part:setModelVisible(e.model, true)
+            NEVLib.HideWhenOpen.setModel(vehicle, part, e.model, false)
+            NEVLib.HideWhenOpen.setModel(vehicle, part, e.model, true)
         end
     end
 end
@@ -73,8 +80,8 @@ function CabinView.panesLast(vehicle, decl)
         local part = vehicle:getPartById(id)
         if part and part:getInventoryItem() then         -- vanilla shows no model for a pane that is not there
             if part:getWindow() then vehicle:playPartAnim(part, CabinView.RELEASE_ANIM) end
-            part:setModelVisible(CabinView.PANE_MODEL, false)
-            part:setModelVisible(CabinView.PANE_MODEL, true)
+            NEVLib.HideWhenOpen.setModel(vehicle, part, CabinView.PANE_MODEL, false)
+            NEVLib.HideWhenOpen.setModel(vehicle, part, CabinView.PANE_MODEL, true)
         end
     end
     showFixed(vehicle, decl)

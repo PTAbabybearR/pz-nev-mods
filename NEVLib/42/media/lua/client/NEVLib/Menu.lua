@@ -32,6 +32,11 @@ require "NEVLib/PowerStation"
 require "NEVLib/PowerStationActions"
 require "NEVLib/V2L"
 require "NEVLib/DashInfo"
+require "NEVLib/Screen"
+require "NEVLib/ZeroGravity"
+require "NEVLib/Socket"
+require "NEVLib/Welcome"
+require "NEVLib/Choices"
 require "ISUI/ISModalDialog"
 
 local Util, Registry, State, Battery, Charging, Camping, Fridge, Net =
@@ -53,7 +58,7 @@ local REASON = {
     moving = "IGUI_NEV_Reason_Moving", lowCharge = "IGUI_NEV_Reason_LowCharge",
     noBattery = "IGUI_NEV_NoBattery", notSupported = "IGUI_NEV_Reason_NotSupported",
     noSource = "IGUI_NEV_Reason_NoSource", noPower = "IGUI_NEV_Reason_NoPower",
-    full = "IGUI_NEV_Reason_Full",
+    full = "IGUI_NEV_Reason_Full", carOff = "IGUI_NEV_Reason_CarOff",
     motorBroken = "IGUI_NEV_MotorBroken", noCharge = "IGUI_NEV_NoCharge",
     needSoc20 = "IGUI_NEV_Reason_NeedSoc20", needSoc3 = "IGUI_NEV_Reason_NeedSoc3",
     stationEmpty = "IGUI_NEV_Reason_StationEmpty", noVehicle = "IGUI_NEV_Reason_NoVehicleNear",
@@ -131,7 +136,10 @@ function Menu.addRadialSlices(menu, player, vehicle)
     local hotwireSkill = getText("ContextMenu_VehicleHotwireSkill")
     for _, slice in ipairs(menu.slices) do
         local cmd = slice.command and slice.command[1]
-        if cmd == ISVehicleMenu.onShutOff or cmd == ISVehicleMenu.onStartEngine then
+        -- 原版给前排列出车上所有的屏；后排那块由后排的人自己开
+        local otherScreen = cmd == ISVehicleMenu.onSignalDevice
+            and slice.command[3] and slice.command[3]:getId() == NEVLib.Screen.REAR_PART_ID
+        if cmd == ISVehicleMenu.onShutOff or cmd == ISVehicleMenu.onStartEngine or otherScreen then
             changed = true
         else
             if ISVehicleMenu.onHotwire and cmd == ISVehicleMenu.onHotwire then
@@ -177,8 +185,45 @@ function Menu.addRadialSlices(menu, player, vehicle)
         menu:addSlice(text, icon(st.camping and "media/ui/NEVLib/driving.png" or "media/ui/NEVLib/camping.png"),
             Menu.run, player, "toggleCamping", vehicle)
     end
+    Menu.addRearScreenSlice(menu, player, vehicle)
+    Menu.addZeroGravitySlice(menu, player, vehicle)
     -- vehicle settings submenu
     menu:addSlice(T("IGUI_NEV_Settings"), icon("media/ui/NEVLib/settings.png"), Menu.showSettingsMenu, player, vehicle)
+end
+
+-- 零重力座椅：只对自己坐的这个座位
+function Menu.addZeroGravitySlice(menu, player, vehicle)
+    local ZeroGravity = NEVLib.ZeroGravity
+    if not ZeroGravity.seatOf(vehicle, player) then return end
+    local on = ZeroGravity.isOn(vehicle, player)
+    local text = T(on and "IGUI_NEV_ZeroGravityOn" or "IGUI_NEV_ZeroGravityOff")
+    local tex = icon("media/ui/vehicles/vehicle_changeseats.png")
+    local why = not on and ZeroGravity.blocker(vehicle)
+    if why then
+        menu:addSlice(text .. "\n(" .. Menu.reasonText(vehicle, why) .. ")", tex)
+    else
+        menu:addSlice(text, tex, Menu.run, player, "toggleZeroGravity", vehicle)
+    end
+end
+
+-- 窗口标题原版取屏幕物品的名字，前后两块是同一种物品，分不清开的是哪块
+function Menu.openRearScreen(player, part)
+    ISRadioWindow.activate(player, part).title = T("IGUI_NEV_RearScreen")
+end
+
+-- 后排娱乐屏：原版只让前排操作车上的屏，后排三个座位的这一项由我们加
+function Menu.addRearScreenSlice(menu, player, vehicle)
+    local seat = vehicle:getSeat(player)
+    if seat <= 1 then return end
+    local id = NEVLib.Screen.partIdFor(vehicle, seat)
+    local part = id and vehicle:getPartById(id)
+    if not part or not part:getInventoryItem() or not part:getDeviceData() then return end
+    local text, tex = T("IGUI_NEV_RearScreen"), icon("media/ui/vehicles/vehicle_speakersON.png")
+    if Battery.isPowered(vehicle) then
+        menu:addSlice(text, tex, Menu.openRearScreen, player, part)
+    else
+        menu:addSlice(text .. "\n(" .. T("IGUI_NEV_Reason_CarOff") .. ")", tex)
+    end
 end
 
 -- Submenus: the same radial menu refilled. The vanilla menu closes before it
@@ -252,6 +297,12 @@ Menu.showFridgeModeMenu = Util.guard("fridgeModeMenu", function(player, vehicle)
     showAgain(player, function(menu) Menu.fillFridgeModeMenu(menu, player, vehicle) end)
 end)
 
+-- The settings with more than two choices (NEVLib/Choices) open the same list as the dashboard's buttons
+-- (NEVLib/ChoiceList needs this file, so looked up when run)
+Menu.openChoice = Util.guard("choiceList", function(player, vehicle, id)
+    NEVLib.ChoiceList.open(player, vehicle, id, function() Menu.showSettingsMenu(player, vehicle) end)
+end)
+
 -- Vehicle settings: per-vehicle switches.
 function Menu.fillSettingsMenu(menu, player, vehicle)
     local st = State.get(vehicle)
@@ -262,11 +313,14 @@ function Menu.fillSettingsMenu(menu, player, vehicle)
     menu:addSlice(T(st.keepLights and "IGUI_NEV_SettingKeepLightsOn" or "IGUI_NEV_SettingKeepLightsOff"),
         icon(st.keepLights and "media/ui/vehicles/vehicle_lightsON.png" or "media/ui/vehicles/vehicle_lightsOFF.png"),
         Menu.runAndReopen, player, "toggleKeepLights", vehicle)
-    -- The simulated engine sound; nil (a save from before it) is on
-    local soundOn = st.engineSoundOff ~= true
-    menu:addSlice(T(soundOn and "IGUI_NEV_SettingEngineSoundOn" or "IGUI_NEV_SettingEngineSoundOff"),
-        icon(soundOn and "media/ui/vehicles/vehicle_speakersON.png" or "media/ui/vehicles/vehicle_speakersOFF.png"),
-        Menu.runAndReopen, player, "toggleEngineSound", vehicle)
+    for _, c in ipairs(NEVLib.Choices.list) do
+        local current = c.current(vehicle)
+        menu:addSlice(T(c.title) .. "\n" .. NEVLib.Choices.label(c, current), icon(c.wheel[current == c.off and 2 or 1]), Menu.openChoice, player, vehicle, c.id)
+    end
+    if Registry.get(vehicle).welcome then
+        menu:addSlice(T(NEVLib.Welcome.enabled(vehicle) and "IGUI_NEV_SettingWelcomeOn" or "IGUI_NEV_SettingWelcomeOff"),
+            icon("media/ui/NEVLib/key.png"), Menu.runAndReopen, player, "toggleWelcome", vehicle)
+    end
     menu:addSlice(T("IGUI_NEV_Back"), icon("media/ui/NEVLib/arrow_left.png"), Menu.backToMain, player)
 end
 
@@ -504,8 +558,27 @@ function Menu.addStationWorldOptions(context, player, worldObj)
     Menu.addStationGiveOption(context, player, item, worldObj)
 end
 
+-- 车内插座：坐在带插座的车里，给身上的干电池和普通车电瓶充电
+function Menu.chargeFromSocket(player, vehicle, item)
+    ISTimedActionQueue.add(NEVSocketChargeAction:new(player, vehicle, item))
+end
+
+function Menu.addSocketOption(context, player, item)
+    local Socket = NEVLib.Socket
+    local vehicle = player:getVehicle()
+    local cfg = vehicle and Registry.get(vehicle)
+    if not cfg or not cfg.socket or not Socket.kind(item) or not PowerStation.carriedBy(player, item) then return end
+    local option = context:addOption(T("ContextMenu_NEV_SocketCharge", tostring(math.floor(Socket.reach(vehicle, item) * 100 + 0.5))),
+        player, Menu.chargeFromSocket, vehicle, item)
+    local why = Socket.blocker(player, vehicle, item)
+    if why then greyOut(option, vehicle, why) end
+end
+
 local function onInventoryMenu(playerNum, context, items)
     local player = getSpecificPlayer(playerNum)
+    local first = items[1]
+    if type(first) == "table" and first.items then first = first.items[1] end
+    if first then Menu.addSocketOption(context, player, first) end
     for _, v in ipairs(items) do
         local item = v
         if type(v) == "table" and v.items then item = v.items[1] end

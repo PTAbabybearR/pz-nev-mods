@@ -18,6 +18,7 @@
 -- always hold the standby tile, and every client works from the car's charge state, which reaches it with the car's
 -- modData. A dedicated server never loads this.
 require "NEVLib/Util"
+require "NEVLib/HideWhenOpen"
 require "NEVLib/Registry"
 require "NEVLib/State"
 require "NEVLib/Charging"
@@ -45,12 +46,17 @@ local function key(x, y, z) return x .. "," .. y .. "," .. z end
 -- The gun part shows the model of `kind` (nil = none). Only when it changes. -> true when it set something.
 function Look.showGun(vehicle, kind)
     local want = (kind and ChargeGun.MODEL[kind]) and kind or "none"
-    if Look.shown[vehicle] == want then return false end
+    if Look.shown[vehicle] == want then
+        -- 盖板的模型只有客户端知道：服务器发来整车的模型清单时会把它收掉，所以每次扫描都再摆一次（已经在就什么都不做）
+        ChargeGun.showLid(vehicle, kind)
+        return false
+    end
     local part = vehicle:getPartById(ChargeGun.PART)
     if not part then return false end              -- a car without the part (an old car pack): nothing to show
     for k, model in pairs(ChargeGun.MODEL) do
-        part:setModelVisible(model, k == want)
+        NEVLib.HideWhenOpen.setModel(vehicle, part, model, k == want)
     end
+    ChargeGun.showLid(vehicle, kind)
     Look.shown[vehicle] = want
     return true
 end
@@ -215,6 +221,13 @@ function Look.setDrawing(on)
     if on then Events.OnPostRender.Add(drawHandler) else Events.OnPostRender.Remove(drawHandler) end
     return true
 end
+
+-- 没在充电时盖板也要显示合上的那个；车一出现就摆好，不等下一次扫描，免得口上先空着
+Events.OnSpawnVehicleEnd.Add(Util.guardKeep("chargeLid", function(vehicle)
+    if not Registry.isNEV(vehicle) then return end
+    local c = State.get(vehicle).charge
+    ChargeGun.showLid(vehicle, c and c.kind)
+end))
 
 Schedule.every("chargeLook", Look.SCAN_MS, function() Look.scan() end)
 

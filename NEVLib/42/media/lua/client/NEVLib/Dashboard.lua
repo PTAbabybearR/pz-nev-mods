@@ -14,7 +14,7 @@
 --    the left end of the icon row; powered = cards shown, off = the panel
 --    shrinks to the icon row (plus the middle card while charging)
 --  * icon row: access badge, door lock | lights, screen, heater, trunk,
---    fridge, camping, air filter, range extender (one centre line, even pitch)
+--    fridge, camping, air filter, range extender, settings (one centre line, even pitch)
 --  * left card: gear + speed | mode label + cruise | energy-mode segments
 --    middle card: battery / fuel bars | right card: range, date + time, temps
 --  * tooltips follow the mouse
@@ -38,6 +38,7 @@ NEVLib.Dashboard = Dashboard
 
 local T = Util.text
 local C = DashInfo.COLORS
+Dashboard.colors = { text = C.text, dim = C.dim, ok = C.ok, track = C.track, black = C.panelA, edge = C.border, line = C.card }
 
 -- Base pixels, scaled by the width of the vanilla background
 -- texture (the panel keeps it as nevBgW); everything holding text is
@@ -50,6 +51,7 @@ Dashboard.CARD_GAP = 8            -- between cards
 Dashboard.BOTTOM = 8              -- cards to the screen bottom
 Dashboard.COLLAPSED_H = 40        -- off: icon row only
 Dashboard.PANEL_R = 16
+Dashboard.radius = Dashboard.PANEL_R
 Dashboard.CARD_R = 10
 Dashboard.SEG_R = 9               -- energy-mode control
 Dashboard.SEG_SEL_R = 7
@@ -62,7 +64,7 @@ Dashboard.ICON_GROUPS = {
     { names = { "__badge", "doorTex" } },   -- "__badge": access badge, drawn by us
     { names = { "lightsTex", "radioTex", "heaterTex", "trunkTex" } },
 }
-Dashboard.LAMP_SLOTS = 4          -- fridge, camping, air filter, range extender
+Dashboard.LAMP_SLOTS = 5          -- fridge, camping, air filter, range extender, settings
 Dashboard.LAMP = 20
 Dashboard.ICON = 18               -- plug / fuel icons in the bars
 Dashboard.BADGE_ARROW = 13        -- port side badge: solid triangle at the icon's bottom right
@@ -741,7 +743,7 @@ function Dashboard.drawChargeInfo(self, L)
     text(self, info, b.x, b.y, C.charge, UIFont.Small)
 end
 
--- Fridge / camping / air filter / range extender lights after the vanilla
+-- Fridge / camping / air filter / range extender lights, settings after the vanilla
 -- right-hand icon group, same pitch and centre line.
 function Dashboard.drawLamps(self, L)
     local v = self.vehicle
@@ -775,6 +777,8 @@ function Dashboard.drawLamps(self, L)
         lamps[#lamps + 1] = { icon = "rex", color = ({ idle = C.off, on = C.ok, noFuel = C.warn, broken = C.crit })[rex] or C.off,
                               tip = "IGUI_NEV_Dash_Rex_" .. rex }
     end
+    lamps[#lamps + 1] = { icon = "settings", color = NEVLib.ChoiceList.lists[self.playerNum or 0] and C.text or C.off, tip = "IGUI_NEV_Settings",
+                          action = function() NEVLib.ChoiceList.toggleSettings(player, v) end }
     local size = Dashboard.LAMP * s
     local first = #Dashboard.ICON_GROUPS[2].names
     for i, l in ipairs(lamps) do

@@ -12,6 +12,7 @@
 -- back. A protected part that gained condition was repaired: its snapshot follows. Clients only display what
 -- the server sends.
 require "NEVLib/Util"
+require "NEVLib/HideWhenOpen"
 require "NEVLib/Config"
 require "NEVLib/Registry"
 
@@ -494,14 +495,14 @@ function Armor.applyModels(vehicle)
             local want = Armor.wantedModel(part)
             local upper = Armor.parentInstalled(part)
             for _, m in ipairs({ Armor.MODEL_NORMAL, Armor.MODEL_CAT }) do
-                part:setModelVisible(m, want == m)
-                part:setModelVisible(m .. Armor.UPPER_SUFFIX, upper and want == m)
+                NEVLib.HideWhenOpen.setModel(vehicle, part, m, want == m)
+                NEVLib.HideWhenOpen.setModel(vehicle, part, m .. Armor.UPPER_SUFFIX, upper and want == m)
             end
         end
     end
     for _, a in ipairs(windowArmour(vehicle)) do
         local part = vehicle:getPartById(a.part)
-        if part then part:setModelVisible(Armor.WINDOW_MODEL, windowArmourShown(vehicle, a)) end
+        if part then NEVLib.HideWhenOpen.setModel(vehicle, part, Armor.WINDOW_MODEL, windowArmourShown(vehicle, a)) end
     end
 end
 

@@ -13,8 +13,10 @@
 --   hide the person, and only a person hidden here is shown again.
 -- setModelVisible and setDoRender change this side only: nothing is sent or saved.
 require "NEVLib/Util"
+require "NEVLib/HideWhenOpen"
 require "NEVLib/CabinView"
 require "NEVLib/Battery"
+require "NEVLib/Screen"
 require "NEVLib/Nearby"
 require "NEVLib/Schedule"
 -- their scan handlers show models: they have to run before the panes are put last
@@ -22,15 +24,15 @@ require "NEVLib/ModelVariantsModels"
 require "NEVLib/HideWhenOpenModels"
 require "NEVLib/ArmorModels"
 
-local Util, CabinView, Battery, Nearby, Schedule =
-    NEVLib.Util, NEVLib.CabinView, NEVLib.Battery, NEVLib.Nearby, NEVLib.Schedule
+local Util, CabinView, ModelVariants, Battery, Nearby, Schedule =
+    NEVLib.Util, NEVLib.CabinView, NEVLib.ModelVariants, NEVLib.Battery, NEVLib.Nearby, NEVLib.Schedule
 local Models = {}
 NEVLib.CabinViewModels = Models
 
 Models.PEOPLE_MS = 50
 Models.MOVES = { "bEnteringVehicle", "bExitingVehicle", "bSwitchingSeat" }
 
-local watched = setmetatable({}, { __mode = "k" })       -- vehicle -> { behind, items, screen, screenModel, lit }
+local watched = setmetatable({}, { __mode = "k" })       -- vehicle -> { behind, items, screens = { { part, rear, on, off } } }
 local hidden = setmetatable({}, { __mode = "k" })        -- character -> true: hidden here
 
 local function behindOf(v)
@@ -42,32 +44,47 @@ local function behindOf(v)
     return parts
 end
 
--- What the scan reads for this module (Nearby.watchParts): the parts behind the panes, and with a screen its part and
--- the battery (whether it is fitted is half of Battery.isPowered).
+-- What the scan reads for this module (Nearby.watchParts): the parts behind the panes, and with a screen (front or
+-- rear) its part and the battery (whether it is fitted is half of Battery.isPowered).
 local function partsOf(v, decl)
     local parts = behindOf(v)
-    if decl.screen then
-        parts[#parts + 1] = v:getPartById(CabinView.SCREEN_PART)
-        parts[#parts + 1] = Battery.part(v)
-    end
+    if decl.screen then parts[#parts + 1] = v:getPartById(CabinView.SCREEN_PART) end
+    if decl.rearScreen then parts[#parts + 1] = v:getPartById(NEVLib.Screen.REAR_PART_ID) end
+    if decl.screen or decl.rearScreen then parts[#parts + 1] = Battery.part(v) end
     return parts
 end
 
--- The screen's and the battery's items, read again only when the scan saw a part item change.
-local function readScreen(w)
-    w.screenItem = w.screen:getInventoryItem()
+-- The screens' and the battery's items, read again only when the scan saw a part item change.
+local function readScreens(w)
+    if #w.screens == 0 then return end
+    for _, s in ipairs(w.screens) do s.item = s.part:getInventoryItem() end
     w.batteryItem = w.battery and w.battery:getInventoryItem() or false
 end
 
 local function watch(v, decl)
-    local w = { behind = behindOf(v), items = {} }
+    local w = { behind = behindOf(v), items = {}, screens = {} }
     for i, p in ipairs(w.behind) do w.items[i] = p:getInventoryItem() end
-    local radio = decl.screen and v:getPartById(CabinView.SCREEN_PART)
-    w.screenModel = radio and radio:getScriptPart():getModelById(decl.screen)
-    w.screen = w.screenModel and radio or nil
-    if w.screen then
+    local function screen(partId, modelId, rear)
+        local p = modelId and v:getPartById(partId)
+        if not p then return end
+        local s = { part = p, rear = rear, on = {}, off = {} }     -- 亮着时显示的、收起时显示的
+        local function add(list, id)
+            local model = p:getScriptPart():getModelById(id)
+            if model then list[#list + 1] = { id = id, model = model } end
+        end
+        add(s.on, modelId)
+        local stowed = rear and decl.rearOpen and ModelVariants.chosenOn(v, partId)
+        if stowed then
+            add(s.on, decl.rearOpen .. stowed)
+            add(s.off, stowed)
+        end
+        w.screens[#w.screens + 1] = s
+    end
+    screen(CabinView.SCREEN_PART, decl.screen, false)
+    screen(NEVLib.Screen.REAR_PART_ID, decl.rearScreen, true)
+    if #w.screens > 0 then
         w.battery = Battery.part(v)
-        readScreen(w)
+        readScreens(w)
     end
     return w
 end
@@ -87,20 +104,56 @@ end
 -- The lit model is known to this side only, so a server's visible-model list takes it off without a word: it is asked
 -- for at every scan (nothing happens when it is already there), and the object that comes back is a new one when it had
 -- been taken off.
--- -> true when the lit model was put on: it is behind the panes too.
-local function setScreen(v, w, state)
-    if not w.screen then return false end
-    if w.screenItem ~= nil and Battery.isPowered(v, state, w.batteryItem) then
-        local info = v:setModelVisible(w.screen, w.screenModel, true)
-        local new = info ~= w.lit
-        w.lit = info
+-- -> true when a model was put on: it is behind the panes too.
+local function put(v, s, m, show)
+    if show then
+        local info = v:setModelVisible(s.part, m.model, true)
+        local new = info ~= m.info
+        m.info = info
+        if new then v:updateDamageOverlayLater() end
         return new
     end
-    if w.lit ~= false then                               -- nil: not looked at yet, it may be lit from an earlier visit
-        w.lit = false
-        v:setModelVisible(w.screen, w.screenModel, false)
+    if m.info ~= false then                              -- nil: not looked at yet, it may be shown from an earlier visit
+        m.info = false
+        v:setModelVisible(s.part, m.model, false)
+        v:updateDamageOverlayLater()
     end
     return false
+end
+
+local function setScreen(v, s, powered)
+    local fitted = s.item ~= nil
+    local lit = fitted and powered
+    if lit and s.rear then                               -- 中控屏通电就亮，后排屏要有人打开才放下来
+        local dd = s.part:getDeviceData()
+        lit = dd ~= nil and dd:getIsTurnedOn() == true
+    end
+    local new = false
+    for _, m in ipairs(s.on) do new = put(v, s, m, lit) or new end
+    for _, m in ipairs(s.off) do
+        if lit then
+            -- 换零件时重摆整车款式、服务器的清单，都会把收起的屏摆回来，开着时每次都再藏一遍。单机真的藏了才补画；
+            -- 联机时 setModel 每次都补，所以直接藏：摆它回来的那一下，或者被一起收掉的亮屏重摆时，已经让引擎补画
+            m.info = false
+            if isClient() then v:setModelVisible(s.part, m.model, false)
+            else NEVLib.HideWhenOpen.setModel(v, s.part, m.id, false) end
+        else
+            new = put(v, s, m, fitted) or new
+        end
+    end
+    return new
+end
+
+-- 没通电的车摆好一次就不用再摆：亮面都收着，留下的是收起的屏体，它在服务器的清单里，不会被收掉。
+-- 零件换过（look）要重摆。
+local function setScreens(v, w, state, look)
+    if #w.screens == 0 then return false end
+    local powered = Battery.isPowered(v, state, w.batteryItem)
+    if w.dark and not powered and not look then return false end
+    w.dark = not powered
+    local new = false
+    for _, s in ipairs(w.screens) do new = setScreen(v, s, powered) or new end
+    return new
 end
 
 -- The parts are looked at here only when the scan saw one of them change.
@@ -123,10 +176,10 @@ function Models.onScan(found, _, cfgOf, stateOf, changedOf)
                 watched[v] = w
             end
             local look = not changedOf or changedOf[v]
-            if look and w.screen and not new then readScreen(w) end
+            if look and not new then readScreens(w) end
             local moved = (look and behindChanged(w)) or CabinView.reshown[v]
             CabinView.reshown[v] = nil
-            if setScreen(v, w, stateOf and stateOf(v)) or moved or new then CabinView.panesLast(v, decl) end
+            if setScreens(v, w, stateOf and stateOf(v), look) or moved or new then CabinView.panesLast(v, decl) end
         end
     end
     local near = false
