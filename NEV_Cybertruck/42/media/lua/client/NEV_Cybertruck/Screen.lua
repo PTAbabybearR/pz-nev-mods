@@ -15,9 +15,10 @@ require "NEVLib/Dashboard"
 require "NEVLib/DashSkin"
 require "NEVLib/Cockpit"
 require "NEVLib/SkinDraw"
+require "NEVLib/ChoiceList"
 
 -- an older NEV Lib has no looks: the library's dashboard is shown
-if not (NEVLib and NEVLib.DashSkin and NEVLib.Cockpit and NEVLib.SkinDraw) then return end
+if not (NEVLib and NEVLib.DashSkin and NEVLib.Cockpit and NEVLib.SkinDraw and NEVLib.ChoiceList) then return end
 
 local Util, DashInfo, Dashboard, Cockpit, SkinDraw = NEVLib.Util, NEVLib.DashInfo, NEVLib.Dashboard, NEVLib.Cockpit, NEVLib.SkinDraw
 local ART = require "NEV_Cybertruck/ScreenArt"
@@ -54,7 +55,7 @@ Screen.TIP = { y = 8, h = 32, size = 18, pad = 53, icon = 23, isize = 18, text =
 Screen.CHECK = { k = 1, y = 96, left = 84, right = 640, w = 196, size = 18 }
 Screen.RIGHT = { x = 694, r = 842, y = 24, key = 19, clock = 17, temp = 15, snow = 13, top = 43, step = 29, size = 16,
                  ah = 14, asize = 14.5, km = 116, kwh = 139 }
-Screen.DOCK = { x = 16, y = 190, k = 1.2 }
+Screen.DOCK = { x = 16, y = 190, k = 1.15 }
 
 -- The small size: as wide as the vanilla dashboard. Left out for room, and where it still is: the buttons' names (their
 -- tooltips), the temperature when it snows or the clock is long (the clock's tooltip).
@@ -85,8 +86,9 @@ local C = {
     off = rgb("4d5359"), ok = rgb("3ddc84"), warn = rgb("ffb02e"), crit = rgb("ff4b45"), blue = rgb("6ea0ff"),
     strip = rgb("5b7dff"), tail = rgb("ff3b30"), track = rgb("33373b"), black = rgb("030405"),
     regen = DashInfo.COLORS.regen, charge = DashInfo.COLORS.charge, hacked = DashInfo.COLORS.orange,
-    tip = rgb("231a06"), tipEdge = rgb("8c641f"),
+    tip = rgb("231a06"), tipEdge = rgb("8c641f"), edge = rgb("33373b"), line = rgb("1e2125"),
 }
+Screen.colors, Screen.radius = C, 0           -- for the panels that open beside it (NEVLib/ChoiceList)
 local LEVEL = { ok = C.ok, warn = C.warn, crit = C.crit, none = C.crit }
 
 ---------------------------------------------------------------------------
@@ -96,6 +98,12 @@ local LEVEL = { ok = C.ok, warn = C.warn, crit = C.crit, none = C.crit }
 function Screen.applyLayout(self)
     local g = self.nevSkin
     SkinDraw.place(self, g.fit(self.playerNum or 0, g.W, g.H, Screen.MAX_SHARE), g.W, g.H)
+end
+
+-- Where a panel of w x h pixels opens: above the screen's right end, where the slanted edge meets the top.
+function Screen.popup(self, w, h)
+    local L, num = self.nevLayout, self.playerNum or 0
+    return L.x + L.W - self.nevSkin.SLANT * L.s - w, math.max(getPlayerScreenTop(num), L.y - 16 * L.s - h)
 end
 
 -- How far in from the panel's side the screen begins at height y.
@@ -486,8 +494,8 @@ end
 -- Bottom row
 ---------------------------------------------------------------------------
 
-local DOCK = { "lock", "light", "heat", "trunk", "screen", "camp" }
-local STATE = { on = C.ok, off = C.button, warn = C.warn, bad = C.crit, camp = C.blue }
+local DOCK = { "lock", "light", "heat", "trunk", "screen", "camp", "settings" }
+local STATE = { on = C.ok, off = C.button, warn = C.warn, bad = C.crit, camp = C.blue, open = C.text }
 
 function Screen.drawDock(self, s)
     local list = {}
@@ -501,7 +509,10 @@ function Screen.drawDock(self, s)
         list[#list + 1] = b
     end
     local g = self.nevSkin
-    D.dock(self, s, list, g.DOCK.x, (g.W - 2 * g.DOCK.x) / #list, g.DOCK.y, g.H, g.DOCK.k)
+    local w = (g.W - 2 * g.DOCK.x) / #list
+    local line = math.max(1, 1 / s)
+    for i = 1, #list - 1 do pill(self, s, g.DOCK.x + i * w - line / 2, g.DOCK.y, line, g.H - g.DOCK.y, 0, C.line) end
+    D.dock(self, s, list, g.DOCK.x, w, g.DOCK.y, g.H, g.DOCK.k)
 end
 
 ---------------------------------------------------------------------------

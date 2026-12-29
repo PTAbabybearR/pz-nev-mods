@@ -161,6 +161,7 @@ return {
     ds_slash = { 0, 0, 9, 16 },
     ds_space = { 0, 0, 4, 16 },
     i_camp = { 0, 0, 24, 24 },
+    i_settings = { 0, 0, 24, 24 },
     i_hacked = { 0, 0, 24, 24 },
     i_heat = { 0, 0, 24, 24 },
     i_key = { 0, 0, 24, 24 },
