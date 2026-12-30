@@ -18,7 +18,7 @@ require "NEVLib/SkinDraw"
 require "NEVLib/ChoiceList"
 
 -- an older NEV Lib has no looks: the library's dashboard is shown
-if not (NEVLib and NEVLib.DashSkin and NEVLib.Cockpit and NEVLib.SkinDraw and NEVLib.ChoiceList) then return end
+if not (NEVLib and NEVLib.DashSkin and NEVLib.Cockpit and NEVLib.Cockpit.chargeText and NEVLib.SkinDraw and NEVLib.ChoiceList) then return end
 
 local Util, DashInfo, Dashboard, Cockpit, SkinDraw = NEVLib.Util, NEVLib.DashInfo, NEVLib.Dashboard, NEVLib.Cockpit, NEVLib.SkinDraw
 local ART = require "NEV_Cybertruck/ScreenArt"
@@ -86,7 +86,7 @@ local C = {
     off = rgb("4d5359"), ok = rgb("3ddc84"), warn = rgb("ffb02e"), crit = rgb("ff4b45"), blue = rgb("6ea0ff"),
     strip = rgb("5b7dff"), tail = rgb("ff3b30"), track = rgb("33373b"), black = rgb("030405"),
     regen = DashInfo.COLORS.regen, charge = DashInfo.COLORS.charge, hacked = DashInfo.COLORS.orange,
-    tip = rgb("231a06"), tipEdge = rgb("8c641f"), edge = rgb("33373b"), line = rgb("1e2125"),
+    tip = rgb("231a06"), tipEdge = rgb("8c641f"), tipCrit = rgb("2a0a0a"), tipCritEdge = rgb("8f2c2c"), edge = rgb("33373b"), line = rgb("1e2125"),
 }
 Screen.colors, Screen.radius = C, 0           -- for the panels that open beside it (NEVLib/ChoiceList)
 local LEVEL = { ok = C.ok, warn = C.warn, crit = C.crit, none = C.crit }
@@ -177,9 +177,9 @@ function Screen.drawHead(self, s, r, room)
     end
     local label, value, unit, color, big, tip = T("IGUI_NEV_Cockpit_Range"), tostring(r.rangeKm), "km", C.dim, C.text, rangeTip(r)
     if r.charge then
-        label, color = T(g.charging, Cockpit.minutesText(r.charge.minutes)), C.ok
+        label, tip = Cockpit.chargeText(r.charge, g.charging, r.rangeKm)
+        color = C.ok
         value, unit = tostring(round(r.soc * 100)), "%"
-        tip = T(r.charge.kind == "fast" and "IGUI_NEV_Cockpit_ChargingTipFast" or "IGUI_NEV_Cockpit_ChargingTipSlow", tostring(r.rangeKm))
     elseif r.campHours then
         label, color, tip = T(g.camping), C.blue, nil
         value, unit = Cockpit.hoursText(r.campHours), T("IGUI_NEV_Cockpit_Hours")
@@ -209,7 +209,7 @@ function Screen.drawBattery(self, s, r)
         local k = Util.clamp(soc * 10 - i, 0, 1)
         if k > 0.05 then lit = i + 1 end
     end
-    local flow = r.charge and lit < 10 and lit + math.floor(Dashboard.clock / 180) % (10 - lit) or nil -- kahlua-mod-ok: operands never negative
+    local flow = r.charge and not r.charge.held and lit < 10 and lit + math.floor(Dashboard.clock / 180) % (10 - lit) or nil -- kahlua-mod-ok: operands never negative
     local regen = self.nevRegen and blink(250)
     for i = 0, 9 do
         local c, a = C.text, 0.19
@@ -263,7 +263,7 @@ local function tyreTip(r, t)
     end
 end
 local function tyreText(t) return t.level == "none" and "--" or string.format("%.1f", t.bar) end
-local function tyreColor(t, ok) return t.level == "none" and C.crit or (t.level == "low" and C.warn or ok) end
+local function tyreColor(t, ok) return (t.level == "none" or t.flat) and C.crit or (t.level == "low" and C.warn or ok) end
 
 function Screen.drawRear(self, s, r)
     Screen.scene(self, s, "scene_rear")
@@ -343,13 +343,15 @@ function Screen.drawSide(self, s, r, tips)
     Screen.drawNear(self, s, r, "side", 176, 58, x, y, k)
 end
 
--- The tips this screen shows: the open tailgate has its own label while the car stands.
+-- The tips this screen shows: the open tailgate has its own label while the car stands. tips.crit: 第一条用红色画。
 function Screen.tips(self, r)
-    if self.nevRear then return r.tips end
     local out = {}
     for i, str in ipairs(r.tips) do
         local about = r.tipAbout[i]
-        if not (about.key == "Open" and about.part == "TrunkDoor") then out[#out + 1] = str end
+        if self.nevRear or not (about.key == "Open" and about.part == "TrunkDoor") then
+            out[#out + 1] = str
+            if #out == 1 then out.crit = about.crit == true end
+        end
     end
     return out
 end
@@ -361,10 +363,11 @@ function Screen.drawTip(self, s, tips)
     local g = self.nevSkin.TIP
     local w, cy = math.min(width(str, g.size, s), g.max) + g.pad, g.y + g.h / 2
     local x = math.max((self.nevSkin.W - w) / 2, g.left)      -- clear of what is on the left
-    pill(self, s, x, g.y, w, g.h, 0, C.tipEdge)
-    pill(self, s, x + 1, g.y + 1, w - 2, g.h - 2, 0, C.tip)
-    icon(self, s, "warn", x + g.icon, cy, g.isize, C.warn)
-    text(self, s, str, x + g.text, cy, g.size, C.warn, nil, { max = g.max })
+    pill(self, s, x, g.y, w, g.h, 0, tips.crit and C.tipCritEdge or C.tipEdge)
+    pill(self, s, x + 1, g.y + 1, w - 2, g.h - 2, 0, tips.crit and C.tipCrit or C.tip)
+    local c = tips.crit and C.crit or C.warn
+    icon(self, s, "warn", x + g.icon, cy, g.isize, c)
+    text(self, s, str, x + g.text, cy, g.size, c, nil, { max = g.max })
     hit(self, s, x, g.y, w, g.h, nil, function() return table.concat(tips, "\n") end)
 end
 
@@ -554,7 +557,7 @@ function Screen.drawPicture(self, s, r, flick)
     if dark > 0 then image(self, s, "panel_mask", 0, 0, self.nevSkin.W, self.nevSkin.H, C.black, dark) end
     if not self.nevCheck then Screen.drawTip(self, s, tips) end
     local a, k = ART.strip, self.nevSkin.K
-    image(self, s, "strip", self.nevSkin.SLANT - 28 * k, -28 * k, a[3] * k, a[4] * k, r.charge and C.ok or (tips[1] and C.warn or C.strip), (on and 1 or 0.35) * flick)
+    image(self, s, "strip", self.nevSkin.SLANT - 28 * k, -28 * k, a[3] * k, a[4] * k, r.charge and C.ok or (tips.crit and C.crit or (tips[1] and C.warn or C.strip)), (on and 1 or 0.35) * flick)
 end
 
 function Screen.drawContents(self)
@@ -564,7 +567,7 @@ function Screen.drawContents(self)
     self.nevRegen = Dashboard.regen(self)
     local flick = self:nevFlickAlpha(1)
     local view = (self.nevRear and 1 or 0) + (self.nevCheck and 2 or 0)
-    SkinDraw.show(self, L.s, r, flick, view, self.nevRegen or r.charge or r.rangeLevel == "crit", Cockpit.changed(self), Screen.drawPicture)
+    SkinDraw.show(self, L.s, r, flick, view, self.nevRegen or (r.charge and not r.charge.held) or r.rangeLevel == "crit", Cockpit.changed(self), Screen.drawPicture)
     if r.running and not self.nevCheck then Screen.drawPower(self, L.s, Cockpit.power(self), flick) end
     Dashboard.drawTooltip(self, L)
 end
