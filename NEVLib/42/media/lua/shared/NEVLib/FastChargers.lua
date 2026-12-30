@@ -27,12 +27,15 @@
 --   - some stand inside the stall, on its innermost square (`inside`): a car nobody has used is set further out as it
 --     comes into the world (makeRoom), or as soon as the map around it is loaded (makeRoomLate), so the two do not
 --     share the square.
+-- Squares an older table had and this one has not (NEVLib/FastChargerGoneSites, generated: crossings, courts) lose the
+-- charger a save still has there, once their chunk loads (workGone).
 -- A site with `burnt = true` (st16) gets the burned-out charger: tile + Charging.BURNT_TILE, placed and
 -- booked like any other, never charging (Charging.isFastChargerTile leaves it out).
 require "NEVLib/Util"
 require "NEVLib/Charging"
 require "NEVLib/FastChargerSites"
 require "NEVLib/FastChargerTownSites"
+require "NEVLib/FastChargerGoneSites"
 require "TimedActions/ISDestroyStuffAction"   -- wrapped below at load (as V2L.lua does): loaded first, whatever the file order
 
 local Util, Charging = NEVLib.Util, NEVLib.Charging
@@ -693,15 +696,16 @@ end
 
 -- A town site is judged by what is around it (a wall of the player's next door), so only with the chunks around loaded.
 -- Not asked of a gas station: its far sites lie 40 squares from the pumps, and one that waits holds up the whole row.
-local function townReady(st)
-    local cell, s = getCell(), st.sites[1]
+local function aroundReady(x, y)
+    local cell = getCell()
     for i = -1, 1 do
         for j = -1, 1 do
-            if not cell:getChunkForGridSquare(s[1] + i * CHUNK, s[2] + j * CHUNK, 0) then return false end
+            if not cell:getChunkForGridSquare(x + i * CHUNK, y + j * CHUNK, 0) then return false end
         end
     end
-    return carsBackAt(s[1], s[2]) == nil
+    return carsBackAt(x, y) == nil
 end
+local function townReady(st) return aroundReady(st.sites[1][1], st.sites[1][2]) end
 
 ---------------------------------------------------------------------------
 -- Room for a charger inside a stall. The game parks a car with its nose half a square from the stall's end, on the
@@ -979,6 +983,8 @@ local function workStation(stationKey, most)
     if rec.done then
         -- booked done under an older table: open it again, once (done stays false until it has `need`)
         rec.done = false
+        -- a stall's squares are not kept once done: what stands is counted again below, or the new one would be left out
+        if st.kind then rec.placed = 0 end
         Util.log("FASTCHG", { event = "reopened", station = stationKey, placed = rec.placed, need = st.need })
     end
     local cell = getCell()
@@ -1122,6 +1128,87 @@ local function addPending(k)
     isPending[k] = true
 end
 
+---------------------------------------------------------------------------
+-- Chargers to take back: the squares of FastChargerGoneSites. Nothing but this mod puts a fast charger anywhere and
+-- players cannot, so one that stands there is ours. Looked at each time the chunk loads: no mark in the save is needed.
+---------------------------------------------------------------------------
+local goneIndex = nil              -- chunk number -> { { x, y }, ... }
+local goneWaiting, goneCount = {}, 0   -- chunk number -> when to look
+local function buildGone()
+    goneIndex = {}
+    for _, b in ipairs(NEVLib.FastChargerGoneSites.blocks) do
+        local list = {}
+        for i = 3, #b do
+            local dy = math.floor(b[i] / CHUNK)
+            list[#list + 1] = { b[1] * CHUNK + b[i] - dy * CHUNK, b[2] * CHUNK + dy }
+        end
+        goneIndex[chunkNumber(b[1], b[2])] = list
+    end
+end
+
+-- The ledger first: a station still short counts these squares as placed, and would leave its real ones empty.
+local function noteGone(x, y)
+    if not goneIndex then buildGone() end
+    local n = chunkNumber(math.floor(x / CHUNK), math.floor(y / CHUNK))
+    local list = goneIndex[n]
+    if not list then return end
+    local led, st = FastChargers.ledger(), FastChargers.townAt(x, y)
+    local k = "c" .. math.floor(x / CHUNK) .. "," .. math.floor(y / CHUNK)
+    local rec = led.stations[k]
+    for _, s in ipairs(list) do
+        local sk = s[1] .. "," .. s[2] .. ",0"
+        if led.sites[sk] then
+            led.sites[sk] = nil
+            if rec then rec.placed = rec.placed - 1 end
+        end
+    end
+    if rec and not st then
+        led.stations[k] = nil
+    elseif rec and rec.done and rec.placed > st.need then
+        rec.placed = st.need
+    end
+    if not goneWaiting[n] then goneCount = goneCount + 1 end
+    goneWaiting[n] = getTimestampMs()
+end
+
+-- One chunk's: true = nothing left to do there (or it is unloaded again: its next load brings it back).
+local function takeGone(list)
+    local cell, left, taken = getCell(), false, 0
+    for _, s in ipairs(list) do
+        local sq = cell:getGridSquare(s[1], s[2], 0)
+        local obj = sq and Charging.fastChargerOn(sq)
+        if obj then
+            -- a car charging there keeps it until the gun is out; it can stand a chunk away
+            if not aroundReady(s[1], s[2]) or Charging.fastChargerBusy(sq, nil) then
+                left = true
+            else
+                sq:transmitRemoveItemFromSquare(obj)
+                taken = taken + 1
+            end
+        end
+    end
+    if taken > 0 then
+        Util.log("FASTCHG", { event = "goneTaken", x = list[1][1], y = list[1][2], chargers = taken })
+    end
+    return not left
+end
+
+local function workGone()
+    local now, due = getTimestampMs(), {}
+    for n, at in pairs(goneWaiting) do
+        if now >= at then due[#due + 1] = n end
+        if #due >= FastChargers.TOWN_PER_TICK then break end
+    end
+    for _, n in ipairs(due) do
+        if takeGone(goneIndex[n]) then
+            goneWaiting[n] = nil
+            goneCount = goneCount - 1
+        else
+            goneWaiting[n] = now + FastChargers.WORK_MS
+        end
+    end
+end
+
 -- LoadChunk (server and single player; IsoChunk.doLoadGridsquare runs it last). A dedicated server marks its whole cell
 -- loaded first and then runs its chunks one by one, so a neighbour found here may not be through yet: only noted and
 -- queued, the work waits for the next tick.
@@ -1129,6 +1216,7 @@ function FastChargers.onLoadChunk(chunk)
     local sq = chunk and chunk:getGridSquare(0, 0, 0)
     if not sq then return end
     if isServer() then noteLoaded(sq) end
+    noteGone(sq:getX(), sq:getY())
     local st = FastChargers.townAt(sq:getX(), sq:getY())
     if not st or not FastChargers.TOWN_KINDS[st.kind] then return end
     if queue[st.key] or isPending[st.key] then return end
@@ -1173,6 +1261,7 @@ local function pumpsLoaded(st)
 end
 
 function FastChargers.onTick()
+    if goneCount > 0 then workGone() end
     if pendingFirst <= pendingLast then workPending()
     elseif tally.chargers > 0 then logTown(getTimestampMs()) end
     if queued == 0 then return end
@@ -1262,6 +1351,7 @@ function FastChargers.reset()
     pending, pendingFirst, pendingLast, isPending, townIndex, townByKey = {}, 1, 0, {}, nil, nil
     loadedAt, loadedBefore, loadedTurn = {}, {}, -math.huge
     queue, queued, lastWork, pumpIndex, relocateLogged = {}, 0, -math.huge, nil, {}
+    goneIndex, goneWaiting, goneCount = nil, {}, 0
     waitingCars, movedCars, shifts, tally = {}, {}, {}, { chargers = 0, chunks = 0, seen = {}, at = -math.huge }
 end
 
