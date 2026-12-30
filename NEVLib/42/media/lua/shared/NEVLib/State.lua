@@ -24,6 +24,7 @@ local function fresh()
         keepLights = false, -- vehicle setting: the headlights stay as they were at power-off; add-only field, no migration
         engineSoundOff = false, -- vehicle setting: the simulated engine sound is off; add-only field, no migration (nil = on)
         engineSound = nil,  -- 车辆设置：选了哪种模拟声浪；后加的字段，nil 是默认那种（EngineSounds.chosen）
+        regenLevel = nil,   -- 车辆设置：动能回收的档位；后加的字段，nil 是默认档（Powertrain.regenLevel）
         holdSoc = nil,      -- fuel priority: SOC to hold (captured when switching)
         snap = nil,         -- devices remembered at power-off
         camping = false,

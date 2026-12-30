@@ -13,6 +13,7 @@ require "NEVLib/Charging"
 require "NEVLib/Fridge"
 require "NEVLib/Battery"
 require "NEVLib/V2L"
+require "NEVLib/Powertrain"
 require "NEVLib/EngineSounds"
 
 local Util, State, Power, Camping, Charging, Fridge, Battery, V2L, EngineSounds =
@@ -52,6 +53,14 @@ Net.actions = {
         st.engineSoundOff = id == EngineSounds.OFF
         if not st.engineSoundOff then st.engineSound = id end
         Util.log("SETTING", { engineSound = id })
+        return true
+    end,
+    -- 动能回收：off / light / mid / strong，车里谁都能改
+    setRegenLevel = function(vehicle, args)
+        local level = args and args.level
+        if type(level) ~= "string" or not NEVLib.Powertrain.REGEN_FORCE[level] then return false, "badLevel" end
+        State.get(vehicle).regenLevel = level
+        Util.log("SETTING", { regenLevel = level })
         return true
     end,
     toggleFridge = function(vehicle)
@@ -134,7 +143,7 @@ end
 Net.NEAR_TILES = 6
 Net.RULES = {
     powerOn = "inside", setMode = "inside", toggleExitAllOff = "inside", toggleKeepLights = "inside",
-    setEngineSound = "inside", toggleCamping = "inside",
+    setEngineSound = "inside", setRegenLevel = "inside", toggleCamping = "inside",
     evaluatePower = "inside+exit", toggleFridge = "near", setFridgeMode = "near", startCharge = "near", stopCharge = "near",
     v2lUnlock = "near", v2lStart = "near", v2lStop = "near",
 }

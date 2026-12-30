@@ -49,12 +49,13 @@ if not isClient() then
     end
 end
 
--- DC fast chargers at the gas stations, server and single player: a vanilla pump
--- loading queues its station, OnTick places the chargers once their squares are loaded. Vanilla's MapObjects Lua
+-- DC fast chargers, server and single player: a vanilla pump loading queues its station, a map chunk loading queues
+-- its painted stalls, OnTick places the chargers once their squares are loaded. Vanilla's MapObjects Lua
 -- files register on the server only (isClient() returns there); so do the pump callback and OnTick here. The shell
 -- callback below is the exception. The sledgehammer cursor refuses them on every side.
 if not isClient() then
     Events.OnTick.Add(NEVLib.Util.guardKeep("fastChargerTick", NEVLib.FastChargers.onTick))
+    Events.LoadChunk.Add(NEVLib.Util.guardKeep("fastChargerChunk", NEVLib.FastChargers.onLoadChunk))
     if MapObjects and MapObjects.OnLoadWithSprite then
         MapObjects.OnLoadWithSprite(NEVLib.FastChargers.PUMP_SPRITES,
             NEVLib.Util.guardKeep("fastChargerPump", NEVLib.FastChargers.onLoadPump), 5)

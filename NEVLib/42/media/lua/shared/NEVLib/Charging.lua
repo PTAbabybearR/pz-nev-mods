@@ -9,7 +9,8 @@
 -- home charger. Charging runs in the background: the
 -- battery part update adds the energy, so the player may walk away.
 --
--- Charging stops when the battery is full, the source loses power or is
+-- 充满后不停：枪留在车上，车里用的电由桩出，直到拔枪、开走或断电。
+-- Charging stops when the source loses power or is
 -- gone, or the charging port is out of the source's reach - the same rule as
 -- the start (portReaches). Every
 -- stop goes through Charging.stop (the one way out: the gun's return hangs on the state it clears). After the area
@@ -491,6 +492,13 @@ end
 -- Start / stop / per-update check
 ---------------------------------------------------------------------------
 
+-- 已经充满、正由桩供电。冰箱、车灯直接扣电池，下一次更新桩才补上，所以留半个百分点（显示出来正好是 100 %）。
+Charging.HELD_SOC = 0.995
+function Charging.isHeld(vehicle)
+    local c = State.get(vehicle).charge
+    return c ~= nil and (NEVLib.Battery.getSoc(vehicle)) >= Charging.HELD_SOC
+end
+
 function Charging.isCharging(vehicle)
     return State.get(vehicle).charge ~= nil
 end
@@ -530,11 +538,10 @@ function Charging.cannotStart(vehicle, kind, sourceObj)
     local cfg = Registry.get(vehicle)
     if not cfg then return "notNEV" end
     if not sourceObj then return "noSource" end
-    local soc, part = NEVLib.Battery.getSoc(vehicle)
+    local _, part = NEVLib.Battery.getSoc(vehicle)
     if not part then return "noBattery" end
     -- No charging while the car powers the area (it would feed itself)
     if State.get(vehicle).v2l and State.get(vehicle).v2l.on then return "v2lOn" end
-    if soc >= 0.999 then return "full" end
     if not Charging.portReaches(vehicle, sourceObj:getSquare()) then return "portFar" end
     if Charging.cableBlocked(vehicle, sourceObj:getSquare()) then return "cableBlocked" end   -- the cable's way to the port
     -- a source found by chargerOn is a home charger whatever kind the request named (Net.startCharge)
@@ -573,13 +580,14 @@ function Charging.onStop(fn)
     stopListeners[#stopListeners + 1] = fn
 end
 
--- The one way a charge ends (full, far, noSource, noPower, noBattery, manual):
+-- The one way a charge ends (far, noSource, noPower, noBattery, manual):
 -- nothing else clears the vehicle's charge state.
 function Charging.stop(vehicle, reason)
     local st = State.get(vehicle)
     if not st.charge then return end
     NEVLib.Battery.settle(vehicle, "chargeStop") -- no-op when called from the battery update
-    if not st.charge then return end          -- the settle itself ended it (full)
+    if not st.charge then return end          -- the settle itself ended it (far, noPower ...)
+    Charging.refill(vehicle)
     local c = st.charge
     Util.log("CHARGE", { event = "stop", kind = c.kind, reason = reason or "?",
                          soc = (NEVLib.Battery.getSoc(vehicle)),
@@ -770,36 +778,54 @@ end
 -- The nearest running generator whose area covers `sq`: within
 -- the range (generatorRange), on the same level or up to the vertical range
 -- levels above / below (IsoGenerator.isPoweringSquare:671). Where areas overlap vanilla has no single
--- "the" generator; the nearest one pays. Other levels are only searched when
--- none is on this one (each level is a 41 x 41 square scan at the default range).
+-- "the" generator; the nearest one pays, one on this level before any other.
 -- Its fuel and on / off reach the clients by themselves: IsoGenerator.setFuel
 -- and setActivated sync() on a server (:482-489, :495-522).
-local function scanGenerator(sq, range, vertical, v2l)
+-- Every loaded generator is in the cell's list of objects to update (IsoGenerator.addToWorld, every side), so nothing has
+-- to walk the squares. A car park's cars all settle in the same tick: a running charge takes the list the car before it
+-- made (GEN_LIST_MS), anything else makes it anew. The cell adds at the end, so the same length with the same last
+-- object means nothing came since: a generator just loaded is never missed (its car would charge for free).
+Charging.GEN_LIST_MS = 50
+local genList, genListAt, genListSize, genListLast = nil, 0, 0, nil
+local function generators(periodic)
+    local now = getTimestampMs and getTimestampMs() or 0
+    local objs = getCell():getProcessIsoObjects()
+    local size = objs:size()
+    local last = size > 0 and objs:get(size - 1) or nil
+    if periodic and genList and size == genListSize and last == genListLast
+            and now >= genListAt and now - genListAt < Charging.GEN_LIST_MS then
+        return genList
+    end
+    genList, genListAt, genListSize, genListLast = {}, now, size, last
+    for i = 0, size - 1 do
+        local o = objs:get(i)
+        if instanceof(o, "IsoGenerator") then genList[#genList + 1] = o end
+    end
+    return genList
+end
+
+local function scanGenerator(sq, range, vertical, v2l, periodic)
+    local cell = getCell()
     local x, y, z = sq:getX(), sq:getY(), sq:getZ()
     v2l = v2l == true
-    local function onLevel(level)
-        local best, bestD = nil, 1e9
-        eachSquare(x, y, level, range, function(s)
-            local gen = s:getGenerator()
+    local best, bestLevel, bestD = nil, 1e9, 1e9
+    for _, gen in ipairs(generators(periodic)) do
+        local gs = gen:getSquare()
+        if gs and gen:isActivated() then
+            local dz = gs:getZ() - z
+            -- this level first, then the one below before the one above
+            local level = dz <= 0 and -2 * dz or 2 * dz + 1
+            local d = Util.dist(x, y, gs:getX(), gs:getY())
             -- never a car's vehicle-to-load: where it overlaps a vanilla one, that one pays.
             -- v2l = true looks for the vehicle-to-load ones only (the refusal's reason, Charging.onlyV2L).
-            local want = gen and gen:isActivated()
-                and (v2l and Charging.isV2LGenerator(gen) or (not v2l and paysFuel(gen)))
-            if want then
-                local d = Util.dist(x, y, s:getX(), s:getY())
-                if d <= range and d < bestD then best, bestD = gen, d end
+            if math.abs(dz) <= vertical and d <= range and (level < bestLevel or (level == bestLevel and d < bestD))
+                    and cell:getGridSquare(gs:getX(), gs:getY(), gs:getZ()) == gs and gs:getGenerator() == gen
+                    and (v2l and Charging.isV2LGenerator(gen) or (not v2l and paysFuel(gen))) then
+                best, bestLevel, bestD = gen, level, d
             end
-            return nil
-        end)
-        return best
+        end
     end
-    local best = onLevel(z)
-    if best then return best end
-    for dz = 1, vertical do
-        best = onLevel(z - dz) or onLevel(z + dz)
-        if best then return best end
-    end
-    return nil
+    return best
 end
 
 -- Every chunk a generator powering `sq` could stand in is loaded on this side. By chunk (IsoCell.getChunkForGridSquare
@@ -832,7 +858,7 @@ end
 -- loaded, and neither a vanilla generator nor a car's vehicle-to-load is found there (wind and solar mods that register
 -- squares with chunk:addGeneratorPos and no generator, a wiring mod's far end, a solar bank): free, like the grid; nil =
 -- nobody (a generator's chunk not loaded: "powerUnseen", or only a car's vehicle-to-load: "v2lPower").
--- The scans run up to 7 levels of 41 x 41 squares, and a power station charging asks twice a frame. The answer is
+-- The scan goes over every object the cell updates, and a power station charging asks twice a frame. The answer is
 -- remembered per square and only re-checked (the generator still running, standing on its square, in range); a full
 -- scan again when that fails and every GEN_RESCAN_MS, so the nearest one pays when another is started, and a vanilla
 -- generator started where another mod's power was takes over within that time. "Nobody" is remembered too, with what
@@ -855,6 +881,12 @@ local function stillPowers(gen, sq, range, vertical)
     if getCell():getGridSquare(gs:getX(), gs:getY(), gs:getZ()) ~= gs then return false end
     if math.abs(gs:getZ() - sq:getZ()) > vertical then return false end
     return Util.dist(sq:getX(), sq:getY(), gs:getX(), gs:getY()) <= range
+end
+
+-- That generator, found for another square, runs and pays for this one too (FastChargerLook: one search a car park).
+function Charging.poweredBy(gen, sq)
+    local range, vertical = Charging.generatorRange()
+    return stillPowers(gen, sq, range, vertical) and Config.vanilla("AllowExteriorGenerator", true) == true
 end
 
 local function squareKey(sq)
@@ -905,9 +937,9 @@ function Charging.payerFor(sq, periodic)
             return nil
         end
     end
-    local gen = scanGenerator(sq, range, vertical)
+    local gen = scanGenerator(sq, range, vertical, false, periodic)
     local other = gen == nil and sq:haveElectricity() and rangeLoaded(sq, range)
-        and scanGenerator(sq, range, vertical, true) == nil
+        and scanGenerator(sq, range, vertical, true, periodic) == nil
     if not m then
         if genMemoSize >= 256 then genMemo, genMemoSize = {}, 0 end   -- bounded: a few charging spots at a time
         genMemoSize = genMemoSize + 1
@@ -994,9 +1026,37 @@ function Charging.burnFuelKWh(generator, kwh)
     takeFuel(generator, litres)
 end
 
+-- 桩最近一次更新里没用完的电（kWh），按那次充电的状态表记。冰箱在电池更新之后才扣同一段时间的电，直接从这里出；
+-- 车灯由原版自己扣，下一次更新拿这份补上。所以离开几天后的一次补算，电池也不会少一截。
+local spareKWh = setmetatable({}, { __mode = "k" })
+
+function Charging.setSpare(charge, kwh) spareKWh[charge] = math.max(0, kwh) end
+
+-- 从里面取最多 want kWh，桩接发电机时照样付油 -> 取到多少。桩这时没电就取不到：电池更新可能刚把发电机的油用光
+function Charging.takeSpare(vehicle, want)
+    local charge = State.get(vehicle).charge
+    local spare = charge and spareKWh[charge] or 0
+    if spare <= 0 or want <= 0 then return 0 end
+    local sq = Charging.sourceSquare(charge)
+    if not Charging.findSource(charge, sq) or not Charging.powerSource(sq, true) then return 0 end
+    local generator = Charging.generatorFor(sq, true)
+    local got = math.min(spare, want, generator and Charging.kwhLeft(generator) or math.huge)
+    spareKWh[charge] = spare - got
+    Charging.burnFuelKWh(generator, got)
+    return got
+end
+
+-- 电池在上次更新之后被直接扣掉的电（车灯），用桩那段时间剩下的补上
+function Charging.refill(vehicle)
+    local soc, cap = NEVLib.Battery.getSoc(vehicle), NEVLib.Battery.capacityKWh(vehicle)
+    if cap <= 0 then return end
+    local got = Charging.takeSpare(vehicle, (1 - soc) * cap)
+    if got > 0 then NEVLib.Battery.setSoc(vehicle, soc + got / cap) end
+end
+
 -- Charging load on `generator` right now, for its info window: the number of
 -- vehicles charging on it (home charger or DC fast charger it powers)
--- and their fuel use in litres per hour (charging power x litres per kWh). The
+-- and their fuel use in litres per hour (charging power x litres per kWh; 已充满的车只算它正在用的电). The
 -- vanilla window lists only map objects (IsoGenerator.setSurroundingElectricity),
 -- so the chargers powering our cars are found here. From the cell's vehicles by where each charge's source is:
 -- every level the generator reaches (it pays for a charger a floor above or below it), each car once. The window
@@ -1018,8 +1078,10 @@ function Charging.generatorLoad(generator)
                 and math.abs((charge.z or 0) - gz) <= vertical and Util.dist(gx, gy, charge.x, charge.y) <= range
                 and Charging.generatorFor(Charging.sourceSquare(charge), true) == generator then
             n = n + 1
-            lph = lph + Charging.rateKW(Registry.get(v), charge.kind, NEVLib.Battery.capacityKWh(v),
-                Registry.installedBatteryKWh(v)) * Charging.fuelPerKWh()
+            local kw = Charging.rateKW(Registry.get(v), charge.kind, NEVLib.Battery.capacityKWh(v),
+                Registry.installedBatteryKWh(v))
+            if Charging.isHeld(v) then kw = math.min(kw, NEVLib.Parts.drawKW(v) + NEVLib.Parts.lightsKW(v)) end
+            lph = lph + kw * Charging.fuelPerKWh()
         end
     end
     return n, lph

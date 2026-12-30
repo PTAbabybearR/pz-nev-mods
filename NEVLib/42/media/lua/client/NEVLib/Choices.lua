@@ -18,8 +18,9 @@
 require "NEVLib/Util"
 require "NEVLib/State"
 require "NEVLib/EngineSounds"
+require "NEVLib/Powertrain"
 
-local State, Sounds = NEVLib.State, NEVLib.EngineSounds
+local State, Sounds, Powertrain = NEVLib.State, NEVLib.EngineSounds, NEVLib.Powertrain
 
 local Choices = {}
 NEVLib.Choices = Choices
@@ -33,6 +34,10 @@ Choices.list = {
       wheel = { "media/ui/vehicles/vehicle_speakersON.png", "media/ui/vehicles/vehicle_speakersOFF.png" },      -- 原版的喇叭
       options = sounds, text = "IGUI_NEV_EngineSound_", off = Sounds.OFF,
       current = function(vehicle) return Sounds.chosen(State.get(vehicle)) end, action = "setEngineSound", arg = "sound" },
+    { id = "regen", title = "IGUI_NEV_SettingRegen", icon = "regen",
+      wheel = { "media/ui/NEVLib/regen.png", "media/ui/NEVLib/regen.png" },
+      options = Powertrain.REGEN_LEVELS, text = "IGUI_NEV_Regen_", off = "off",
+      current = function(vehicle) return Powertrain.regenLevel(State.get(vehicle)) end, action = "setRegenLevel", arg = "level" },
 }
 
 function Choices.get(id)

@@ -154,7 +154,7 @@ function DashInfo.regenActive(running, prevSpeed, speed, gas)
     return b < a and a >= DashInfo.REGEN_MIN_KMH
 end
 
--- Charging summary or nil: { kind = "fast"|"slow", minutes = n }
+-- Charging summary or nil: { kind = "fast"|"slow", minutes = n, held = 已充满、由桩供电 }
 function DashInfo.charging(vehicle)
     local st = State.get(vehicle)
     if not st.charge then return nil end
@@ -162,7 +162,7 @@ function DashInfo.charging(vehicle)
     local soc = Battery.getSoc(vehicle)
     local cap = Battery.capacityKWh(vehicle)
     local left = Charging.minutesLeft(soc, cap, Charging.rateKW(cfg, st.charge.kind, cap, Battery.nominalKWh(vehicle))) or 0
-    return { kind = st.charge.kind, minutes = math.floor(left + 0.5) }
+    return { kind = st.charge.kind, minutes = math.floor(left + 0.5), held = Charging.isHeld(vehicle) }
 end
 
 -- Screens and the daily-info block are lit while the car has power:

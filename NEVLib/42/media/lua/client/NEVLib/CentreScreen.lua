@@ -101,7 +101,7 @@ local C = {
     blue = rgb("4c8bff"), blueText = rgb("6ea0ff"), ring = rgb("3d7dff"), red = rgb("ff3b30"), snow = rgb("ff9a2e"),
     white = rgb("ffffff"), black = rgb("030405"), track = rgb("26292d"), edge = rgb("2b2f34"), line = rgb("1e2125"),
     regen = DashInfo.COLORS.regen, charge = DashInfo.COLORS.charge, hacked = DashInfo.COLORS.orange,
-    pill = rgb("2b2007"), pillEdge = rgb("7a5a20"),
+    pill = rgb("2b2007"), pillEdge = rgb("7a5a20"), pillCrit = rgb("2b0a0a"), pillCritEdge = rgb("8a2a2a"),
 }
 Screen.colors, Screen.radius = C, 22          -- for the panels that open beside it (NEVLib/ChoiceList)
 local LEVEL = { ok = C.ok, warn = C.warn, crit = C.crit, none = C.crit }
@@ -150,10 +150,8 @@ function Screen.drawHead(self, s, r)
     local label, number, unit, color, tip = T("IGUI_NEV_Cockpit_Range"), tostring(r.rangeKm), "km", C.dim, rangeTip(r)
     local big = C.text
     if r.charge then
-        label = T(g.charging, Cockpit.minutesText(r.charge.minutes))
+        label, tip = Cockpit.chargeText(r.charge, g.charging, r.rangeKm)
         number, unit, color = tostring(round(r.soc * 100)), "%", C.ok
-        tip = T(r.charge.kind == "fast" and "IGUI_NEV_Cockpit_ChargingTipFast" or "IGUI_NEV_Cockpit_ChargingTipSlow",
-            tostring(r.rangeKm))
     elseif r.refuel then
         label, color = T("IGUI_NEV_Cockpit_Refuelling"), C.blueText
         number, unit = string.format("%.1f", r.refuel.litres), T("IGUI_NEV_Cockpit_OfLitres", string.format("%.0f", r.refuel.cap))
@@ -225,7 +223,7 @@ function Screen.drawBars(self, s, r)
     Screen.drawBar(self, s, self.nevSkin.BAR.bat, {
         icon = "bat", side = DashInfo.chargePortSide(v), sideKey = "IGUI_NEV_Cockpit_ChargePort", frac = r.soc,
         color = LEVEL[level], percent = level == "ok" and C.text or LEVEL[level],
-        regen = self.nevRegen, charging = r.charge ~= nil,
+        regen = self.nevRegen, charging = r.charge ~= nil and not r.charge.held,
         tip = function() return T("IGUI_NEV_Dash_BatteryTip", string.format("%.1f", r.soc * r.cap), string.format("%.1f", r.cap), tostring(round(r.soc * 100))) end,
     })
     local flevel = DashInfo.fuelLevel(r.fuel)
@@ -258,7 +256,7 @@ function Screen.drawTyres(self, s, r, where, frontY, rearY)
         local px, py = CX + p[1], (i > 2 and rearY or i <= 2 and frontY) or p[2]
         local none = t.level == "none"
         text(self, s, none and "--" or string.format("%.1f", t.bar), px, py, g.size,
-            none and C.crit or (t.level == "low" and C.warn or C.text), "center")
+            (none or t.flat) and C.crit or (t.level == "low" and C.warn or C.text), "center")
         hit(self, s, px - g.hw, py - g.hh, 2 * g.hw, 2 * g.hh, nil, function()
             local name = Cockpit.partName(r.vehicle, t.id)
             if none then return T("IGUI_NEV_Cockpit_TyreTipNone", name) end
@@ -312,16 +310,20 @@ local function tipText(self, s, r)
     return str, math.min(width(str, g.size, s), wide - g.pad) + g.pad, wide
 end
 
+local function tipCrit(r) return r.tips[1] ~= nil and r.tipAbout[1].crit == true end
+
 function Screen.drawTip(self, s, r)
     local str, w, wide = tipText(self, s, r)
     if not str then return end
     local g = self.nevSkin.TIP
+    local crit = tipCrit(r)
+    local c = crit and C.crit or C.warn
     local x = w <= g.gap and (self.nevSkin.W - w) / 2 or g.left + (wide - w) / 2
     local cy = g.y + g.h / 2
-    pill(self, s, x, g.y, w, g.h, g.h / 2, C.pillEdge)
-    pill(self, s, x + 1, g.y + 1, w - 2, g.h - 2, g.h / 2 - 1, C.pill)
-    icon(self, s, "warn", x + g.icon, cy, g.isize, C.warn)
-    text(self, s, str, x + g.text, cy, g.size, C.warn, nil, { max = wide - g.pad })
+    pill(self, s, x, g.y, w, g.h, g.h / 2, crit and C.pillCritEdge or C.pillEdge)
+    pill(self, s, x + 1, g.y + 1, w - 2, g.h - 2, g.h / 2 - 1, crit and C.pillCrit or C.pill)
+    icon(self, s, "warn", x + g.icon, cy, g.isize, c)
+    text(self, s, str, x + g.text, cy, g.size, c, nil, { max = wide - g.pad })
     local tips = r.tips
     hit(self, s, x, g.y, w, g.h, nil, function() return table.concat(tips, "\n") end)
 end
@@ -527,7 +529,7 @@ function Screen.drawHud(self, s, r, a)
         image(self, s, "ring", HX + 346, HY + 35, ring[3], ring[4], C.ring, a)
         text(self, s, tostring(v:getRegulatorSpeed()), HX + 374, HY + 63, 22.5, base, "center", { shadow = true, a = a, max = 36 })
     end
-    if r.tips[1] then icon(self, s, "warn", HX + 191, HY + 55, 30, C.warn, a) end
+    if r.tips[1] then icon(self, s, "warn", HX + 191, HY + 55, 30, tipCrit(r) and C.crit or C.warn, a) end
     local soc, fuel = DashInfo.socLevel(r.soc), DashInfo.fuelLevel(r.fuel)
     hudRange(self, s, "bat", tostring(r.evKm), HX + 166, true, soc == "ok" and base or LEVEL[soc], a)
     hudRange(self, s, "fuel", not r.unlimited and tostring(r.fuelKm) or nil, HX + 394, false, fuel == "ok" and base or LEVEL[fuel], a)
@@ -699,7 +701,7 @@ function Screen.drawContents(self)
     self.nevRegen = Dashboard.regen(self)
     local flick = self:nevFlickAlpha(1)
     local view = (self.nevRear and 1 or 0) + (self.nevCheck and 2 or 0) + (self.nevMore and 4 or 0)
-    SkinDraw.show(self, s, r, flick, view, self.nevRegen or r.charge or r.rangeLevel == "crit", Cockpit.changed(self), Screen.drawPicture)
+    SkinDraw.show(self, s, r, flick, view, self.nevRegen or (r.charge and not r.charge.held) or r.rangeLevel == "crit", Cockpit.changed(self), Screen.drawPicture)
     if r.running then Screen.drawArc(self, s * self.nevSkin.HUD_K, Cockpit.power(self), Screen.hudColor(r), flick) end
     Dashboard.drawTooltip(self, L)
 end

@@ -53,13 +53,13 @@ end
 
 local C = DashInfo.COLORS
 
--- Text after the bar: "72%  12 min" (minutes from DashInfo.charging).
+-- Text after the bar: "72%  12 min" (minutes from DashInfo.charging), 充满后由桩供电时写「已充满·桩供电」; then whether it is held.
 function ChargeUI.label(vehicle)
     local info = DashInfo.charging(vehicle)
     if not info then return nil end
     local soc = Battery.getSoc(vehicle)
     return string.format("%d%%  %s", math.floor(soc * 100 + 0.5),
-        Util.text("IGUI_NEV_MinutesLeft", tostring(info.minutes)))
+        info.held and Util.text("IGUI_NEV_Held") or Util.text("IGUI_NEV_MinutesLeft", tostring(info.minutes))), info.held
 end
 
 -- World position to draw at: the charge port area's centre when the model
@@ -115,12 +115,12 @@ end
 
 -- The charging indicator centred on screen point (sx, sy); the refuelling one. Both return the height drawn, or nil.
 function ChargeUI.drawAt(vehicle, sx, sy)
-    local label = ChargeUI.label(vehicle)
+    local label, held = ChargeUI.label(vehicle)
     if not label then return end
     local soc = Util.clamp(Battery.getSoc(vehicle), 0, 1)
     local level = DashInfo.socLevel(soc)
     local _, plug = textures()
-    return ChargeUI.drawBar(plug, soc, level == "ok" and C.ok or C[level], label, C.charge, sx, sy, true)
+    return ChargeUI.drawBar(plug, soc, level == "ok" and C.ok or C[level], label, held and C.ok or C.charge, sx, sy, not held)
 end
 
 function ChargeUI.drawFuelAt(vehicle, sx, sy)

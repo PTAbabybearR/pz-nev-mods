@@ -120,6 +120,29 @@ function Powertrain.regenKWh(cfg, v1, v2)
         * Powertrain.REGEN_GAME_FACTOR * Config.get("Regen")
 end
 
+-- 松油门时电机往回拖的力。原版自己就有一份松油门减速（发动机拖滞，所有车一样），这是在它之上多给的。
+-- 只管车减得多快；回收多少电仍由 regenKWh 按车速差算，所以从同一车速停下，力度大小不影响回收的电量。
+-- 每单位脚本质量多大的力。每台车各记一档（车辆设置「动能回收」），没选过的是默认档
+Powertrain.REGEN_LEVELS = { "off", "light", "mid", "strong" }
+Powertrain.REGEN_FORCE = { off = 0, light = 1.2, mid = 2.3, strong = 3.8 }
+Powertrain.REGEN_DEFAULT = "mid"
+Powertrain.REGEN_SHIFT = 8         -- 滑行中换档，力每秒最多变这么多：从关到重约半秒，不会顿一下
+Powertrain.REGEN_FADE_KMH = { 5, 15 }  -- 低速收力：到 15 开始减，到 5 没有，最后停下全靠原版，不会顿一下
+
+-- 车上记着的那一档。老存档没有这个字段，别的版本写进来的也可能不认识，都按默认档
+function Powertrain.regenLevel(st)
+    local level = st.regenLevel
+    return Powertrain.REGEN_FORCE[level or ""] and level or Powertrain.REGEN_DEFAULT
+end
+
+-- 多给的减速度，米/秒²。力按脚本质量定死，装了货减得就慢，和原版的刹车、拖滞一样。
+function Powertrain.regenDecel(kmh, scriptMass, mass, force)
+    if not (mass and mass > 0) then return 0 end
+    local low, high = Powertrain.REGEN_FADE_KMH[1], Powertrain.REGEN_FADE_KMH[2]
+    local share = Util.clamp(((kmh or 0) - low) / (high - low), 0, 1)
+    return force * scriptMass / mass * share
+end
+
 -- Usable capacity: a worn battery holds less (placeholder curve). `kwh`: the nominal capacity of the
 -- battery fitted; default the car's reference (its powertrain's middle battery).
 function Powertrain.capacityKWh(cfg, condition, kwh)
@@ -209,21 +232,22 @@ end
 --   heaterKW,       -- heater/AC while powered
 --   campingKW,      -- camping mode extra load (0 when not camping)
 --   accessoryKW,    -- the screen while on, the pedestrian monitor while powered
---   chargeKW,       -- from a charger (0 when not charging)
+--   chargeKW,       -- from a charger (0 when not charging); 充满后继续供电，负载由桩出
 --   chargeKWhMax,   -- nil = unlimited; else the most the charger can deliver
 --                   -- (a generator's fuel left)
---   rex = nil | { mode, holdSoc, speed, wasOn, fuelL, kw, fuelKWhPerL, healthy, allowed, floor }
+--   rex = nil | { mode, holdSoc, speed, wasOn, fuelL, kw, fuelKWhPerL, healthy, allowed, parked, floor }
 --                 (fuelKWhPerL: Powertrain.fuelKWhPerL, nil = free fuel)
 --                 (floor: Powertrain.rexDecide, while powering the area)
+--                 (parked: 停着、没露营；桩中途没电时电量低于 3 %，从那时起停车补电)
 -- }
--- returns { soc, rexOn, fuelUsedL, rexMinutes, campingExit, depleted, full,
+-- returns { soc, rexOn, fuelUsedL, rexMinutes, campingExit, depleted,
 --           chargedKWh,   -- what the charger put in (nothing past full)
 --           limited, genKW } -- empty battery and the loads above generation:
 --            -- the caller limits the speed
 ---------------------------------------------------------------------------
 function Powertrain.simulate(p)
     local out = { soc = p.soc, rexOn = p.rex ~= nil and p.rex.wasOn or false, fuelUsedL = 0, rexMinutes = 0,
-                  campingExit = false, depleted = false, full = false, chargedKWh = 0,
+                  campingExit = false, depleted = false, chargedKWh = 0,
                   limited = false, genKW = 0 }
     local minutes = p.minutes or 0
     if minutes <= 0 or not p.capKWh or p.capKWh <= 0 then return out end
@@ -235,9 +259,16 @@ function Powertrain.simulate(p)
     local rex = p.rex
     local fuel = rex and rex.fuelL or 0
     local rexOn = out.rexOn
+    local rexAllowed, wasPlugged = rex and rex.allowed, false
     for _ = 1, steps do
         local gen = 0
-        if rex and rex.allowed and rex.healthy and fuel > 0 then
+        -- 桩供得上电时增程器不启动；发电机的油在这次补算里用完，从那一步起照原来的规则
+        local plugged = chargeKW > 0 and (not p.chargeKWhMax or p.chargeKWhMax - out.chargedKWh > 1e-9)
+        if wasPlugged and not plugged and rex and rex.parked and soc < Powertrain.EV_REX_SOC then
+            rexAllowed, out.parkedRex = true, true
+        end
+        wasPlugged = plugged
+        if rex and rexAllowed and rex.healthy and fuel > 0 and not plugged then
             rexOn = Powertrain.rexDecide(rex.mode, soc, rex.speed, rexOn, rex.holdSoc, rex.floor)
         else
             rexOn = false
@@ -264,7 +295,6 @@ function Powertrain.simulate(p)
             -- what overflows came from the charger first (it is what fills it up)
             charged = math.max(0, charged - (soc - 1) * p.capKWh)
             soc = 1
-            if chargeKW > 0 then out.full = true end
         end
         out.chargedKWh = out.chargedKWh + charged
         if soc <= 0 then
@@ -287,7 +317,6 @@ function Powertrain.simulate(p)
             -- 更新之后才执行），长时间补算要从退出那一刻就停掉它们的用电，不能扣到整段结束
             if driveKW <= 0 then heaterKW, accessoryKW = 0, 0 end
         end
-        if out.full then chargeKW = 0 end
     end
     out.soc = soc
     out.rexOn = rexOn

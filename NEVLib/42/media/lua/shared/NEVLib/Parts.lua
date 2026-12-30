@@ -109,6 +109,35 @@ function Parts.occupantCount(vehicle)
     return Power.occupants(vehicle)
 end
 
+-- 车自己现在用的电（kW）：行驶、暖风、露营、其他电器（中控屏、行人监控、零重力座椅）。
+-- 冰箱和车灯不在这里：它们各自直接扣电池。
+function Parts.loads(vehicle)
+    local cfg, acc = Registry.get(vehicle), Config.get("AccessoryEnergyUse")
+    local running = vehicle:isEngineRunning()
+    local camping = State.get(vehicle).camping == true and not running
+    local heater = vehicle:getPartById("Heater")
+    local hd = heater and heater:getModData()
+    local heaterActive = hd ~= nil and hd.active == true
+    return running and Powertrain.driveKW(cfg, math.abs(vehicle:getCurrentSpeedKmHour())) or 0,
+        (running and heaterActive) and cfg.heaterKW * acc or 0,
+        camping and Camping.loadKW(cfg, heaterActive, hd and hd.temperature) or 0,
+        (NEVLib.Screen.drawKW(vehicle) + Parts.monitorKW(vehicle) + NEVLib.ZeroGravity.drawKW(vehicle)) * acc
+end
+
+-- 上面几项加冰箱
+function Parts.drawKW(vehicle)
+    local drive, heater, camping, accessory = Parts.loads(vehicle)
+    local fp = Fridge.part(vehicle)
+    local fridge = Fridge.isOn(fp) and not Fridge.isPaused(fp) and Fridge.kw(vehicle) or 0
+    return drive + heater + camping + accessory + fridge
+end
+
+-- 断电后还亮着的车灯，原版自己扣的那份
+function Parts.lightsKW(vehicle)
+    if vehicle:isEngineRunning() then return 0 end
+    return Power.lightsDrainSoc(vehicle, 1) * 60 * Battery.capacityKWh(vehicle)
+end
+
 function Parts.updateBattery(vehicle, part, elapsedMinutes)
     -- vanilla Vehicles.Update.Battery also drives the lightbar; keep that
     local lightbar = vanilla("Update", "Lightbar")
@@ -125,10 +154,6 @@ function Parts.updateBattery(vehicle, part, elapsedMinutes)
     local camping = st.camping == true and not running
     local speed = math.abs(vehicle:getCurrentSpeedKmHour())
     local cap = Powertrain.capacityKWh(cfg, part:getCondition(), Registry.installedBatteryKWh(vehicle))
-    local heater = vehicle:getPartById("Heater")
-    local hd = heater and heater:getModData()
-    local heaterActive = hd ~= nil and hd.active == true
-    local acc = Config.get("AccessoryEnergyUse")
 
     local chargeKW, stopReason = Charging.check(vehicle, cfg, cap)
     if stopReason then
@@ -161,34 +186,32 @@ function Parts.updateBattery(vehicle, part, elapsedMinutes)
                 wasOn = st.rexOn == true, fuelL = fuel, kw = Powertrain.rexOutputKW(cfg, st.mode),
                 fuelKWhPerL = Powertrain.fuelKWhPerL(cfg), healthy = rexHealthy(vehicle),
                 allowed = running or camping or st.parkedRex == true or v2lOn,
+                parked = not running and not camping and not v2lOn,
                 floor = v2lOn and V2L.rexFloor(V2L.cutoff()) or nil }
     end
 
+    -- 先认出发电机再补电：补电可能正好把它的油用光、关掉，之后就找不到它了，会被当成不限量
+    local charge = chargeKW > 0 and st.charge or nil
+    local generator = charge and Charging.generatorFor(Charging.sourceSquare(charge)) or nil
+    if charge then Charging.refill(vehicle) end
     local soc0 = Battery.getSoc(vehicle) -- the exact charge, not the item's whole steps
+    -- charging on generator power (a home charger or a DC fast charger it powers) runs as far as the generator's fuel
+    -- pays for, by the kWh at the library's one price; grid power is free
+    local chargeKWhMax = generator and Charging.kwhLeft(generator) or nil
     -- energy-mode rules by charge: switch before the range
     -- extender decides, so it runs in the mode the charge allows
     if rex and NEVLib.EnergyMode then
         local m = NEVLib.EnergyMode.enforce(vehicle, soc0)
         if m then rex.mode = m; rex.holdSoc = st.holdSoc end
     end
-    local driveKW = running and Powertrain.driveKW(cfg, speed) or 0
-    local heaterKW = (running and heaterActive) and cfg.heaterKW * acc or 0
-    local campingKW = camping and Camping.loadKW(cfg, heaterActive, hd and hd.temperature) or 0
-    local screenKW = NEVLib.Screen.drawKW(vehicle) * acc
-    local accessoryKW = screenKW + (Parts.monitorKW(vehicle)   -- the pedestrian monitor while powered
-        + NEVLib.ZeroGravity.drawKW(vehicle)) * acc
-    -- charging on generator power (a home charger or a DC fast charger it powers) runs as far as the generator's fuel
-    -- pays for, by the kWh at the library's one price; grid power is free
-    local generator, chargeKWhMax = nil, nil
-    if chargeKW > 0 and st.charge ~= nil then
-        generator = Charging.generatorFor(Charging.sourceSquare(st.charge))
-        chargeKWhMax = generator and Charging.kwhLeft(generator)
-    end
+    local driveKW, heaterKW, campingKW, accessoryKW = Parts.loads(vehicle)
     local out = Powertrain.simulate({
         soc = soc0, capKWh = cap, minutes = elapsedMinutes,
         driveKW = driveKW, heaterKW = heaterKW, campingKW = campingKW, accessoryKW = accessoryKW,
         chargeKW = chargeKW, chargeKWhMax = chargeKWhMax, rex = rex,
     })
+    -- 充电暂停（桩那一格没加载）时是 0，以前剩的不留着
+    if st.charge then Charging.setSpare(st.charge, chargeKW * elapsedMinutes / 60 - out.chargedKWh) end
 
     local soc = out.soc
     if out.rexMinutes > 0 then st.rexRunPending = (st.rexRunPending or 0) + out.rexMinutes end
@@ -228,6 +251,7 @@ function Parts.updateBattery(vehicle, part, elapsedMinutes)
             Util.log("REX", { on = out.rexOn, mode = st.mode, soc = soc, fuel = fuel - out.fuelUsedL, speed = speed })
         end
         st.rexOn = out.rexOn
+        if out.parkedRex then st.parkedRex = true end
         if st.parkedRex and not out.rexOn then
             st.parkedRex = nil
             Util.log("REX", { event = "parkedEnd", soc = soc })
@@ -263,7 +287,6 @@ function Parts.updateBattery(vehicle, part, elapsedMinutes)
         local supplying = out.rexOn and rex ~= nil and rex.healthy and fuel - out.fuelUsedL > 0
         V2L.afterUpdate(vehicle, v2lGen, part, soc, cap, supplying, elapsedMinutes, v2lEmptied)
     end
-    if out.full then Charging.stop(vehicle, "full") end
     if out.campingExit then
         Camping.set(vehicle, false, "lowCharge")
         Util.log("CAMPING", { event = "autoExit", soc = soc })
@@ -272,7 +295,7 @@ function Parts.updateBattery(vehicle, part, elapsedMinutes)
     -- nobody inside but still powered: the driver died or was dragged out, and
     -- no OnExitVehicle reached us. Last one out -> off.
     if vehicle:isEngineRunning() and Parts.occupantCount(vehicle) == 0 then Power.evaluate(vehicle, "empty") end
-    Parts.lightsLowOff(vehicle, elapsedMinutes)
+    if not charge then Parts.lightsLowOff(vehicle, elapsedMinutes) end   -- 桩在供电，车灯不耗车里的电
     if not live then
         Util.log("CATCHUP", { minutes = elapsedMinutes, soc0 = soc0, soc = soc, charged = chargeKW > 0,
                               rexMin = out.rexMinutes, camping = camping })
@@ -404,6 +427,33 @@ function Parts.applyLimp(vehicle)
         vehicle:setMaxSpeed(orig)
         scriptMax[vehicle] = nil
     end
+end
+
+-- 松油门减速（Powertrain.regenDecel）：每帧在司机自己的电脑上给，车的物理只在那里算，别的玩家照收位置就行。
+-- 借引擎撞植物时的减速：力正好和车速相反、作用在车中心，不带转向；不占 addImpulse 唯一的那个位置，也不写日志。
+-- 踩着油门、刹车、手刹时都不给，那几种照原版；定速巡航会自己断续松油门，拖着车时后车会顶上来，也不给。
+-- 引擎把每次给的力乘 30，只在一个 0.01 秒的物理步里有效，所以按这一帧的时长折算，力度才不随帧率变。
+local ENGINE_PUSH_S = 30 * 0.01
+-- 正在用的力：换了车直接用那台车的，同一台车换了档才慢慢过去
+local regenNow = { vehicle = nil, force = 0 }
+local function regenForce(vehicle, dt)
+    local want = Powertrain.REGEN_FORCE[Powertrain.regenLevel(State.get(vehicle))]
+    local step = regenNow.vehicle == vehicle and Powertrain.REGEN_SHIFT * dt or math.huge
+    regenNow.vehicle = vehicle
+    regenNow.force = Util.clamp(want, regenNow.force - step, regenNow.force + step)
+    return regenNow.force
+end
+function Parts.applyRegen(vehicle, player)
+    if vehicle:getDriver() ~= player or not vehicle:isEngineRunning() or isGamePaused() then return end
+    local dt = getGameTime():getPhysicsSecondsSinceLastUpdate()
+    local force = regenForce(vehicle, dt)   -- 踩着油门时换的档也在这里跟上，松开时已经是新的
+    if vehicle:isGasPedalPressed() or vehicle:isBrakePedalPressed() or vehicle:isRegulator() then return end
+    if vehicle:getVehicleTowing() or vehicle:getVehicleTowedBy() then return end
+    -- 倒着走时车速是负的，算出来是 0
+    local decel = Powertrain.regenDecel(vehicle:getCurrentSpeedKmHour(), vehicle:getScript():getMass(), vehicle:getMass(), force)
+    local speed = vehicle:getSpeed2D()
+    if decel <= 0 or speed <= 0 then return end
+    vehicle:applyImpulseFromHitPlant(vehicle, decel * dt / (ENGINE_PUSH_S * speed))
 end
 
 Battery.updateFn = Parts.updateBattery

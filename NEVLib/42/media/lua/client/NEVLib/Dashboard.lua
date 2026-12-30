@@ -142,7 +142,8 @@ function Dashboard.measure(self)
     local barsFixed = Dashboard.portW(s) + 10 * s + 8 * s + pctW
     local bars = add("bars", { rowH = rowH, rowGap = rowGap, h = L.erev and (rowH * 2 + rowGap) or rowH,
                                fixed = barsFixed, w = barsFixed + Dashboard.BAR_MIN_W * s, pctW = pctW })
-    local chargeTxt = math.max(textW(S, T("IGUI_NEV_Dash_ChargeFast", "888")), textW(S, T("IGUI_NEV_Dash_ChargeSlow", "888")))
+    local chargeTxt = math.max(textW(S, T("IGUI_NEV_Dash_ChargeFast", "888")), textW(S, T("IGUI_NEV_Dash_ChargeSlow", "888")),
+        textW(S, T("IGUI_NEV_Held")))
 
     local minW = Dashboard.MIN_W * s
     if L.powered then
@@ -621,7 +622,7 @@ function Dashboard.drawBars(self, L)
     Dashboard.drawBar(self, L, b.y, {
         frac = soc, iconName = "plug", side = DashInfo.chargePortSide(v),
         color = slevel == "ok" and C.ok or levelColor(slevel),
-        regen = Dashboard.regen(self), charging = State.get(v).charge ~= nil,   -- = DashInfo.charging(v) ~= nil
+        regen = Dashboard.regen(self), charging = State.get(v).charge ~= nil and not NEVLib.Charging.isHeld(v),
         tip = batteryTip(rd),
     })
     if not L.erev then return end
@@ -734,13 +735,14 @@ function Dashboard.drawRange(self, L)
     hit(self, b.x, ny, nw + (unit ~= "" and textW(UIFont.Small, unit) or 0), L.hL, nil, tip)
 end
 
--- Charging: the time left (right card when powered, under the bars when off).
+-- Charging: the time left, or 已充满·桩供电 (right card when powered, under the bars when off).
 function Dashboard.drawChargeInfo(self, L)
     local b = L.blocks.chargeInfo
     local charge = b and Dashboard.readings(self, L).charge
     if not charge then return end
-    local info = T(charge.kind == "fast" and "IGUI_NEV_Dash_ChargeFast" or "IGUI_NEV_Dash_ChargeSlow", tostring(charge.minutes))
-    text(self, info, b.x, b.y, C.charge, UIFont.Small)
+    local info = charge.held and T("IGUI_NEV_Held")
+        or T(charge.kind == "fast" and "IGUI_NEV_Dash_ChargeFast" or "IGUI_NEV_Dash_ChargeSlow", tostring(charge.minutes))
+    text(self, info, b.x, b.y, charge.held and C.ok or C.charge, UIFont.Small)
 end
 
 -- Fridge / camping / air filter / range extender lights, settings after the vanilla

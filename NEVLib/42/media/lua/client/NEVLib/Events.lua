@@ -95,6 +95,7 @@ local function onTick()
     local seatedNow = frameMem.vehicle ~= vehicle
     lastVehicle[player] = vehicle
     Parts.applyLimp(vehicle)   -- empty-battery speed limit, physics runs here
+    Parts.applyRegen(vehicle, player)
     local now = getTimestampMs()
     if mpClient() then
         -- pedal: vanilla's start request reached the server; ask it to power on

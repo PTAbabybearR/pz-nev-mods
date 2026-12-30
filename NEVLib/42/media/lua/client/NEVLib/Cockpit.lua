@@ -42,6 +42,7 @@ Cockpit.POWER_MS = 100         -- the power arc
 Cockpit.CHECK_MS = 1000        -- part conditions
 Cockpit.PSI_PER_BAR = 14.5
 Cockpit.TYRE_LOW = 0.7         -- of the tyre's own full pressure
+Cockpit.TYRE_FLAT_PSI = 5      -- 低于它开起来会掉胎：和原版 Vehicles.Update.Tire 的线一致
 Cockpit.PART_BAD = 20          -- %: a tip names the part
 Cockpit.PART_OK, Cockpit.PART_WARN = 60, 25   -- %: green from, yellow from (red below)
 Cockpit.NEAR_FAR, Cockpit.NEAR_CLOSE = 10, 4  -- squares: a zombie starts to show, shows brightest
@@ -56,7 +57,8 @@ Cockpit.POWER_FULL = 2         -- the arc's end = this x the draw at the car's t
 Cockpit.TYRES = { "TireFrontLeft", "TireFrontRight", "TireRearLeft", "TireRearRight" }
 Cockpit.DOORS = { "DoorFrontLeft", "DoorFrontRight", "DoorRearLeft", "DoorRearRight", "TrunkDoor" }
 
--- { { id, psi, bar, level = "ok" | "low" | "none" } x 4 }, in TYRES order; the game holds psi.
+-- { { id, psi, bar, level = "ok" | "low" | "none", flat } x 4 }, in TYRES order; the game holds psi.
+-- flat = 没气，开起来会掉胎。level 仍是 "low"，不另起一个值：车包可能比核心库旧，不认得的值会被当成正常来画。
 function Cockpit.tyres(vehicle)
     local out = {}
     for i, id in ipairs(Cockpit.TYRES) do
@@ -65,8 +67,9 @@ function Cockpit.tyres(vehicle)
             out[i] = { id = id, level = "none" }
         else
             local psi, full = part:getContainerContentAmount(), part:getContainerCapacity()
-            out[i] = { id = id, psi = psi, bar = psi / Cockpit.PSI_PER_BAR,
-                       level = psi < full * Cockpit.TYRE_LOW and "low" or "ok" }
+            local flat = psi < Cockpit.TYRE_FLAT_PSI
+            out[i] = { id = id, psi = psi, bar = psi / Cockpit.PSI_PER_BAR, flat = flat,
+                       level = (flat or psi < full * Cockpit.TYRE_LOW) and "low" or "ok" }
         end
     end
     return out
@@ -212,17 +215,9 @@ end
 -- How long the charge lasts
 ---------------------------------------------------------------------------
 
--- Everything a camping car draws now, in kW: the same terms Parts.updateBattery and the fridge book.
+-- Everything a camping car draws now, in kW: what the battery update and the fridge book, and what it gives out.
 function Cockpit.campKW(vehicle)
-    local cfg = Registry.get(vehicle)
-    local acc = Config.get("AccessoryEnergyUse")
-    local heater = vehicle:getPartById("Heater")
-    local hd = heater and heater:getModData()
-    local kw = NEVLib.Camping.loadKW(cfg, hd ~= nil and hd.active == true, hd and hd.temperature)
-        + (NEVLib.Screen.drawKW(vehicle) + NEVLib.Parts.monitorKW(vehicle)
-            + NEVLib.ZeroGravity.drawKW(vehicle)) * acc
-    local fp = Fridge.part(vehicle)
-    if fp and Fridge.isOn(fp) then kw = kw + Fridge.kw(vehicle) end
+    local kw = NEVLib.Parts.drawKW(vehicle)
     if NEVLib.V2L.isOn(vehicle) then kw = kw + (NEVLib.V2L.data(vehicle).kw or 0) end
     return kw
 end
@@ -240,6 +235,13 @@ end
 function Cockpit.hoursText(h)
     if h >= 10 then return string.format("%d", math.floor(h + 0.5)) end
     return string.format("%.1f", h)
+end
+
+-- 充电时大数字上面那句和它的鼠标提示。charge：DashInfo.charging 的结果；key：这个版面用的「充满还要 %1」
+function Cockpit.chargeText(charge, key, rangeKm)
+    if charge.held then return T("IGUI_NEV_Held"), T("IGUI_NEV_Cockpit_HeldTip", tostring(rangeKm)) end
+    return T(key, Cockpit.minutesText(charge.minutes)),
+        T(charge.kind == "fast" and "IGUI_NEV_Cockpit_ChargingTipFast" or "IGUI_NEV_Cockpit_ChargingTipSlow", tostring(rangeKm))
 end
 
 function Cockpit.minutesText(m)
@@ -320,8 +322,8 @@ local function badParts(parts)
     return bad
 end
 
--- The texts, and beside each what it is about: { key, part = part id or nil } (a look may leave out what it shows
--- in another way).
+-- The texts, and beside each what it is about: { key, part = part id or nil, crit } (a look may leave out what it shows
+-- in another way). crit: 用红色画，排在最前，条上只显示第一条时也看得到。
 function Cockpit.tips(r)
     local v = r.vehicle
     local out, about = {}, {}
@@ -332,6 +334,12 @@ function Cockpit.tips(r)
     local function addPart(key, id)
         add(key, Cockpit.partName(v, id))
         about[#out].part = id
+    end
+    for _, t in ipairs(r.tyres) do
+        if t.flat then
+            addPart("TyreFlat", t.id)
+            about[#out].crit = true
+        end
     end
     if r.access == "none" and not r.running then add("NoKey") end
     if r.running and r.limpKmh then add("Limp", tostring(r.limpKmh)) end
@@ -346,7 +354,7 @@ function Cockpit.tips(r)
     end
     for _, e in ipairs(badParts(r.parts)) do addPart("Bad", e.id) end
     for _, t in ipairs(r.tyres) do
-        if t.level == "low" then addPart("TyreLow", t.id) end
+        if t.level == "low" and not t.flat then addPart("TyreLow", t.id) end
         if t.level == "none" then addPart("TyreNone", t.id) end
     end
     if r.erev and r.fuelL <= 0 then add("NoFuel") end

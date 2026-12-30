@@ -20,6 +20,7 @@ require "NEVLib/Registry"
 require "NEVLib/State"
 require "NEVLib/Charging"
 require "NEVLib/FastChargerSites"
+require "NEVLib/FastChargers"
 require "NEVLib/Schedule"
 
 local Registry, State, Charging, Schedule = NEVLib.Registry, NEVLib.State, NEVLib.Charging, NEVLib.Schedule
@@ -129,9 +130,111 @@ function Look.refresh(x, y)
     return n
 end
 
+-- The chargers at the painted stalls: a car park has dozens in sight, so a pass has a fixed cost however many there
+-- are. Those a car charges from (or did a moment ago) are shown at once; the rest take turns, TOWN_BATCH a pass, for
+-- power on / off. Their chunks are looked up directly, no distance test over the table.
+Look.TOWN_RANGE = 40
+Look.TOWN_BATCH = 16
+local CHUNK = 8
+local townTurn, townLit, lastGen = 0, {}, nil
+local unasked, isUnasked = {}, {}
+
+-- Powered or not. A generator found for one charger answers for its neighbours; the full search for one
+-- (Charging.squarePowered: thousands of squares) runs for one charger a pass, nil for the others: they queue in `unasked` and get the next passes' searches in order
+-- (the turns alone would hand every search to the same few).
+local function townPowered(sq, budget)
+    if sq:hasGridPower() then return true end
+    if not sq:haveElectricity() then return false end
+    if lastGen and Charging.poweredBy(lastGen, sq) then return true end
+    if budget.search < 1 then return nil end
+    budget.search = budget.search - 1
+    local payer = Charging.payerFor(sq)
+    lastGen = payer ~= Charging.OTHER_POWER and payer or nil
+    return Charging.squarePowered(sq)
+end
+
+local function show(obj, state)
+    local want = Charging.FAST_CHARGER_TILESET .. (state + Look.face(obj))
+    if obj:getSprite():getName() ~= want then
+        local spr = getSprite(want)
+        if spr then obj:setSprite(spr) end
+    end
+end
+
+-- The sites around the player's chunk: worked out again only when the player is in another chunk.
+local near, nearByKey, nearCx, nearCy, nearRange, nearIndex = {}, {}, nil, nil, nil, nil
+local function sitesNear(cx, cy)
+    local FC = NEVLib.FastChargers
+    if cx == nearCx and cy == nearCy and nearRange == Look.TOWN_RANGE and nearIndex == FC.towns() then return near end
+    unasked, isUnasked = {}, {}
+    near, nearByKey, nearCx, nearCy, nearRange, nearIndex = {}, {}, cx, cy, Look.TOWN_RANGE, FC.towns()
+    local r = math.floor(Look.TOWN_RANGE / CHUNK)
+    for i = cx - r, cx + r do
+        for j = cy - r, cy + r do
+            local st = FC.townAt(i * CHUNK, j * CHUNK)
+            if st then
+                for _, s in ipairs(st.sites) do
+                    near[#near + 1] = s
+                    nearByKey[key(s[1], s[2], s[3])] = s
+                end
+            end
+        end
+    end
+    return near
+end
+
+-- One pass around (x, y) -> how many chargers were looked at.
+function Look.refreshTowns(x, y)
+    local cell = getCell()
+    if not cell then return 0 end
+    local list = sitesNear(math.floor(x / CHUNK), math.floor(y / CHUNK))
+    if #list == 0 then return 0 end
+    local lit, n = {}, 0
+    local budget = { search = 1 }
+    local function look(s, charging)
+        local sq = cell:getGridSquare(s[1], s[2], s[3])
+        local obj = sq and Charging.fastChargerOn(sq)
+        if not obj then return end
+        n = n + 1
+        if charging then return show(obj, Look.CHARGING) end
+        local on = townPowered(sq, budget)
+        if on == nil and not isUnasked[s] then
+            unasked[#unasked + 1] = s
+            isUnasked[s] = true
+        end
+        if on == nil and townLit[s] then on = true end   -- just unplugged: no longer shown as charging
+        if on ~= nil then show(obj, on and Look.IDLE or Look.OFF) end
+    end
+    for k in pairs(Look.chargingSquares()) do
+        local s = nearByKey[k]
+        if s then
+            lit[s] = true
+            look(s, true)
+        end
+    end
+    local first = table.remove(unasked, 1)
+    if first then
+        isUnasked[first] = nil
+        if not lit[first] then look(first) end
+    end
+    for s in pairs(townLit) do
+        if not lit[s] then look(s) end
+    end
+    for _ = 1, math.min(Look.TOWN_BATCH, #list) do
+        townTurn = townTurn % #list + 1   -- kahlua-mod-ok: never negative
+        local s = list[townTurn]
+        if not lit[s] and not townLit[s] then look(s) end
+    end
+    townLit = lit
+    return n
+end
+
 local function task()
     local player = getPlayer()
-    if player then Look.refresh(player:getX(), player:getY()) end
+    if player then
+        Look.refresh(player:getX(), player:getY())
+        Look.refreshTowns(player:getX(), player:getY())
+    end
 end
 
 Schedule.every("fastChargerLook", Look.EVERY_MS, task)

@@ -3,7 +3,7 @@
 -- License, v. 2.0. If a copy of the MPL was not distributed with this
 -- file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
--- NEV Lib: DC fast chargers at the vanilla gas stations.
+-- NEV Lib: DC fast chargers at the vanilla gas stations and at the painted parking stalls all over the map.
 -- Where they go is worked out offline from the vanilla map (NEVLib/FastChargerSites, generated);
 -- in the game the server (and single player) only checks the site, places and books:
 --   1. a vanilla pump square loads (MapObjects.OnLoadWithSprite, vanilla runs it on the server only) -> its station
@@ -18,11 +18,21 @@
 --      chunk), booked in the global ModData: a booked square is never placed again, a station with `need` chargers
 --      is done (a save from before the update gets its chargers the next time a station loads). "Done" is
 --      checked against the table each time: a table that asks more of a station opens it again.
+-- The painted stalls (NEVLib/FastChargerTownSites, generated) are the same thing with one 8 x 8 map chunk as a "station":
+-- they have no pump, so a chunk loading (LoadChunk) is what brings one up, and work() does the rest as above. What differs:
+--   - thousands of them, so they are placed a few a tick (TOWN_PER_TICK, TOWN_PLACE_PER_TICK), not all in one pass, and
+--     logged as one line a burst (townPlaced), not one a charger;
+--   - people live there: nothing is put under a roof or within NEAR_BUILT squares of something a player built;
+--   - one whose floors do not match (a map mod) is not retried until its chunk loads again;
+--   - some stand inside the stall, on its innermost square (`inside`): a car nobody has used is set further out as it
+--     comes into the world (makeRoom), or as soon as the map around it is loaded (makeRoomLate), so the two do not
+--     share the square.
 -- A site with `burnt = true` (st16) gets the burned-out charger: tile + Charging.BURNT_TILE, placed and
 -- booked like any other, never charging (Charging.isFastChargerTile leaves it out).
 require "NEVLib/Util"
 require "NEVLib/Charging"
 require "NEVLib/FastChargerSites"
+require "NEVLib/FastChargerTownSites"
 require "TimedActions/ISDestroyStuffAction"   -- wrapped below at load (as V2L.lua does): loaded first, whatever the file order
 
 local Util, Charging = NEVLib.Util, NEVLib.Charging
@@ -54,9 +64,76 @@ FastChargers.RETRY_MS = 10000
 -- the table too). Chargers a save already has there stay (not taken back).
 FastChargers.EXCLUDE = { "15027,514" }
 
+-- The painted stalls by the building they lie next to: one line a kind, false = none placed there (what a save already
+-- has stays, and keeps its looks). "gas" = stalls near a gas station that are not in its own table.
+FastChargers.TOWN_KINDS = {
+    police = true,
+    mall = true,
+    supermarket = true,
+    store = true,
+    hospital = true,
+    school = true,
+    fire = true,
+    gas = true,
+    other = true,
+}
+FastChargers.TOWN_PER_TICK = 2     -- chunks worked a tick
+-- Chargers placed a tick, whatever the chunks hold: one costs 2 to 3 ms, and a chunk has up to six.
+FastChargers.TOWN_PLACE_PER_TICK = 2
+FastChargers.TOWN_LOG_MS = 10000   -- at most one townPlaced line in this time
+FastChargers.NEAR_BUILT = 2
+-- A dedicated server puts a chunk's saved cars back some time after the chunk itself (ServerMap.ServerCell.Load2 hands
+-- them to VehiclesDB2's thread) and Lua cannot ask whether they are back: a charger, gas station or stall, waits this
+-- long after the chunks around it, or it could land on a parked car.
+FastChargers.CARS_BACK_MS = 5000
+
 local function sites() return NEVLib.FastChargerSites end
 
 local function key(x, y) return x .. "," .. y end
+
+-- The town table's rows ({ chunk x, chunk y, kind, then cell, facing, floor of each site }) as stations: chunk number ->
+-- { key, kind, need, sites }, the shape work() takes. Built once.
+local FACES = { [0] = "S", "E", "N", "W" }
+local CHUNK = 8
+local townIndex, townByKey = nil, nil
+local function chunkNumber(cx, cy) return cx * 10000 + cy end
+local function buildTowns()
+    townIndex, townByKey = {}, {}
+    local t = NEVLib.FastChargerTownSites
+    for _, b in ipairs(t.blocks) do
+        local st = { key = "c" .. b[1] .. "," .. b[2], kind = b[3], sites = {} }
+        for i = 4, #b, 3 do
+            local cell, face = b[i], b[i + 1]
+            local dy = math.floor(cell / CHUNK)
+            st.sites[#st.sites + 1] = { b[1] * CHUNK + cell - dy * CHUNK, b[2] * CHUNK + dy, 0, tier = 1,
+                                        face = FACES[face % 4], covered = math.floor(face / 4) % 2 == 1 or nil,
+                                        inside = face >= 8 or nil, floor = t.floors[b[i + 2]] }
+        end
+        st.need = #st.sites
+        townIndex[chunkNumber(b[1], b[2])] = st
+        townByKey[st.key] = st
+    end
+end
+
+-- The town station of the 8 x 8 chunk square (x, y) is in, or nil.
+function FastChargers.townAt(x, y)
+    if not townIndex then buildTowns() end
+    return townIndex[chunkNumber(math.floor(x / CHUNK), math.floor(y / CHUNK))]
+end
+
+-- The index itself: the same table until it is built again (FastChargerLook keeps lists made from it).
+function FastChargers.towns()
+    if not townIndex then buildTowns() end
+    return townIndex
+end
+
+local function stationByKey(k)
+    local st = sites().stations[k]
+    if st then return st end
+    if not townByKey then buildTowns() end
+    return townByKey[k]
+end
+FastChargers.station = stationByKey
 
 -- pump square "x,y" -> station key, built once from the table
 local pumpIndex = nil
@@ -504,7 +581,7 @@ end
 -- (IsoSprite) puts the tile back and leaves the field.
 -- The ground cover goes before the charger comes (backwards: removing shifts the list). transmitRemoveItemFromSquare
 -- is the server's path and plain removal in single player (42.22 IsoGridSquare :5077-5097), as for the charger's add.
-local function clearGroundCover(sq)
+local function clearGroundCover(sq, quiet)
     local floor = sq:getFloor()
     local objs = sq:getObjects()
     for i = objs:size() - 1, 0, -1 do
@@ -512,13 +589,15 @@ local function clearGroundCover(sq)
         if obj ~= floor and groundCover(obj) then
             local name = obj:getSprite():getName()
             sq:transmitRemoveItemFromSquare(obj)
-            Util.log("FASTCHG", { event = "groundCleared", x = sq:getX(), y = sq:getY(), z = sq:getZ(), tile = name })
+            if not quiet then
+                Util.log("FASTCHG", { event = "groundCleared", x = sq:getX(), y = sq:getY(), z = sq:getZ(), tile = name })
+            end
         end
     end
 end
 
-local function place(sq, face, burnt, half)
-    clearGroundCover(sq)
+local function place(sq, face, burnt, half, quiet)
+    clearGroundCover(sq, quiet)
     local obj = IsoObject.new(sq, FastChargers.spriteFor(face, burnt, half), FastChargers.OBJECT_NAME)
     local tile = obj:getSprite()
     obj:setSprite(FastChargers.shellFor(face, burnt, half))
@@ -566,19 +645,337 @@ local function stationDone(rec, st)
     return rec ~= nil and rec.done == true and (rec.placed or 0) >= st.need
 end
 
--- Works one station. Returns "done" (nothing more to do), "wait" (a site square in pick order is not loaded yet) or
+-- Something a player built (IsoThumpable: walls, floors with walls, furniture of theirs) within NEAR_BUILT squares, or a
+-- roof over the site: someone's home, a charger there could shut a door or a garage. Vanilla's map has neither at the
+-- table's sites (its walls and doors are other classes); covered = the map itself has a deck or a carport over the site.
+local function nearHome(sq, covered)
+    if not covered and not sq:isOutside() then return "roof" end
+    local cell, r = getCell(), FastChargers.NEAR_BUILT
+    local x, y, z = sq:getX(), sq:getY(), sq:getZ()
+    for i = -r, r do
+        for j = -r, r do
+            local q = cell:getGridSquare(x + i, y + j, z)
+            local objs = q and q:getObjects()
+            for k = 0, (objs and objs:size() or 0) - 1 do
+                if instanceof(objs:get(k), "IsoThumpable") then return "built near" end
+            end
+        end
+    end
+    return nil
+end
+
+-- Server: when each chunk loaded, kept only while its cars may still be on the way (two tables, the older one dropped
+-- every CARS_BACK_MS).
+local loadedAt, loadedBefore, loadedTurn = {}, {}, -math.huge
+local function noteLoaded(sq)
+    local now = getTimestampMs()
+    if now - loadedTurn >= FastChargers.CARS_BACK_MS then
+        loadedAt, loadedBefore, loadedTurn = {}, loadedAt, now
+    end
+    loadedAt[chunkNumber(math.floor(sq:getX() / CHUNK), math.floor(sq:getY() / CHUNK))] = now
+end
+
+-- When the cars of every chunk a car over (x, y) can belong to are back; nil = they are. By the site, not the station:
+-- a gas station's lot may lie in two of the server's cells, loaded at different times.
+local function carsBackAt(x, y)
+    if not isServer() then return nil end
+    local cx, cy, last = math.floor(x / CHUNK), math.floor(y / CHUNK), nil
+    for i = -1, 1 do
+        for j = -1, 1 do
+            local n = chunkNumber(cx + i, cy + j)
+            local at = loadedAt[n] or loadedBefore[n]
+            if at and (not last or at > last) then last = at end
+        end
+    end
+    local back = last and last + FastChargers.CARS_BACK_MS
+    return back and back > getTimestampMs() and back or nil
+end
+
+-- A town site is judged by what is around it (a wall of the player's next door), so only with the chunks around loaded.
+-- Not asked of a gas station: its far sites lie 40 squares from the pumps, and one that waits holds up the whole row.
+local function townReady(st)
+    local cell, s = getCell(), st.sites[1]
+    for i = -1, 1 do
+        for j = -1, 1 do
+            if not cell:getChunkForGridSquare(s[1] + i * CHUNK, s[2] + j * CHUNK, 0) then return false end
+        end
+    end
+    return carsBackAt(s[1], s[2]) == nil
+end
+
+---------------------------------------------------------------------------
+-- Room for a charger inside a stall. The game parks a car with its nose half a square from the stall's end, on the
+-- charger's square. createPhysics fires OnSpawnVehicleStart BEFORE it reads x / y for the physics (42.22
+-- BaseVehicle:833, :852), for a new car and for one read from a save alike: setX / setY there simply make it come into
+-- the world further out, with everything it has. No client has it yet either.
+-- That does not do while a square on its way out is not loaded: a wall the player built or a car may stand there, and
+-- the game pushes a car whose middle comes to lie on a chunk that is missing back into its own (BaseVehicle.update,
+-- :3282). It waits for the charger's turn (makeRoomLate), which comes once all chunks around are loaded, and is moved in
+-- the world, the way the game itself sets a trailer behind a car (positionTrailer, :9481); update() hands it to the
+-- chunk it now stands on.
+---------------------------------------------------------------------------
+FastChargers.ROOM_GAP = 0.05       -- squares left between the charger's square and the car
+FastChargers.ROOM_MAX = 2.5        -- a car that needs more is not parked in this stall: left alone
+-- Vanilla's own marks for a used car miss some: one towed in (only the towing car is marked), one entered through a door
+-- that stood open. A car the game parked stands dead straight on the middle of its square (IsoChunk.AddVehicles_OnZone);
+-- nobody parks like that by hand, and it can be told on any old save.
+FastChargers.PARKED_EXACT = 0.05   -- squares: off the middle, and how much a turned body is wider than the car
+local FACE_STEP = { S = { 0, 1 }, E = { 1, 0 }, N = { 0, -1 }, W = { -1, 0 } }
+
+-- Did the game park it: along the way the charger faces, straight and centred?
+local function parkedByGame(vehicle, x0, y0, x1, y1, step)
+    local alongX = step[1] ~= 0
+    local mid = alongX and vehicle:getY() or vehicle:getX()
+    local wide = alongX and y1 - y0 or x1 - x0
+    return math.abs(mid - math.floor(mid) - 0.5) <= FastChargers.PARKED_EXACT
+        and wide - vehicle:getScript():getExtents():x() <= FastChargers.PARKED_EXACT
+end
+
+-- The box x0, y0, x1, y1 around the car's body on the map.
+local function carBox(vehicle)
+    local script = vehicle:getScript()
+    local ext, com, v = script:getExtents(), script:getCenterOfMassOffset(), Vector3f.new()
+    local x0, y0, x1, y1 = math.huge, math.huge, -math.huge, -math.huge
+    for i = -1, 1, 2 do
+        for j = -1, 1, 2 do
+            vehicle:getWorldPos(com:x() + i * ext:x() / 2, 0, com:z() + j * ext:z() / 2, v)
+            x0, y0, x1, y1 = math.min(x0, v:x()), math.min(y0, v:y()), math.max(x1, v:x()), math.max(y1, v:y())
+        end
+    end
+    return x0, y0, x1, y1
+end
+
+-- A car other than `own` on the square. A car on its way into the world is on no square yet (own = nil); one that is in
+-- it may be the only one the square tells of, so then the others are asked themselves.
+local function otherCarOn(sq, own)
+    if not vehicleOn(sq) then return false end
+    if not own or sq:getVehicleContainer() ~= own then return true end
+    local it = getCell():getVehicles():iterator()
+    while it:hasNext() do
+        local v = it:next()
+        if v ~= own and v:isIntersectingSquare(sq:getX(), sq:getY(), sq:getZ()) then return true end
+    end
+    return false
+end
+
+-- Is the way out free: no wall, nothing standing there, no other car? The second result: is all of it loaded? What is
+-- not loaded yet does not count against the first.
+local function wayFree(x0, y0, x1, y1, step, by, own)
+    local cell, alongX = getCell(), step[1] ~= 0
+    local sign = alongX and step[1] or step[2]
+    local front = alongX and (sign > 0 and x1 or x0) or (not alongX and (sign > 0 and y1 or y0))
+    local from, to = math.floor(front), math.floor(front + sign * by)
+    local a, b = math.floor((alongX and y0 or x0) + 0.1), math.floor((alongX and y1 or x1) - 0.1)
+    local loaded = true
+    for lane = a, b do
+        local last = nil
+        for i = from, to, sign do
+            local sq = cell:getGridSquare(alongX and i or lane, alongX and lane or i, 0)
+            loaded = loaded and sq ~= nil
+            if sq then
+                if otherCarOn(sq, own) or (last and last:isWallTo(sq)) then return false end
+                local floor, objs = sq:getFloor(), sq:getObjects()
+                if not floor then return false end
+                for k = 0, objs:size() - 1 do
+                    local obj = objs:get(k)
+                    if obj ~= floor and not groundCover(obj) and (instanceof(obj, "IsoThumpable") or tileBlocks(obj)) then
+                        return false
+                    end
+                end
+            end
+            last = sq
+        end
+    end
+    return true, loaded
+end
+
+-- Plugged in: moved, its port could end up out of the cable's reach, and the charge would be over. Read from the saved
+-- state as it is: State.get would make one for a car that has none.
+local function pluggedIn(vehicle)
+    local state = vehicle:getModData()[NEVLib.State.KEY]
+    return type(state) == "table" and state.charge ~= nil
+end
+
+-- Where a car on the square of a charger inside a stall has to go: { x, y, face, by, sites = the squares it is on,
+-- ok = it can, wait = nothing seen in its way, but not all of the way is loaded }; nil = it has nothing to do with one,
+-- or a player has used it. inWorld = the car is in the world already.
+local function roomFor(vehicle, inWorld)
+    local x, y = vehicle:getX(), vehicle:getY()
+    -- most cars have no stall with a charger near: seen from the index alone
+    local near = {}
+    for cx = math.floor((x - 4) / CHUNK), math.floor((x + 4) / CHUNK) do
+        for cy = math.floor((y - 4) / CHUNK), math.floor((y + 4) / CHUNK) do
+            local st = FastChargers.townAt(cx * CHUNK, cy * CHUNK)
+            if st and FastChargers.TOWN_KINDS[st.kind] then near[#near + 1] = st end
+        end
+    end
+    if #near == 0 or math.floor(vehicle:getZ()) ~= 0 or not vehicle:getScript() then return nil end
+    if vehicle:isPreviouslyEntered() or vehicle:isPreviouslyMoved() or vehicle:isHotwired() or pluggedIn(vehicle) then return nil end
+    local x0, y0, x1, y1 = carBox(vehicle)
+    local cell, face, by, on = getCell(), nil, 0, {}
+    for _, st in ipairs(near) do
+        for _, s in ipairs(st.sites) do
+            if s.inside and x0 < s[1] + 1 and x1 > s[1] and y0 < s[2] + 1 and y1 > s[2] then
+                local sq = cell:getGridSquare(s[1], s[2], 0)
+                if not sq or floorName(sq) == s.floor then
+                    if face and face ~= s.face then return nil end   -- across two rows: no way out
+                    face = s.face
+                    on[#on + 1] = s[1] .. "," .. s[2] .. "," .. s[3]
+                    local need = (face == "S" and s[2] + 1 - y0) or (face == "N" and y1 - s[2])
+                        or (face == "E" and s[1] + 1 - x0) or x1 - s[1]
+                    by = math.max(by, need + FastChargers.ROOM_GAP)
+                end
+            end
+        end
+    end
+    if not face then return nil end
+    local step = FACE_STEP[face]
+    local free, loaded = false, true
+    if by <= FastChargers.ROOM_MAX and parkedByGame(vehicle, x0, y0, x1, y1, step) then
+        free, loaded = wayFree(x0, y0, x1, y1, step, by, inWorld and vehicle or nil)
+    end
+    return { x = x + step[1] * by, y = y + step[2] * by, face = face, by = by, sites = on, ok = free and loaded, wait = free and not loaded }
+end
+
+local function logRoom(event, x, y, room, fields)
+    fields.event, fields.x, fields.y, fields.face = event, math.floor(x), math.floor(y), room.face
+    fields.by = math.floor(room.by * 100) / 100
+    Util.log("FASTCHG", fields)
+end
+
+-- Cars waiting for the chunk next door: charger square -> the car. Of this session only: a car read from a save comes
+-- through makeRoom again.
+local waitingCars = {}
+local movedCars = {}      -- charger square -> true: moved the last time, seen again only if it did not go
+
+-- OnSpawnVehicleStart, server and single player. Only a car as the game parked it: one a player parked stays where
+-- it was put, and the charger comes once it is gone.
+function FastChargers.makeRoom(vehicle)
+    if isClient() then return end
+    local x, y = vehicle:getX(), vehicle:getY()
+    local room = roomFor(vehicle)
+    if not room then return end
+    if room.wait then
+        for _, sk in ipairs(room.sites) do waitingCars[sk] = vehicle end
+        return
+    end
+    if room.ok then
+        vehicle:setX(room.x)
+        vehicle:setY(room.y)
+    end
+    logRoom(room.ok and "carMoved" or "carStays", x, y, room, { new = not vehicle:isCreated() })
+end
+
+-- Moves a car that is in the world to x, y, as positionTrailer does. setWorldTransform alone leaves the outline that
+-- tells which squares the car is on as it was; setAngles works it out anew, but only for an angle that differs: a
+-- thousandth of a degree. A server never sends a parked car's new place to a client that has it
+-- (ServerVehicleState.shouldSend: flags only), so the clients are told to do the same.
+-- The physics of a car that stands still go to sleep after 3 seconds, and a sleeping body does not take a new place: the
+-- next frame reads the old one back. So it is woken first (it goes to sleep again by itself), which the game refuses
+-- while a chunk around the car is missing. False = not now, nothing was done. A server has no physics.
+function FastChargers.shiftCar(vehicle, x, y)
+    if not isServer() then
+        local cell = getCell()
+        for i = -1, 1 do
+            for j = -1, 1 do
+                if not cell:getChunkForGridSquare(math.floor(x) + i * CHUNK, math.floor(y) + j * CHUNK, 0) then return false end
+            end
+        end
+        vehicle:setPhysicsActive(true)
+        if not vehicle:isPhysicsActive() then return false end
+    end
+    local at = vehicle:getWorldTransform(Transform.new())
+    at:getOrigin():add(x - vehicle:getX(), 0, y - vehicle:getY())
+    vehicle:setWorldTransform(at)
+    vehicle:setX(x)
+    vehicle:setLastX(x)
+    vehicle:setY(y)
+    vehicle:setLastY(y)
+    vehicle:setCurrentSquareFromPosition(x, y, 0)
+    vehicle:setAngles(vehicle:getAngleX(), vehicle:getAngleY(), vehicle:getAngleZ() + 0.001)
+    if isServer() then sendServerCommand("NEVLib", "carRoom", { vehicle = vehicle:getId(), x = x, y = y }) end
+    return true
+end
+
+-- Client: the cars the server moved (carRoom). The chunk a car goes to may not be loaded here though it is on the
+-- server: the car waits for it, or the game would push it back into its own chunk. One that has gone or moved since
+-- (driven off, or sent anew by the server) is left alone.
+local shifts = {}
+function FastChargers.onCarRoom(args)
+    local car = getVehicleById(args.vehicle)
+    if not car then return end
+    shifts[#shifts + 1] = { id = args.vehicle, x = args.x, y = args.y, fromX = car:getX(), fromY = car:getY() }
+    FastChargers.shiftWaiting()
+end
+function FastChargers.shiftWaiting()
+    for i = #shifts, 1, -1 do
+        local s = shifts[i]
+        local car = getVehicleById(s.id)
+        if not car or math.abs(car:getX() - s.fromX) + math.abs(car:getY() - s.fromY) > 0.01 then
+            table.remove(shifts, i)
+        elseif FastChargers.shiftCar(car, s.x, s.y) then
+            table.remove(shifts, i)
+        end
+    end
+end
+
+-- The charger's turn, nothing but a car in its way: if it is one that waited, it is looked at once more and moved.
+-- True = moved. Whether it is off the square is for the next tick to see, when the physics have had their say: a charger
+-- must not come to stand in a car that did not go. It stays put, and goes on waiting, while the charger could not go
+-- there anyway: blocked(what is in the way). One that did not go is tried again on the next retry, not every tick.
+local function makeRoomLate(sk, sq, covered, blocked)
+    local car = waitingCars[sk]
+    if not car then return false end
+    if sq:getVehicleContainer() ~= car then
+        waitingCars[sk] = nil
+        return false
+    end
+    if movedCars[sk] then
+        movedCars[sk] = nil
+        return false
+    end
+    local what = siteBlocked(sq) or nearHome(sq, covered)
+    if what then
+        blocked(what)
+        return false
+    end
+    local x, y = car:getX(), car:getY()
+    local room = roomFor(car, true)
+    if room and room.ok and not FastChargers.shiftCar(car, room.x, room.y) then return false end
+    if room and room.ok then movedCars[sk] = true else waitingCars[sk] = nil end
+    if room then logRoom(room.ok and "carMoved" or "carStays", x, y, room, { late = true }) end
+    return room ~= nil and room.ok
+end
+
+-- Registered here, in a shared file: before vanilla's ProfessionVehicles (server/), which may swap the car for another
+-- model in the same event and builds the physics right there.
+Events.OnSpawnVehicleStart.Add(Util.guardKeep("fastChargerRoom", FastChargers.makeRoom))
+
+-- Logged once per square, not on every retry
+local function logBlocked(rec, stationKey, s, sk, what)
+    rec.blockedLogged = rec.blockedLogged or {}
+    if rec.blockedLogged[sk] then return end
+    rec.blockedLogged[sk] = true
+    Util.log("FASTCHG", { event = "siteBlocked", station = stationKey, x = s[1], y = s[2], z = s[3], what = what })
+end
+
+-- Works one station. Returns "done" (nothing more to do), "wait" (a site square in pick order is not loaded yet, or its cars are not back) or
 -- "short" (every site seen, fewer than `need` placed: cars or a player's things on the free ones; tried again every
--- RETRY_MS while queued, and when the station loads).
-function FastChargers.work(stationKey)
-    local st = sites().stations[stationKey]
-    if not st or FastChargers.excluded(stationKey) then return "done" end
+-- RETRY_MS while queued, and when the station loads). "changed": a town station short only for floors that do not match,
+-- which do not come back while one waits. "more": go on next tick (`most` chargers are placed and there is another to
+-- place, or a car was just moved out of the way).
+-- The second result is how many were placed.
+local function workStation(stationKey, most)
+    local st = stationByKey(stationKey)
+    if not st or FastChargers.excluded(stationKey) then return "done", 0 end
     local led = FastChargers.ledger()
     local rec = led.stations[stationKey]
+    if st.kind and not stationDone(rec, st) and not townReady(st) then return "wait", 0 end
     if not rec then
         rec = { placed = 0, done = false }
         led.stations[stationKey] = rec
     end
-    if stationDone(rec, st) then return "done" end
+    if stationDone(rec, st) then return "done", 0 end
     if rec.done then
         -- booked done under an older table: open it again, once (done stays false until it has `need`)
         rec.done = false
@@ -587,7 +984,7 @@ function FastChargers.work(stationKey)
     local cell = getCell()
     -- a floor mismatch is logged once per station (the first pass that sees it); booked before any return, a "wait"
     -- included, or a station waiting on an unloaded square would log it every tick
-    local mismatch = false
+    local mismatch, waiting, count = false, false, 0
     for _, s in ipairs(st.sites) do
         if rec.placed >= st.need then break end
         local sk = s[1] .. "," .. s[2] .. "," .. s[3]
@@ -595,7 +992,7 @@ function FastChargers.work(stationKey)
             local sq = cell:getGridSquare(s[1], s[2], s[3])
             if not sq then   -- keep the pick order: a nearer site first, once it is loaded
                 if mismatch then rec.mismatchLogged = true end
-                return "wait"
+                return "wait", count
             end
             -- the ledger was lost (second guard): book what stands there - the kind the site asks for
             local standing = s.burnt and Charging.burntChargerOn(sq) or (not s.burnt and Charging.fastChargerOn(sq))
@@ -608,7 +1005,18 @@ function FastChargers.work(stationKey)
                                           want = s.floor, got = tostring(floorName(sq)) })
                 end
                 mismatch = true
+            elseif carsBackAt(s[1], s[2]) then
+                if mismatch then rec.mismatchLogged = true end
+                return "wait", count
+            elseif waitingCars[sk] and most and count >= most then   -- moved only when its charger can follow at once
+                if mismatch then rec.mismatchLogged = true end
+                return "more", count
             elseif vehicleOn(sq) then
+                if makeRoomLate(sk, sq, s.covered, function(what) logBlocked(rec, stationKey, s, sk, what) end) then
+                    if mismatch then rec.mismatchLogged = true end
+                    return "more", count
+                end
+                waiting = true
                 -- not placed, not booked: tried again on the next retry. Logged once per square (the first time and
                 -- when it is placed, not on every retry)
                 rec.vehicleLogged = rec.vehicleLogged or {}
@@ -624,21 +1032,24 @@ function FastChargers.work(stationKey)
                 -- st27's concrete blocks, st39's bin: once, before the site is looked at
                 local away = FastChargers.TAKE_AWAY[sk]
                 if away then FastChargers.takeAway(stationKey, sk, away) end
-                local what = siteBlocked(sq, rel and rel.keep)
+                local what = siteBlocked(sq, rel and rel.keep) or (st.kind and nearHome(sq, s.covered))
                 if what then
+                    waiting = true
                     -- not placed, not booked: the next site in pick order is tried; this one again next time
-                    rec.blockedLogged = rec.blockedLogged or {}
-                    if not rec.blockedLogged[sk] then
-                        rec.blockedLogged[sk] = true
-                        Util.log("FASTCHG", { event = "siteBlocked", station = stationKey, x = s[1], y = s[2], z = s[3],
-                                              what = what })
-                    end
+                    logBlocked(rec, stationKey, s, sk, what)
+                elseif most and count >= most then
+                    if mismatch then rec.mismatchLogged = true end
+                    return "more", count
                 else
-                    place(sq, s.face, s.burnt, s.half)
+                    place(sq, s.face, s.burnt, s.half, st.kind ~= nil)
+                    waitingCars[sk], movedCars[sk] = nil, nil
                     led.sites[sk] = true
                     rec.placed = rec.placed + 1
-                    Util.log("FASTCHG", { event = "placed", station = stationKey, x = s[1], y = s[2], z = s[3],
-                                          tier = s.tier, face = s.face, burnt = s.burnt or nil, half = s.half or nil })
+                    count = count + 1
+                    if not st.kind then
+                        Util.log("FASTCHG", { event = "placed", station = stationKey, x = s[1], y = s[2], z = s[3],
+                                              tier = s.tier, face = s.face, burnt = s.burnt or nil, half = s.half or nil })
+                    end
                     if rec.vehicleLogged and rec.vehicleLogged[sk] then
                         rec.vehicleLogged[sk] = nil
                         Util.log("FASTCHG", { event = "siteVehicle", station = stationKey, x = s[1], y = s[2], z = s[3],
@@ -651,10 +1062,40 @@ function FastChargers.work(stationKey)
     if mismatch then rec.mismatchLogged = true end
     if rec.placed >= st.need then
         rec.done = true
-        Util.log("FASTCHG", { event = "stationDone", station = stationKey, placed = rec.placed })
-        return "done"
+        if st.kind then
+            -- thousands of these: the count says it all, the squares and log marks are not kept in the save
+            for _, s in ipairs(st.sites) do led.sites[s[1] .. "," .. s[2] .. "," .. s[3]] = nil end
+            led.stations[stationKey] = { placed = rec.placed, done = true }
+        else
+            Util.log("FASTCHG", { event = "stationDone", station = stationKey, placed = rec.placed })
+        end
+        return "done", count
     end
-    return "short"
+    if st.kind and not waiting then return "changed", count end
+    return "short", count
+end
+
+-- The painted stalls' chargers since the last townPlaced line; seen = the chunks that got one
+local tally = { chargers = 0, chunks = 0, seen = {}, at = -math.huge }
+
+function FastChargers.work(stationKey, most)
+    local r, count = workStation(stationKey, most)
+    if count > 0 and stationByKey(stationKey).kind then
+        tally.chargers, tally.last = tally.chargers + count, stationKey
+        if not tally.seen[stationKey] then
+            tally.seen[stationKey] = true
+            tally.chunks = tally.chunks + 1
+        end
+    end
+    return r, count
+end
+
+-- One line for what was placed, once there is nothing left to do for now. Written on the game's own thread, a line for
+-- each charger held a frame up for 100 ms on a slow disk.
+local function logTown(now)
+    if now - tally.at < FastChargers.TOWN_LOG_MS then return end
+    Util.log("FASTCHG", { event = "townPlaced", chargers = tally.chargers, chunks = tally.chunks, last = tally.last })
+    tally = { chargers = 0, chunks = 0, seen = {}, at = now }
 end
 
 -- The queue: station key -> true (work it on the next tick) or the time of its next retry (a short station).
@@ -671,25 +1112,83 @@ function FastChargers.onLoadPump(obj)
     queued = queued + 1
 end
 
+-- Town stations to work, in order, TOWN_PER_TICK a tick. One that has to wait goes to the queue above with a time and
+-- comes back here when it is due, so retries keep to the same limit. The end is counted: in Kahlua # of a table
+-- whose front was cleared is not the last index.
+local pending, pendingFirst, pendingLast, isPending = {}, 1, 0, {}
+local function addPending(k)
+    pendingLast = pendingLast + 1
+    pending[pendingLast] = k
+    isPending[k] = true
+end
+
+-- LoadChunk (server and single player; IsoChunk.doLoadGridsquare runs it last). A dedicated server marks its whole cell
+-- loaded first and then runs its chunks one by one, so a neighbour found here may not be through yet: only noted and
+-- queued, the work waits for the next tick.
+function FastChargers.onLoadChunk(chunk)
+    local sq = chunk and chunk:getGridSquare(0, 0, 0)
+    if not sq then return end
+    if isServer() then noteLoaded(sq) end
+    local st = FastChargers.townAt(sq:getX(), sq:getY())
+    if not st or not FastChargers.TOWN_KINDS[st.kind] then return end
+    if queue[st.key] or isPending[st.key] then return end
+    if stationDone(FastChargers.ledger().stations[st.key], st) then return end
+    addPending(st.key)
+end
+
+local function workPending()
+    local left = FastChargers.TOWN_PLACE_PER_TICK
+    for _ = 1, FastChargers.TOWN_PER_TICK do
+        if pendingFirst > pendingLast or left <= 0 then return end
+        local k = pending[pendingFirst]
+        pending[pendingFirst] = nil
+        pendingFirst = pendingFirst + 1
+        isPending[k] = nil
+        local r, count = FastChargers.work(k, left)
+        left = left - count
+        if r == "more" then   -- back to the front: the rest of it on the next tick
+            pendingFirst = pendingFirst - 1
+            pending[pendingFirst] = k
+            isPending[k] = true
+            return
+        end
+        if r == "short" or r == "wait" then
+            local now = getTimestampMs()
+            local s = stationByKey(k).sites[1]
+            queue[k] = r == "short" and now + FastChargers.RETRY_MS
+                or carsBackAt(s[1], s[2]) or now + FastChargers.WORK_MS
+            queued = queued + 1
+        end
+    end
+end
+
 -- A station whose pumps are all unloaded again leaves the queue (its next load queues it again); a short one too,
--- between its retries.
+-- between its retries. A town station has no pumps: its sites.
 local function pumpsLoaded(st)
     local cell = getCell()
-    for _, p in ipairs(st.pumps) do
+    for _, p in ipairs(st.pumps or st.sites) do
         if cell:getGridSquare(p[1], p[2], 0) then return true end
     end
     return false
 end
 
 function FastChargers.onTick()
+    if pendingFirst <= pendingLast then workPending()
+    elseif tally.chargers > 0 then logTown(getTimestampMs()) end
     if queued == 0 then return end
     local now = getTimestampMs()
     if now - lastWork < FastChargers.WORK_MS then return end
     lastWork = now
     local drop, retry = {}, {}
     for k, at in pairs(queue) do
-        local r = (at == true or now >= at) and FastChargers.work(k) or nil   -- nil: a short station not due yet
-        if r == "done" or not pumpsLoaded(sites().stations[k]) then
+        local st = stationByKey(k)
+        local town = st.kind ~= nil
+        if town and now >= at and pumpsLoaded(st) then
+            addPending(k)
+            drop[#drop + 1] = k
+        end
+        local r = not town and (at == true or now >= at) and FastChargers.work(k) or nil   -- nil: a short station not due yet
+        if r == "done" or r == "changed" or not pumpsLoaded(st) then
             drop[#drop + 1] = k
         elseif r == "short" then
             retry[#retry + 1] = k
@@ -705,6 +1204,7 @@ end
 function FastChargers.queued()
     local list = {}
     for k in pairs(queue) do list[#list + 1] = k end
+    for i = pendingFirst, pendingLast do list[#list + 1] = pending[i] end
     return list
 end
 
@@ -757,9 +1257,12 @@ function FastChargers.wrapDestroyCursor()
 end
 FastChargers.wrapDestroyAction()
 
--- tests: forget the queue, the pump index and the once-a-session relocate logs
+-- tests: forget the queue, the indexes and the once-a-session relocate logs
 function FastChargers.reset()
+    pending, pendingFirst, pendingLast, isPending, townIndex, townByKey = {}, 1, 0, {}, nil, nil
+    loadedAt, loadedBefore, loadedTurn = {}, {}, -math.huge
     queue, queued, lastWork, pumpIndex, relocateLogged = {}, 0, -math.huge, nil, {}
+    waitingCars, movedCars, shifts, tally = {}, {}, {}, { chargers = 0, chunks = 0, seen = {}, at = -math.huge }
 end
 
 return FastChargers

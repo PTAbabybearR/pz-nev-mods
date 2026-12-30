@@ -14,17 +14,17 @@ Everything the NEV cars share lives in the core library.
 - Powers up when you get in, off when the last person leaves; carry the key, or "Hack the Car Computer".
 - Near-silent on electric power; a range-extended car only sounds like a generator when its range extender runs. A simulated engine sound plays inside the car only: pick from nine sounds (V6, V8, V10, ion, hover and more) on the dashboard. Zombies cannot hear it, and you can turn it off.
 - Energy modes for range-extended cars: **EV** for stealth, **Hybrid** quiet in town and charging on the road, **Fuel priority** keeps the battery up while driving or camping.
-- No gear shifts; lifting off and braking recover charge; on a flat battery the range extender keeps you going, just slower.
+- No gear shifts; lifting off and braking recover charge, and how hard the car slows when you lift off has four levels (off, light, medium, strong); on a flat battery the range extender keeps you going, just slower.
 - **Car fridge**: cool, freeze or heat; it keeps working for a while after you leave — that ice cream you found finally stays frozen.
 - **Camping mode**: heater / A/C stay on while parked; sleep well in the car.
 - **Lights stay on**: a vehicle setting keeps the headlights on after you get out, to light up your camp; they switch off when the battery runs low.
 - **Cabin air filter**: close up and the corpse stench stays out.
 - **Zombie watch**: while you sit in the car, the mini-map marks nearby zombies (the mini-map is off in vanilla sandbox — turn it on first); asleep in the car, zombies close by wake you up.
 - **Infotainment screen**: TV and VHS.
-- **Gas-station fast charge**: the DC fast chargers are all inside gas stations, most of them on parking spaces; park beside one and right-click the charger or the car to "Start fast charging". A charger needs power. The pumps only refuel; they do not charge.
+- **DC fast charge**: gas stations and white-lined parking spaces both have DC fast chargers; park beside one and right-click the charger or the car to "Start fast charging". A charger needs power. The pumps only refuel; they do not charge.
 - **Home charger**: find or build one, move it home, sleep one night and it is full; after the power goes out, run it off a generator, which burns fuel by the energy the car takes in (grid power costs no fuel). Place it with its back to a wall and it hangs on the wall — out of the way, and zombies cannot break it. Park with the car's charge port close to the charger and it charges.
 - **Portable power station**: like a vanilla gas can — fill it, carry it, pour it in; or right-click the car to charge from it.
-- **One car at a time**: a fast charger, a home charger or a power station charges one car at a time; when it is in use you see "This charger is already charging another car" or "This power station is already charging another car".
+- **One car at a time**: a fast charger, a home charger or a power station charges one car at a time; when it is in use you see "Another car is plugged in here, unplug it first" or "This power station is already charging another car".
 - **Vehicle-to-load**: a parked car becomes a mobile power source for nearby buildings and appliances, like a silent generator; unlock it first with a vanilla generator.
 - **Parked recharge**: a parked range-extended car low on charge and with fuel starts its range extender by itself (audible).
 - **Armour and add-ons**: window grilles, windshield armour and front / rear bull bars take crashes and zombie attacks on the windows, front and rear and slowly wear down; with a grille on, zombies cannot grab that seat - roll the window down to shoot out (the grille then stands aside and does not protect); a roof rack adds a big container. One set per vehicle class (e.g. SUV), swappable between those cars.

@@ -88,6 +88,7 @@ function Battery.kwhToSoc(vehicle, kwh)
 end
 
 function Battery.drainKWh(vehicle, kwh)
+    kwh = kwh - NEVLib.Charging.takeSpare(vehicle, kwh)   -- 插着充电桩：先用桩的电
     local soc = Battery.getSoc(vehicle)
     Battery.setSoc(vehicle, soc - Battery.kwhToSoc(vehicle, kwh))
 end
