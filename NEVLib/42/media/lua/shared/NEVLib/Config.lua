@@ -26,6 +26,7 @@ Config.DEFAULTS = {
     GeneratorFuelFactor = 1.0, -- x the fuel per kWh charged on generator power
     FridgeOffCarHours = 24,   -- the fridge works this long after power-off
     V2LCutoff = 20,           -- vehicle-to-load stops at this charge, %
+    FastChargerAmount = 1,    -- fast chargers: 1 = gas stations, 2 = and public places, 3 = every painted car park (NEVLib/FastChargers)
     DashSize = 1,             -- the driver's screen: 1 = default, 2 = small (NEVLib/DashSkin)
     ZombieWakeRadius = 15,    -- asleep in an NEV: a zombie this many tiles away wakes the player
 }
@@ -49,6 +50,7 @@ Config.RANGES = {
     FridgeOffCarHours = { 1, 720 },
     V2LCutoff = { 15, 80 },
     ZombieWakeRadius = { 1, 50 },
+    FastChargerAmount = { 1, 3 },
     DashSize = { 1, 2 },
 }
 

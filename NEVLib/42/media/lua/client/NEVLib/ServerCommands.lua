@@ -10,9 +10,7 @@
 --   radio  { vehicle, part, on, channel, volume } the radio / screen the power state switched (NEVLib.Power.applyRadio)
 --   v2lClear { x, y } the server cleared the building whose centre square this is (NEVLib.V2L.onServerClear)
 --   genRange { range, vertical } the generator range the server reads (NEVLib.Charging.setServerRange)
---   carRoom { vehicle, x, y } a parked car the server moved off a charger's square (NEVLib.FastChargers.onCarRoom)
 require "NEVLib/Util"
-require "NEVLib/FastChargers"
 require "NEVLib/Menu"
 require "NEVLib/Power"
 require "NEVLib/WelcomeWatch"
@@ -42,12 +40,9 @@ function ServerCommands.on(module, command, args)
         NEVLib.V2L.onServerClear(args.x, args.y)
     elseif command == "genRange" and NEVLib.Charging then
         NEVLib.Charging.setServerRange(args)
-    elseif command == "carRoom" and type(args.vehicle) == "number" and type(args.x) == "number" and type(args.y) == "number" then
-        NEVLib.FastChargers.onCarRoom(args)
     end
 end
 
 Events.OnServerCommand.Add(Util.guard("serverCommand", ServerCommands.on))
-Events.OnTick.Add(Util.guard("carRoomTick", NEVLib.FastChargers.shiftWaiting))
 
 return ServerCommands

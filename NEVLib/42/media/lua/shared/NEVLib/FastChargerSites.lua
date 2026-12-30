@@ -14,6 +14,8 @@
 -- tier 0 = a site marked by hand; burnt = true: a burned-out charger stands there (st16 only): it never charges, it
 -- is only a prop. half = true: the charger is drawn half a square west (nev_dcfast_01_16..27, st30's back-to-back
 -- pairs on the stall centre line; 27 px of 32, 0.08 short).
+-- clear = a tile on the site that is taken away for the charger; after = { x, y, tile } next to the site: no charger while
+-- that stands there.
 -- total = the sum of need over the stations (the self test and a unit test check the stations add up to it).
 NEVLib = NEVLib or {}
 NEVLib.FastChargerSites = {
@@ -88,8 +90,10 @@ NEVLib.FastChargerSites = {
                 { 13012, 2150, 0, tier = 1, face = "W", floor = "blends_street_01_54" },
                 { 13012, 2153, 0, tier = 1, face = "W", floor = "blends_street_01_54" },
                 { 13012, 2156, 0, tier = 1, face = "W", floor = "blends_street_01_54" },
-                { 13012, 2159, 0, tier = 1, face = "W", floor = "blends_street_01_55" },
                 { 13012, 2162, 0, tier = 1, face = "W", floor = "blends_street_01_48" },
+                { 13012, 2164, 0, tier = 1, face = "W", floor = "blends_street_01_55" },
+                -- a freezer stands here and a lamp hangs here: only older saves, which moved the freezer, have this one
+                { 13012, 2159, 0, tier = 1, face = "W", floor = "blends_street_01_55" },
             },
         },
         ["12707,2237"] = { id = 8, need = 3,
@@ -282,16 +286,15 @@ NEVLib.FastChargerSites = {
                 { 12684, 6526, 0, tier = 1, face = "W", floor = "floors_exterior_tilesandstone_01_7" },
             },
         },
-        -- st27: the white concrete blocks (street_decoration_01_29) on 4 of the 5 sites are taken away first
-        -- (FastChargers.TAKE_AWAY)
+        -- st27: the white concrete blocks (street_decoration_01_29) on 4 of the 5 sites make way for the chargers
         ["11824,6880"] = { id = 27, need = 5,
             pumps = { { 11824, 6880 }, { 11825, 6880 }, { 11829, 6880 }, { 11830, 6880 } },
             sites = {
-                { 11806, 6874, 0, tier = 1, face = "E", floor = "blends_natural_01_54" },
-                { 11806, 6877, 0, tier = 1, face = "E", floor = "blends_natural_01_38" },
+                { 11806, 6874, 0, tier = 1, face = "E", floor = "blends_natural_01_54", clear = "street_decoration_01_29" },
+                { 11806, 6877, 0, tier = 1, face = "E", floor = "blends_natural_01_38", clear = "street_decoration_01_29" },
                 { 11806, 6880, 0, tier = 1, face = "E", floor = "blends_natural_01_23" },
-                { 11806, 6883, 0, tier = 1, face = "E", floor = "blends_natural_01_54" },
-                { 11806, 6886, 0, tier = 1, face = "E", floor = "blends_natural_01_70" },
+                { 11806, 6883, 0, tier = 1, face = "E", floor = "blends_natural_01_54", clear = "street_decoration_01_29" },
+                { 11806, 6886, 0, tier = 1, face = "E", floor = "blends_natural_01_70", clear = "street_decoration_01_29" },
             },
         },
         ["12066,7147"] = { id = 28, need = 4,
@@ -424,6 +427,7 @@ NEVLib.FastChargerSites = {
                 { 8087, 11169, 0, tier = 1, face = "W", floor = "blends_natural_01_16" },
             },
         },
+        -- st39: the site in front of the orange bin comes once the bin is moved away
         ["8260,12215"] = { id = 39, need = 10,
             pumps = { { 8260, 12215 }, { 8261, 12215 }, { 8260, 12224 }, { 8261, 12224 }, { 8260, 12233 }, { 8261, 12233 }, { 8260, 12242 }, { 8261, 12242 }, { 8260, 12251 }, { 8261, 12251 } },
             sites = {
@@ -434,7 +438,8 @@ NEVLib.FastChargerSites = {
                 { 8283, 12242, 0, tier = 1, face = "S", floor = "blends_street_01_55" },
                 { 8286, 12242, 0, tier = 1, face = "S", floor = "blends_street_01_54" },
                 { 8289, 12242, 0, tier = 1, face = "S", floor = "blends_street_01_53" },
-                { 8292, 12242, 0, tier = 1, face = "S", floor = "blends_street_01_54" },
+                { 8292, 12242, 0, tier = 1, face = "S", floor = "blends_street_01_54",
+                  after = { 8292, 12241, "location_shop_fossoil_01_32" } },
                 { 8298, 12242, 0, tier = 1, face = "S", floor = "blends_street_01_53" },
                 { 8301, 12242, 0, tier = 1, face = "S", floor = "blends_street_01_55" },
             },

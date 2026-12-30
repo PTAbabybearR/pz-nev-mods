@@ -45,6 +45,9 @@ option NEVLib.ZombieWakeRadius
 option NEVLib.DashSize
 {type = enum, numValues = 2, default = 1, page = NEVLib, translation = NEV_DashSize, valueTranslation = NEV_DashSize,}
 
+option NEVLib.FastChargerAmount
+{type = enum, numValues = 3, default = 1, page = NEVLib, translation = NEV_FastChargerAmount, valueTranslation = NEV_FastChargerAmount,}
+
 option NEVLib.FastChargeTime
 {type = double, min = 0.1, max = 50.0, default = 2.0, page = NEVLib, translation = NEV_FastChargeTime,}
 

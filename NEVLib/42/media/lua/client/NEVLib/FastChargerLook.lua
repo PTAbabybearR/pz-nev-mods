@@ -162,21 +162,25 @@ local function show(obj, state)
 end
 
 -- The sites around the player's chunk: worked out again only when the player is in another chunk.
-local near, nearByKey, nearCx, nearCy, nearRange, nearIndex = {}, {}, nil, nil, nil, nil
+-- nearAny: is there any, one on its way out (nearByKey only) included.
+local near, nearByKey, nearAny, nearCx, nearCy, nearRange, nearIndex = {}, {}, false, nil, nil, nil, nil
 local function sitesNear(cx, cy)
     local FC = NEVLib.FastChargers
     if cx == nearCx and cy == nearCy and nearRange == Look.TOWN_RANGE and nearIndex == FC.towns() then return near end
     unasked, isUnasked = {}, {}
-    near, nearByKey, nearCx, nearCy, nearRange, nearIndex = {}, {}, cx, cy, Look.TOWN_RANGE, FC.towns()
+    near, nearByKey, nearAny, nearCx, nearCy, nearRange, nearIndex = {}, {}, false, cx, cy, Look.TOWN_RANGE, FC.towns()
     local r = math.floor(Look.TOWN_RANGE / CHUNK)
     for i = cx - r, cx + r do
         for j = cy - r, cy + r do
             local st = FC.townAt(i * CHUNK, j * CHUNK)
             if st then
+                nearAny = true
                 for _, s in ipairs(st.sites) do
                     near[#near + 1] = s
                     nearByKey[key(s[1], s[2], s[3])] = s
                 end
+                -- one on its way out stays while a car charges from it (FastChargers.takeBack): only its light then
+                FC.eachGone(st, function(x, y) nearByKey[key(x, y, 0)] = { x, y, 0 } end)
             end
         end
     end
@@ -188,7 +192,7 @@ function Look.refreshTowns(x, y)
     local cell = getCell()
     if not cell then return 0 end
     local list = sitesNear(math.floor(x / CHUNK), math.floor(y / CHUNK))
-    if #list == 0 then return 0 end
+    if not nearAny then return 0 end
     local lit, n = {}, 0
     local budget = { search = 1 }
     local function look(s, charging)

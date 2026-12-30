@@ -21,7 +21,7 @@ Everything the NEV cars share lives in the core library.
 - **Cabin air filter**: close up and the corpse stench stays out.
 - **Zombie watch**: while you sit in the car, the mini-map marks nearby zombies (the mini-map is off in vanilla sandbox — turn it on first); asleep in the car, zombies close by wake you up.
 - **Infotainment screen**: TV and VHS.
-- **DC fast charge**: gas stations and white-lined parking spaces both have DC fast chargers; park beside one and right-click the charger or the car to "Start fast charging". A charger needs power. The pumps only refuel; they do not charge.
+- **DC fast charge**: gas stations have DC fast chargers. For more, set the sandbox option "Fast chargers" to "More" (painted parking at malls, supermarkets, schools, hospitals and other public places too) or "Many" (every painted car park). Park beside one and right-click the charger or the car to "Start fast charging". A charger needs power. The pumps only refuel; they do not charge.
 - **Home charger**: find or build one, move it home, sleep one night and it is full; after the power goes out, run it off a generator, which burns fuel by the energy the car takes in (grid power costs no fuel). Place it with its back to a wall and it hangs on the wall — out of the way, and zombies cannot break it. Park with the car's charge port close to the charger and it charges.
 - **Portable power station**: like a vanilla gas can — fill it, carry it, pour it in; or right-click the car to charge from it.
 - **One car at a time**: a fast charger, a home charger or a power station charges one car at a time; when it is in use you see "Another car is plugged in here, unplug it first" or "This power station is already charging another car".
@@ -33,7 +33,7 @@ Everything the NEV cars share lives in the core library.
 - **Spawning**: by price class - cheaper cars are more common on streets and parking lots, expensive ones mostly in rich areas; NEVs make up 40-50 % of the cars in middle-class and rich areas. Other vehicle mods do not crowd them out.
 - **Smart driving**: no driving-assist module of our own yet — use **Minidoracat AutoDrive** for now: the autopilot installs, plans routes and drives, drawing from the traction battery; tested in single player with its latest version at release.
 - **Dedicated dashboard**: charge, fuel, range, energy mode and status at a glance, styled after the real car's screens.
-- **Sandbox options**: the "New Energy Vehicles" page sets spawn rate, energy use, charge times, range-extender noise, dashboard size and more.
+- **Sandbox options**: the "New Energy Vehicles" page sets spawn rate, energy use, charge times, fast chargers, range-extender noise, dashboard size and more.
 
 ## The vehicles
 

@@ -733,23 +733,25 @@ end
 Parts.updateFridge = Fridge.update
 
 ---------------------------------------------------------------------------
--- B42 keeps updating the parts of an unloaded vehicle whose engine runs
--- (VirtualVehicleManager, VirtualVehicle.shouldUpdateInMeta); the owner the
--- part update receives is then a VirtualVehicle, which has no getModData /
--- getPartById (VehicleParts.java:388, VirtualVehicle.java:107-130). Our part
--- updates only work on a real BaseVehicle: anything else is left alone (no NEV logic runs for that time, like a
---parked car).
+-- Single player: a vehicle unloaded while its engine, alarm or siren runs becomes a VirtualVehicle, and its parts go
+-- on being updated (IsoChunk.removeFromWorld, VirtualVehicleManager.update). The owner a part update receives is then that VirtualVehicle, which has no getModData. Our part updates only work on a real
+-- BaseVehicle: anything else is left alone (no NEV logic runs for that time, like a parked car).
+--
+-- 车辆脚本里 update = NEVLib.… 的函数全部列在这里，都过下面这一处判断；漏了哪个，扫车辆脚本的离线用例不过。
 ---------------------------------------------------------------------------
 
 function Parts.isRealVehicle(vehicle)
     return instanceof(vehicle, "BaseVehicle")
 end
 
-Parts.UPDATE_FUNCTIONS = { "updateBattery", "updateMotor", "updateGasTank", "updateRangeExtender",
-                           "updateHeater", "updateFridge" }
-for _, name in ipairs(Parts.UPDATE_FUNCTIONS) do
-    local fn = Parts[name]
-    Parts[name] = function(vehicle, part, elapsedMinutes)
+Parts.UPDATE_FUNCTIONS = {
+    { Parts, "updateBattery" }, { Parts, "updateMotor" }, { Parts, "updateGasTank" }, { Parts, "updateRangeExtender" },
+    { Parts, "updateHeater" }, { Parts, "updateFridge" }, { NEVLib.Screen, "update" },
+}
+for _, entry in ipairs(Parts.UPDATE_FUNCTIONS) do
+    local owner, name = entry[1], entry[2]
+    local fn = owner[name]
+    owner[name] = function(vehicle, part, elapsedMinutes)
         if not Parts.isRealVehicle(vehicle) then return end
         if not loaded[vehicle] then Parts.track(vehicle) end
         return fn(vehicle, part, elapsedMinutes)
