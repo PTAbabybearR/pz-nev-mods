@@ -6,7 +6,7 @@ The Steam Workshop pages only carry a short introduction; how everything works, 
 
 ## Installing
 - The core library and every vehicle pack are in one collection — click "Subscribe to all" to get them together: [NEV 新能源车合集 NEV Electric Vehicles](https://steamcommunity.com/sharedfiles/filedetails/?id=3825816101)
-- NEV Lib is the core library shared by every NEV vehicle; it adds no vehicles by itself — use it with a vehicle pack: [Li Auto L6](https://steamcommunity.com/sharedfiles/filedetails/?id=3818327486), [Tesla Cybertruck](https://steamcommunity.com/sharedfiles/filedetails/?id=3823960349).
+- NEV Lib is the core library shared by every NEV vehicle; it adds no vehicles by itself — use it with a vehicle pack: [Li Auto L6](https://steamcommunity.com/sharedfiles/filedetails/?id=3818327486), [Tesla Cybertruck](https://steamcommunity.com/sharedfiles/filedetails/?id=3823960349), [Li Auto L8](https://steamcommunity.com/sharedfiles/filedetails/?id=3866051316).
 - The vehicle packs require [NEV Lib](https://steamcommunity.com/sharedfiles/filedetails/?id=3818326067) — subscribe and enable both, with NEV Lib above the vehicle packs in the mod list.
 
 ## What the core library NEV Lib does
@@ -49,6 +49,24 @@ A range-extended electric SUV. Introduction video on Bilibili (in Chinese): http
 - **Add-ons**: window grilles, windshield armour front and rear, front / rear bull bars, a roof rack and tire guards; spawned cars sometimes come with a roof rack or a bull bar.
 - **Spawns**: streets, parking lots, traffic jams and middle-class and wealthy areas, most often middle-class ones; not in poor areas, trailer parks or sports car lots.
 
+### Li Auto L8 (2026)
+A large five-seat range-extended electric SUV.
+- Modelled from scratch after the real car: every door, window, the hood and the tailgate open.
+- Ten official paint colours, four of them two-tone; it rusts and shows crash damage.
+- Range-extended: quiet on electric power and goes further on it than the L6; the range extender charges when needed.
+- Car fridge between the front seats, three rear seats, a roomy trunk with a spare tire under the floor.
+- **Smooth ride**: driving over corpses, dead animals and downed zombies no longer jolts or flips the car. Standing zombies, live animals, trees and walls still hit as usual.
+  - Known issue: in single-player, running over a downed but still living zombie at high speed may tilt the car or suddenly cut its speed. Corpses are not affected.
+- **Zero-gravity seats**: switch one on while parked and powered; stiffness and stress fade faster, and fatigue and boredom stop rising. It does not replace sleep.
+- **Easy tire change**: no jack needed while the car is parked and empty with at least 3% battery. You still need a lug wrench.
+- **In-car socket**: charges batteries and ordinary car batteries you have removed; each charge slightly lowers a small battery's maximum.
+- **Welcome lights**: walk up with the key and the lights come on and the doors unlock. Can be turned off.
+- **Rear entertainment screen**: all three rear seats can watch TV, change channels and play VHS tapes, separately from the front screen. The car must be powered on.
+- Traction battery and range extender can be swapped in the mechanics screen; range extender and body parts can be repaired.
+- **Add-ons**: window grilles, windshield armour front and rear, front / rear bull bars, a roof rack and tire guards, shared with the L6.
+- **Charge port at the rear left, fuel filler at the rear right** - the other way round from the L6.
+- **Spawns**: in ordinary parking spots and highway traffic jams, with better odds in middle-class and wealthy areas; rarer than the L6 overall. Junkyards only have burnt wrecks.
+
 ### Tesla Cybertruck
 A battery-electric pickup. Introduction video on Bilibili (in Chinese): https://www.bilibili.com/video/BV1PEnB6TEXz/
 - Modelled from scratch after the real car: all four doors, the windows, the hood and the tailgate open; the bed's tonneau cover rolls away and back with the tailgate.
@@ -67,6 +85,9 @@ A battery-electric pickup. Introduction video on Bilibili (in Chinese): https://
 ## Compatibility
 - Build 42 (42.22) single player: ✅ fully tested.
 - Build 42 (42.22) multiplayer: written server-authoritative and smoke-tested on a dedicated server (power on, driving, fridge, camping, energy modes, slow charging, power station, reconnect); **not fully tested yet** — please report problems in the comments.
+- The Li Auto L8 was tested on 42.23: single player ✅, multiplayer on a dedicated server.
+- Li Auto L8 with the 3D view mod Viewpoint: supported, but there may be problems. If the view looks wrong, we recommend turning the 3D mod off.
+  - Known issue: with the 3D view mod Viewpoint, the door and window on your side may not show when you look that way from your seat, and doors, hood or tailgate may vanish when seen from close up outside. They are still there; this is a Viewpoint issue and has been reported to its author.
 - Build 41: ❌ not supported.
 - Multiplayer servers cap vehicle speed by default (server option SpeedLimit), so the cars cannot reach their top speed; server owners can raise it.
 - Mods replacing the whole vanilla dashboard (e.g. Realistic Dashboard & Gauges, Retro Dashboard Digitals, Banger's Retro Car Dashboard): ✅ work together. In the driver's seat of an NEV you see our dashboard; in other vehicles or other seats you see theirs; load order does not matter. If you installed the player patch "NEV-Realistic Dashboard Fix", it is no longer needed — please disable it.

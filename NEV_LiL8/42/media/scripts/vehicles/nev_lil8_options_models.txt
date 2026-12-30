@@ -1,0 +1,124 @@
+/* Copyright (c) 2026 熊叔
+   This Source Code Form is subject to the terms of the Mozilla Public
+   License, v. 2.0. If a copy of the MPL was not distributed with this
+   file, You can obtain one at https://mozilla.org/MPL/2.0/. */
+module Base
+{
+    /* 装甲、行李架和充电枪的模型，照建模侧交付的定义；要改先改交付，不直接改这里 */
+    model NEV_LiL8_OptWindowFL
+    {
+        mesh = vehicles/NEV_LiL8_Options|LiL8_opt_window_fl,
+        shader = vehicle_nev_multiuv,
+        static = false,
+        boneWeight = door_fl_bone 1.0,
+        scale = 0.000494505495,
+    }
+    model NEV_LiL8_OptWindowFR
+    {
+        mesh = vehicles/NEV_LiL8_Options|LiL8_opt_window_fr,
+        shader = vehicle_nev_multiuv,
+        static = false,
+        boneWeight = door_fr_bone 1.0,
+        scale = 0.000494505495,
+    }
+    model NEV_LiL8_OptWindowRL
+    {
+        mesh = vehicles/NEV_LiL8_Options|LiL8_opt_window_rl,
+        shader = vehicle_nev_multiuv,
+        static = false,
+        boneWeight = door_rl_bone 1.0,
+        scale = 0.000494505495,
+    }
+    model NEV_LiL8_OptWindowRR
+    {
+        mesh = vehicles/NEV_LiL8_Options|LiL8_opt_window_rr,
+        shader = vehicle_nev_multiuv,
+        static = false,
+        boneWeight = door_rr_bone 1.0,
+        scale = 0.000494505495,
+    }
+    model NEV_LiL8_OptWindowRLQuarter
+    {
+        mesh = vehicles/NEV_LiL8_Options|LiL8_opt_window_rl_quarter,
+        shader = vehicle_nev_multiuv,
+        scale = 0.000494505495,
+    }
+    model NEV_LiL8_OptWindowRRQuarter
+    {
+        mesh = vehicles/NEV_LiL8_Options|LiL8_opt_window_rr_quarter,
+        shader = vehicle_nev_multiuv,
+        scale = 0.000494505495,
+    }
+    model NEV_LiL8_OptWindshieldRear
+    {
+        mesh = vehicles/NEV_LiL8_Options|LiL8_opt_windshield_rear,
+        shader = vehicle_nev_multiuv,
+        static = false,
+        boneWeight = trunk_bone 1.0,
+        scale = 0.000494505495,
+    }
+    model NEV_LiL8_OptWindshieldFront
+    {
+        mesh = vehicles/NEV_LiL8_Options|LiL8_opt_windshield_front,
+        texture = Vehicles/nev_lil8_options,
+        shader = vehiclewheel,
+        scale = 0.000494505495,
+    }
+    model NEV_LiL8_OptBullbarFront
+    {
+        mesh = vehicles/NEV_LiL8_Options|LiL8_opt_bullbar_front,
+        texture = Vehicles/nev_lil8_options,
+        shader = vehiclewheel,
+        scale = 0.000494505495,
+    }
+    model NEV_LiL8_OptBullbarRear
+    {
+        mesh = vehicles/NEV_LiL8_Options|LiL8_opt_bullbar_rear,
+        texture = Vehicles/nev_lil8_options,
+        shader = vehiclewheel,
+        scale = 0.000494505495,
+    }
+    model NEV_LiL8_OptRoofRack
+    {
+        mesh = vehicles/NEV_LiL8_Options|LiL8_opt_roofrack,
+        texture = Vehicles/nev_lil8_options,
+        shader = vehiclewheel,
+        scale = 0.000494505495,
+    }
+    model NEV_LiL8_OptBullbarRearTrunk
+    {
+        mesh = vehicles/NEV_LiL8_Options|LiL8_opt_bullbar_rear_trunk,
+        shader = vehicle_nev_multiuv,
+        static = false,
+        boneWeight = trunk_bone 1.0,
+        scale = 0.000494505495,
+    }
+    model NEV_LiL8_OptTireGuardL
+    {
+        mesh = vehicles/NEV_LiL8_TireGuard|LiL8_opt_tire_guard_L,
+        texture = Vehicles/nev_lil8_options,
+        shader = vehiclewheel,
+        scale = 0.000494505495,
+    }
+    model NEV_LiL8_OptTireGuardR
+    {
+        mesh = vehicles/NEV_LiL8_TireGuard|LiL8_opt_tire_guard_R,
+        texture = Vehicles/nev_lil8_options,
+        shader = vehiclewheel,
+        scale = 0.000494505495,
+    }
+    model NEV_LiL8_ChargeGunFast
+    {
+        mesh = vehicles/NEV_LiL8_ChargeGun|LiL8_charge_gun_fast,
+        texture = Vehicles/nev_charge_gun,
+        shader = vehiclewheel,
+        scale = 0.000494505495,
+    }
+    model NEV_LiL8_ChargeGunSlow
+    {
+        mesh = vehicles/NEV_LiL8_ChargeGun|LiL8_charge_gun_slow,
+        texture = Vehicles/nev_charge_gun,
+        shader = vehiclewheel,
+        scale = 0.000494505495,
+    }
+}

@@ -6,7 +6,7 @@ English: [GUIDE.en.md](GUIDE.en.md)
 
 ## 安装
 - 核心库和全部车型包都在「NEV 新能源车合集」里，点「全部订阅」一次装齐：[NEV 新能源车合集 NEV Electric Vehicles](https://steamcommunity.com/sharedfiles/filedetails/?id=3825816101)
-- NEV Lib 是所有新能源车型共用的核心库，单独订阅没有车，请配合车型包使用：[理想L6（2026）Li Auto L6](https://steamcommunity.com/sharedfiles/filedetails/?id=3818327486)、[特斯拉 赛博皮卡 Tesla Cybertruck](https://steamcommunity.com/sharedfiles/filedetails/?id=3823960349)。
+- NEV Lib 是所有新能源车型共用的核心库，单独订阅没有车，请配合车型包使用：[理想L6（2026）Li Auto L6](https://steamcommunity.com/sharedfiles/filedetails/?id=3818327486)、[特斯拉 赛博皮卡 Tesla Cybertruck](https://steamcommunity.com/sharedfiles/filedetails/?id=3823960349)、[理想L8（2026）Li Auto L8](https://steamcommunity.com/sharedfiles/filedetails/?id=3866051316)。
 - 车型包的必需物品是 [NEV Lib](https://steamcommunity.com/sharedfiles/filedetails/?id=3818326067)，请同时订阅并启用，模组列表里把 NEV Lib 放在车型包上面。
 
 ## 核心库 NEV Lib 的玩法
@@ -49,6 +49,24 @@ English: [GUIDE.en.md](GUIDE.en.md)
 - **选装件**：车窗护网、前 / 后挡装甲、前 / 后防撞杠、车顶行李架、轮胎护板；刷出来的车有时自带行李架或防撞杠。
 - **刷新点**：路边、停车场、堵车路段和中产区、富人区，中产区最常见；破旧区、拖车公园、跑车位不刷。
 
+### 理想 L8（2026）
+大五座增程 SUV。
+- 按真车外形从零建模：所有车门、车窗、引擎盖、尾门都能打开。
+- 十种官方车漆，其中四种是双色；会生锈，撞了会留下伤痕。
+- 增程动力：纯电安静，续航比 L6 更长；增程器在需要时发电。
+- 前排中间有车载冰箱，后排三座，后备箱宽敞，地板下有备胎。
+- **坦途模式**：压过尸体、动物尸体和倒地丧尸，车身不颠不翻。站着的丧尸、活动物、树和墙照样会撞。
+  - 已知情况：单机高速压到倒地但还活着的丧尸时，车可能会歪，或者突然掉速。压尸体不受影响。
+- **零重力座椅**：停车、有电时坐着打开，酸痛恢复更快，压力降得更快，疲劳和无聊不再增加；不能代替睡觉。
+- **便捷换胎**：电量不低于 3%、停稳、车里没人时不用千斤顶，仍要轮胎扳手。
+- **车内插座**：给干电池和拆下来的普通车电瓶充电；干电池每充一次，电量上限会降一点。
+- **主动迎宾**：带着钥匙走近，车灯亮起并解锁，可以关掉。
+- **后排娱乐屏**：后排三个座位都能开电视、换台、放录像带，和前排屏各放各的；要上电才能用。
+- 动力电池、增程器能在维修界面拆装更换；增程器和车身件能修理。
+- **选装件**：车窗护网、前 / 后挡装甲、前 / 后防撞杠、车顶行李架、轮胎护板，和 L6 通用。
+- **充电口在左后，加油口在右后**，和 L6 相反。
+- **刷新点**：普通停车位和堵车的公路上都能碰到，中产区、富人区的车位概率更高；整体比 L6 少见。废车场只有烧毁车。
+
 ### 特斯拉 Cybertruck
 纯电皮卡。介绍视频：B 站 https://www.bilibili.com/video/BV1PEnB6TEXz/
 - 按真车外形从零建模：四扇车门、车窗、引擎盖、尾门都能打开；货箱卷帘盖随尾门开合自动收起、展开。
@@ -67,6 +85,9 @@ English: [GUIDE.en.md](GUIDE.en.md)
 ## 兼容性
 - Build 42（42.22）单机：✅ 完整测试。
 - Build 42（42.22）联机：代码按服务器权威写，在专用服务器上做过联机冒烟测试（上电、开车、冰箱、露营、能量模式、慢充、储能电源、断线重连），**还没有完整测试**，遇到问题请留言。
+- 理想 L8 是在 42.23 上测的：单机 ✅，联机在专用服务器上测过。
+- 理想 L8 和 3D 视角 mod（Viewpoint）：适配，但有可能存在问题。出现视角问题，推荐关闭 3D mod。
+  - 已知情况：装了 3D 视角 mod（Viewpoint）时，坐在车里往自己这侧看，车门和车窗可能不显示；站在车旁近处看，车门、前盖、尾门也可能不显示。它们其实还在，是 Viewpoint 的问题，已反馈给作者。
 - Build 41：❌ 不支持。
 - 联机服务器默认有车速上限（服务器选项 SpeedLimit），车跑不到极速；想跑满请服主把它调高。
 - 整块替换原版仪表盘的 mod（如 Realistic Dashboard & Gauges、Retro Dashboard Digitals、Banger's Retro Car Dashboard）：✅ 可以一起装。坐新能源车主驾时显示我们的仪表盘，坐别的车或别的座位照旧用它的；不用调加载顺序。以前装过玩家补丁「NEV-Realistic Dashboard Fix」的，现在不需要了，请停用。

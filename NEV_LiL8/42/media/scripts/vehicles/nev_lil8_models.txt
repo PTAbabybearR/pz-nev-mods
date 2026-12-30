@@ -1,0 +1,530 @@
+/* Copyright (c) 2026 熊叔
+   This Source Code Form is subject to the terms of the Mozilla Public
+   License, v. 2.0. If a copy of the MPL was not distributed with this
+   file, You can obtain one at https://mozilla.org/MPL/2.0/. */
+module Base
+{
+    /* 理想 L8 的部件模型，照建模侧交付的定义；要改先改交付，不直接改这里 */
+    model NEV_LiL8_DoorFL
+    {
+        mesh = vehicles/NEV_LiL8|LiL8_door_fl,
+        shader = vehicle_nev_multiuv,
+        static = false,
+        boneWeight = door_fl_bone 1.0,
+        scale = 0.000494505495,
+    }
+    model NEV_LiL8_DoorFL_BrownWhite
+    {
+        mesh = vehicles/NEV_LiL8_DoorBrownWhite|LiL8_door_fl,
+        shader = vehicle_nev_multiuv,
+        static = false,
+        boneWeight = door_fl_bone 1.0,
+        scale = 0.000494505495,
+    }
+    model NEV_LiL8_DoorFL_GreyPurple
+    {
+        mesh = vehicles/NEV_LiL8_DoorGreyPurple|LiL8_door_fl,
+        shader = vehicle_nev_multiuv,
+        static = false,
+        boneWeight = door_fl_bone 1.0,
+        scale = 0.000494505495,
+    }
+    model NEV_LiL8_DoorFL_BrownCoffee
+    {
+        mesh = vehicles/NEV_LiL8_DoorBrownCoffee|LiL8_door_fl,
+        shader = vehicle_nev_multiuv,
+        static = false,
+        boneWeight = door_fl_bone 1.0,
+        scale = 0.000494505495,
+    }
+    model NEV_LiL8_DoorFR
+    {
+        mesh = vehicles/NEV_LiL8|LiL8_door_fr,
+        shader = vehicle_nev_multiuv,
+        static = false,
+        boneWeight = door_fr_bone 1.0,
+        scale = 0.000494505495,
+    }
+    model NEV_LiL8_DoorFR_BrownWhite
+    {
+        mesh = vehicles/NEV_LiL8_DoorBrownWhite|LiL8_door_fr,
+        shader = vehicle_nev_multiuv,
+        static = false,
+        boneWeight = door_fr_bone 1.0,
+        scale = 0.000494505495,
+    }
+    model NEV_LiL8_DoorFR_GreyPurple
+    {
+        mesh = vehicles/NEV_LiL8_DoorGreyPurple|LiL8_door_fr,
+        shader = vehicle_nev_multiuv,
+        static = false,
+        boneWeight = door_fr_bone 1.0,
+        scale = 0.000494505495,
+    }
+    model NEV_LiL8_DoorFR_BrownCoffee
+    {
+        mesh = vehicles/NEV_LiL8_DoorBrownCoffee|LiL8_door_fr,
+        shader = vehicle_nev_multiuv,
+        static = false,
+        boneWeight = door_fr_bone 1.0,
+        scale = 0.000494505495,
+    }
+    model NEV_LiL8_DoorRL
+    {
+        mesh = vehicles/NEV_LiL8|LiL8_door_rl,
+        shader = vehicle_nev_multiuv,
+        static = false,
+        boneWeight = door_rl_bone 1.0,
+        scale = 0.000494505495,
+    }
+    model NEV_LiL8_DoorRL_BrownWhite
+    {
+        mesh = vehicles/NEV_LiL8_DoorBrownWhite|LiL8_door_rl,
+        shader = vehicle_nev_multiuv,
+        static = false,
+        boneWeight = door_rl_bone 1.0,
+        scale = 0.000494505495,
+    }
+    model NEV_LiL8_DoorRL_GreyPurple
+    {
+        mesh = vehicles/NEV_LiL8_DoorGreyPurple|LiL8_door_rl,
+        shader = vehicle_nev_multiuv,
+        static = false,
+        boneWeight = door_rl_bone 1.0,
+        scale = 0.000494505495,
+    }
+    model NEV_LiL8_DoorRL_BrownCoffee
+    {
+        mesh = vehicles/NEV_LiL8_DoorBrownCoffee|LiL8_door_rl,
+        shader = vehicle_nev_multiuv,
+        static = false,
+        boneWeight = door_rl_bone 1.0,
+        scale = 0.000494505495,
+    }
+    model NEV_LiL8_DoorRR
+    {
+        mesh = vehicles/NEV_LiL8|LiL8_door_rr,
+        shader = vehicle_nev_multiuv,
+        static = false,
+        boneWeight = door_rr_bone 1.0,
+        scale = 0.000494505495,
+    }
+    model NEV_LiL8_DoorRR_BrownWhite
+    {
+        mesh = vehicles/NEV_LiL8_DoorBrownWhite|LiL8_door_rr,
+        shader = vehicle_nev_multiuv,
+        static = false,
+        boneWeight = door_rr_bone 1.0,
+        scale = 0.000494505495,
+    }
+    model NEV_LiL8_DoorRR_GreyPurple
+    {
+        mesh = vehicles/NEV_LiL8_DoorGreyPurple|LiL8_door_rr,
+        shader = vehicle_nev_multiuv,
+        static = false,
+        boneWeight = door_rr_bone 1.0,
+        scale = 0.000494505495,
+    }
+    model NEV_LiL8_DoorRR_BrownCoffee
+    {
+        mesh = vehicles/NEV_LiL8_DoorBrownCoffee|LiL8_door_rr,
+        shader = vehicle_nev_multiuv,
+        static = false,
+        boneWeight = door_rr_bone 1.0,
+        scale = 0.000494505495,
+    }
+    model NEV_LiL8_WindowFL
+    {
+        mesh = vehicles/NEV_LiL8|LiL8_window_fl,
+        shader = vehicle_nev_multiuv,
+        static = false,
+        boneWeight = window_fl_bone 1.0,
+        scale = 0.000494505495,
+    }
+    model NEV_LiL8_WindowFR
+    {
+        mesh = vehicles/NEV_LiL8|LiL8_window_fr,
+        shader = vehicle_nev_multiuv,
+        static = false,
+        boneWeight = window_fr_bone 1.0,
+        scale = 0.000494505495,
+    }
+    model NEV_LiL8_WindowRL
+    {
+        mesh = vehicles/NEV_LiL8|LiL8_window_rl,
+        shader = vehicle_nev_multiuv,
+        static = false,
+        boneWeight = window_rl_bone 1.0,
+        scale = 0.000494505495,
+    }
+    model NEV_LiL8_WindowRR
+    {
+        mesh = vehicles/NEV_LiL8|LiL8_window_rr,
+        shader = vehicle_nev_multiuv,
+        static = false,
+        boneWeight = window_rr_bone 1.0,
+        scale = 0.000494505495,
+    }
+    model NEV_LiL8_Hood
+    {
+        mesh = vehicles/NEV_LiL8|LiL8_hood,
+        shader = vehicle_nev_multiuv,
+        static = false,
+        boneWeight = hood_bone 1.0,
+        scale = 0.000494505495,
+    }
+    model NEV_LiL8_Tailgate
+    {
+        mesh = vehicles/NEV_LiL8|LiL8_tailgate,
+        shader = vehicle_nev_multiuv,
+        static = false,
+        boneWeight = trunk_bone 1.0,
+        scale = 0.000494505495,
+    }
+    model NEV_LiL8_Windshield
+    {
+        mesh = vehicles/NEV_LiL8|LiL8_windshield,
+        shader = vehicle_nev_multiuv,
+        scale = 0.000494505495,
+    }
+    model NEV_LiL8_WindshieldRear
+    {
+        mesh = vehicles/NEV_LiL8|LiL8_windshield_rear,
+        shader = vehicle_nev_multiuv,
+        static = false,
+        boneWeight = trunk_bone 1.0,
+        scale = 0.000494505495,
+    }
+    model NEV_LiL8_SunroofF
+    {
+        mesh = vehicles/NEV_LiL8|LiL8_sunroof_f,
+        shader = vehicle_nev_multiuv,
+        scale = 0.000494505495,
+    }
+    model NEV_LiL8_SunroofR
+    {
+        mesh = vehicles/NEV_LiL8|LiL8_sunroof_r,
+        shader = vehicle_nev_multiuv,
+        scale = 0.000494505495,
+    }
+    model NEV_LiL8_QuarterL
+    {
+        mesh = vehicles/NEV_LiL8|LiL8_quarter_l,
+        shader = vehicle_nev_multiuv,
+        scale = 0.000494505495,
+    }
+    model NEV_LiL8_QuarterR
+    {
+        mesh = vehicles/NEV_LiL8|LiL8_quarter_r,
+        shader = vehicle_nev_multiuv,
+        scale = 0.000494505495,
+    }
+    model NEV_LiL8_SeatFL
+    {
+        mesh = vehicles/NEV_LiL8|LiL8_seat_fl,
+        texture = Vehicles/nev_lil8_cabin_green_white,
+        shader = vehiclewheel,
+        scale = 0.000494505495,
+    }
+    model NEV_LiL8_SeatFL_BrownWhite
+    {
+        mesh = vehicles/NEV_LiL8|LiL8_seat_fl,
+        texture = Vehicles/nev_lil8_cabin_brown_white,
+        shader = vehiclewheel,
+        scale = 0.000494505495,
+    }
+    model NEV_LiL8_SeatFL_GreyPurple
+    {
+        mesh = vehicles/NEV_LiL8|LiL8_seat_fl,
+        texture = Vehicles/nev_lil8_cabin_grey_purple,
+        shader = vehiclewheel,
+        scale = 0.000494505495,
+    }
+    model NEV_LiL8_SeatFL_BrownCoffee
+    {
+        mesh = vehicles/NEV_LiL8|LiL8_seat_fl,
+        texture = Vehicles/nev_lil8_cabin_brown_coffee,
+        shader = vehiclewheel,
+        scale = 0.000494505495,
+    }
+    model NEV_LiL8_SeatFR
+    {
+        mesh = vehicles/NEV_LiL8|LiL8_seat_fr,
+        texture = Vehicles/nev_lil8_cabin_green_white,
+        shader = vehiclewheel,
+        scale = 0.000494505495,
+    }
+    model NEV_LiL8_SeatFR_BrownWhite
+    {
+        mesh = vehicles/NEV_LiL8|LiL8_seat_fr,
+        texture = Vehicles/nev_lil8_cabin_brown_white,
+        shader = vehiclewheel,
+        scale = 0.000494505495,
+    }
+    model NEV_LiL8_SeatFR_GreyPurple
+    {
+        mesh = vehicles/NEV_LiL8|LiL8_seat_fr,
+        texture = Vehicles/nev_lil8_cabin_grey_purple,
+        shader = vehiclewheel,
+        scale = 0.000494505495,
+    }
+    model NEV_LiL8_SeatFR_BrownCoffee
+    {
+        mesh = vehicles/NEV_LiL8|LiL8_seat_fr,
+        texture = Vehicles/nev_lil8_cabin_brown_coffee,
+        shader = vehiclewheel,
+        scale = 0.000494505495,
+    }
+    model NEV_LiL8_SeatRL
+    {
+        mesh = vehicles/NEV_LiL8|LiL8_seat_rl,
+        texture = Vehicles/nev_lil8_cabin_green_white,
+        shader = vehiclewheel,
+        scale = 0.000494505495,
+    }
+    model NEV_LiL8_SeatRL_BrownWhite
+    {
+        mesh = vehicles/NEV_LiL8|LiL8_seat_rl,
+        texture = Vehicles/nev_lil8_cabin_brown_white,
+        shader = vehiclewheel,
+        scale = 0.000494505495,
+    }
+    model NEV_LiL8_SeatRL_GreyPurple
+    {
+        mesh = vehicles/NEV_LiL8|LiL8_seat_rl,
+        texture = Vehicles/nev_lil8_cabin_grey_purple,
+        shader = vehiclewheel,
+        scale = 0.000494505495,
+    }
+    model NEV_LiL8_SeatRL_BrownCoffee
+    {
+        mesh = vehicles/NEV_LiL8|LiL8_seat_rl,
+        texture = Vehicles/nev_lil8_cabin_brown_coffee,
+        shader = vehiclewheel,
+        scale = 0.000494505495,
+    }
+    model NEV_LiL8_SeatRM
+    {
+        mesh = vehicles/NEV_LiL8|LiL8_seat_rm,
+        texture = Vehicles/nev_lil8_cabin_green_white,
+        shader = vehiclewheel,
+        scale = 0.000494505495,
+    }
+    model NEV_LiL8_SeatRM_BrownWhite
+    {
+        mesh = vehicles/NEV_LiL8|LiL8_seat_rm,
+        texture = Vehicles/nev_lil8_cabin_brown_white,
+        shader = vehiclewheel,
+        scale = 0.000494505495,
+    }
+    model NEV_LiL8_SeatRM_GreyPurple
+    {
+        mesh = vehicles/NEV_LiL8|LiL8_seat_rm,
+        texture = Vehicles/nev_lil8_cabin_grey_purple,
+        shader = vehiclewheel,
+        scale = 0.000494505495,
+    }
+    model NEV_LiL8_SeatRM_BrownCoffee
+    {
+        mesh = vehicles/NEV_LiL8|LiL8_seat_rm,
+        texture = Vehicles/nev_lil8_cabin_brown_coffee,
+        shader = vehiclewheel,
+        scale = 0.000494505495,
+    }
+    model NEV_LiL8_SeatRR
+    {
+        mesh = vehicles/NEV_LiL8|LiL8_seat_rr,
+        texture = Vehicles/nev_lil8_cabin_green_white,
+        shader = vehiclewheel,
+        scale = 0.000494505495,
+    }
+    model NEV_LiL8_SeatRR_BrownWhite
+    {
+        mesh = vehicles/NEV_LiL8|LiL8_seat_rr,
+        texture = Vehicles/nev_lil8_cabin_brown_white,
+        shader = vehiclewheel,
+        scale = 0.000494505495,
+    }
+    model NEV_LiL8_SeatRR_GreyPurple
+    {
+        mesh = vehicles/NEV_LiL8|LiL8_seat_rr,
+        texture = Vehicles/nev_lil8_cabin_grey_purple,
+        shader = vehiclewheel,
+        scale = 0.000494505495,
+    }
+    model NEV_LiL8_SeatRR_BrownCoffee
+    {
+        mesh = vehicles/NEV_LiL8|LiL8_seat_rr,
+        texture = Vehicles/nev_lil8_cabin_brown_coffee,
+        shader = vehiclewheel,
+        scale = 0.000494505495,
+    }
+    model NEV_LiL8_WheelL
+    {
+        mesh = vehicles/NEV_LiL8|LiL8_wheel_L,
+        texture = Vehicles/nev_lil8_wheel_21,
+        shader = vehiclewheel,
+        scale = 0.000494505495,
+    }
+    model NEV_LiL8_WheelL_22
+    {
+        mesh = vehicles/NEV_LiL8_Wheel22|LiL8_wheel_L,
+        texture = Vehicles/nev_lil8_wheel_22,
+        shader = vehiclewheel,
+        scale = 0.000494505495,
+    }
+    model NEV_LiL8_WheelR
+    {
+        mesh = vehicles/NEV_LiL8|LiL8_wheel_R,
+        texture = Vehicles/nev_lil8_wheel_21,
+        shader = vehiclewheel,
+        scale = 0.000494505495,
+    }
+    model NEV_LiL8_WheelR_22
+    {
+        mesh = vehicles/NEV_LiL8_Wheel22|LiL8_wheel_R,
+        texture = Vehicles/nev_lil8_wheel_22,
+        shader = vehiclewheel,
+        scale = 0.000494505495,
+    }
+    model NEV_LiL8_ChargePortClosed
+    {
+        mesh = vehicles/NEV_LiL8_Parts|LiL8_charge_lid,
+        shader = vehicle_nev_multiuv,
+        scale = 0.000494505495,
+    }
+    model NEV_LiL8_ChargePortOpen
+    {
+        mesh = vehicles/NEV_LiL8_Parts|LiL8_charge_lid_open,
+        shader = vehicle_nev_multiuv,
+        scale = 0.000494505495,
+    }
+    model NEV_LiL8
+    {
+        mesh = vehicles/NEV_LiL8|LiL8_body,
+        shader = vehicle_nev_multiuv,
+        scale = 0.000494505495,
+    }
+    model NEV_LiL8_Cabin_GreenWhite
+    {
+        mesh = vehicles/NEV_LiL8_Parts|LiL8_cabin,
+        texture = Vehicles/nev_lil8_cabin_green_white,
+        shader = vehiclewheel,
+        scale = 0.000494505495,
+    }
+    model NEV_LiL8_Cabin_BrownWhite
+    {
+        mesh = vehicles/NEV_LiL8_Parts|LiL8_cabin,
+        texture = Vehicles/nev_lil8_cabin_brown_white,
+        shader = vehiclewheel,
+        scale = 0.000494505495,
+    }
+    model NEV_LiL8_Cabin_GreyPurple
+    {
+        mesh = vehicles/NEV_LiL8_Parts|LiL8_cabin,
+        texture = Vehicles/nev_lil8_cabin_grey_purple,
+        shader = vehiclewheel,
+        scale = 0.000494505495,
+    }
+    model NEV_LiL8_Cabin_BrownCoffee
+    {
+        mesh = vehicles/NEV_LiL8_Parts|LiL8_cabin,
+        texture = Vehicles/nev_lil8_cabin_brown_coffee,
+        shader = vehiclewheel,
+        scale = 0.000494505495,
+    }
+    model NEV_LiL8_Spare
+    {
+        mesh = vehicles/NEV_LiL8_Parts|LiL8_spare,
+        texture = Vehicles/nev_lil8_options,
+        shader = vehiclewheel,
+        scale = 0.000494505495,
+    }
+    model NEV_LiL8_Lit
+    {
+        mesh = vehicles/NEV_LiL8_Parts|LiL8_screen,
+        texture = Vehicles/nev_lil8_screen,
+        shader = vehicle_nev_screen,
+        static = true,
+        scale = 0.000494505495,
+    }
+    model NEV_LiL8_RoofStowed_GreenWhite
+    {
+        mesh = vehicles/NEV_LiL8_Parts|LiL8_roof_stowed,
+        texture = Vehicles/nev_lil8_cabin_green_white,
+        shader = vehiclewheel,
+        static = true,
+        scale = 0.000494505495,
+    }
+    model NEV_LiL8_RoofOpen_GreenWhite
+    {
+        mesh = vehicles/NEV_LiL8_Parts|LiL8_roof_open,
+        texture = Vehicles/nev_lil8_cabin_green_white,
+        shader = vehiclewheel,
+        static = true,
+        scale = 0.000494505495,
+    }
+    model NEV_LiL8_RoofStowed_BrownWhite
+    {
+        mesh = vehicles/NEV_LiL8_Parts|LiL8_roof_stowed,
+        texture = Vehicles/nev_lil8_cabin_brown_white,
+        shader = vehiclewheel,
+        static = true,
+        scale = 0.000494505495,
+    }
+    model NEV_LiL8_RoofOpen_BrownWhite
+    {
+        mesh = vehicles/NEV_LiL8_Parts|LiL8_roof_open,
+        texture = Vehicles/nev_lil8_cabin_brown_white,
+        shader = vehiclewheel,
+        static = true,
+        scale = 0.000494505495,
+    }
+    model NEV_LiL8_RoofStowed_GreyPurple
+    {
+        mesh = vehicles/NEV_LiL8_Parts|LiL8_roof_stowed,
+        texture = Vehicles/nev_lil8_cabin_grey_purple,
+        shader = vehiclewheel,
+        static = true,
+        scale = 0.000494505495,
+    }
+    model NEV_LiL8_RoofOpen_GreyPurple
+    {
+        mesh = vehicles/NEV_LiL8_Parts|LiL8_roof_open,
+        texture = Vehicles/nev_lil8_cabin_grey_purple,
+        shader = vehiclewheel,
+        static = true,
+        scale = 0.000494505495,
+    }
+    model NEV_LiL8_RoofStowed_BrownCoffee
+    {
+        mesh = vehicles/NEV_LiL8_Parts|LiL8_roof_stowed,
+        texture = Vehicles/nev_lil8_cabin_brown_coffee,
+        shader = vehiclewheel,
+        static = true,
+        scale = 0.000494505495,
+    }
+    model NEV_LiL8_RoofOpen_BrownCoffee
+    {
+        mesh = vehicles/NEV_LiL8_Parts|LiL8_roof_open,
+        texture = Vehicles/nev_lil8_cabin_brown_coffee,
+        shader = vehiclewheel,
+        static = true,
+        scale = 0.000494505495,
+    }
+    model NEV_LiL8_RoofLit
+    {
+        mesh = vehicles/NEV_LiL8_Parts|LiL8_roof_lit,
+        texture = Vehicles/nev_lil8_screen,
+        shader = vehicle_nev_screen,
+        static = true,
+        scale = 0.000494505495,
+    }
+    model NEV_LiL8Burnt
+    {
+        mesh = vehicles/NEV_LiL8Burnt|LiL8_burnt,
+        texture = Vehicles/nev_lil8_burnt,
+        shader = vehiclewheel,
+        scale = 0.000494505495,
+    }
+}

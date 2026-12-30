@@ -1,0 +1,36 @@
+/* Copyright (c) 2026 熊叔
+   This Source Code Form is subject to the terms of the Mozilla Public
+   License, v. 2.0. If a copy of the MPL was not distributed with this
+   file, You can obtain one at https://mozilla.org/MPL/2.0/. */
+module NEV_LiL8
+{
+    imports
+    {
+        Base
+    }
+
+    /* 原版的后备箱和手套箱容量小，这两件用本车自己的 */
+    item LiL8Trunk
+    {
+        DisplayCategory = VehicleMaintenance,
+        Weight = 35.0,
+        ItemType = base:normal,
+        Icon = CarTrunk,
+        MaxCapacity = 150,
+        ConditionAffectsCapacity = true,
+        ConditionMax = 100,
+        ChanceToSpawnDamaged = 100,
+        MechanicsItem = true,
+    }
+
+    item LiL8GloveBox
+    {
+        DisplayCategory = VehicleMaintenance,
+        Weight = 3.0,
+        ItemType = base:normal,
+        Icon = GloveBox,
+        MaxCapacity = 10,
+        ConditionMax = 100,
+        MechanicsItem = true,
+    }
+}
