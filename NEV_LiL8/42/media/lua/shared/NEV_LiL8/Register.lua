@@ -29,6 +29,8 @@ NEVLib.Registry.register("Base.NEV_LiL8", {
     fridge = true,
     camping = true,
     campingKW = 1.5,
+    -- 露营睡觉按原版最好的床算；只装了旧核心库时不写这个键，免得被当成未知键报错，床仍按一般的算
+    campingBed = NEVLib.Registry.DEFAULTS.campingBed and "goodBed" or nil,
     airFilter = true,
     -- 尾门和车厢相通，净化时也要关好
     cabinSealParts = { "DoorFrontLeft", "DoorFrontRight", "DoorRearLeft", "DoorRearRight",
