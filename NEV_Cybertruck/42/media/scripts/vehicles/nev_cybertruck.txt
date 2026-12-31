@@ -601,6 +601,9 @@ module Base
            are added where the line is written (VehicleScript.Load walks the block's elements in order), so the line
            sits here, after the glove box written out above, not up with the other templates. */
         template = NEVFrunk,
+        /* the frunk car's E keys (in front: the lid only; at a front wheel: the mechanics window), merged into the
+           lid and the tires the templates above brought */
+        template! = NEVFrunkUse,
         part TireFrontLeft
         {
             model InflatedTirePlusWheel
