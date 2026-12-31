@@ -56,6 +56,8 @@ Registry.DEFAULTS = {
     fridgeKW = Registry.VANILLA_FRIDGE_LOAD * Registry.VANILLA_LOAD_KW / 6,
     camping = true,
     campingKW = 1.5,
+    -- 露营模式下睡觉按哪种原版床算（Registry.CAMPING_BEDS 之一，NEVLib/Camping）
+    campingBed = "averageBed",
     airFilter = true,
     -- parts that must be installed, unbroken and closed for the air filter:
     -- a saloon's; hatchbacks / SUVs add their TrunkDoor
@@ -181,6 +183,8 @@ Registry.REQUIRED = { "powertrain", "massKg", "idleKW", "driveA", "driveB", "hea
 -- 锚定原版的库常量不列在这里。
 Registry.ADVISED = { "campingKW", "regenEfficiency", "cabinSealParts", "initialSocMin", "initialSocMax", "chargePortSide" }
 Registry.POWERTRAINS = { BEV = true, EREV = true }
+-- 原版的三档床（ISWorldObjectContextMenu.getBedQuality），差的就是原版车座，露营不会更差
+Registry.CAMPING_BEDS = { averageBed = true, goodBed = true }
 Registry.PORT_SIDES = { FrontLeft = true, FrontRight = true, RearLeft = true, RearRight = true }
 local spareTireSides = { Front = true, Rear = true, Left = true, Right = true }
 
@@ -251,6 +255,9 @@ function Registry.validate(full)
     end
     if full.chargePortSide ~= nil and not Registry.PORT_SIDES[full.chargePortSide] then
         problems[#problems + 1] = "chargePortSide " .. tostring(full.chargePortSide)
+    end
+    if not Registry.CAMPING_BEDS[full.campingBed] then
+        problems[#problems + 1] = "campingBed " .. tostring(full.campingBed) .. " (averageBed / goodBed)"
     end
     if full.powertrain == "EREV" and not (full.real and full.real.rexKW and full.real.rexKW > 0) then
         problems[#problems + 1] = "EREV without rexKW"

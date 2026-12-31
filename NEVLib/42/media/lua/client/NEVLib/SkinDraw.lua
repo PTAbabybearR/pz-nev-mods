@@ -6,7 +6,7 @@
 -- NEV Lib: drawing tools for a car's own look (NEVLib/DashSkin): pictures, texts in design sizes, hit areas, the
 -- list of the check view, and the picture kept between readings. Coordinates are design pixels from the panel's top
 -- left, times the scale s.
---   local D = NEVLib.SkinDraw.new("NEV_LiL6/screen", ART)   pictures media/ui/<folder>/<name>.png, their places in ART
+--   local D = NEVLib.SkinDraw.new("NEV_LiL6/screen", ART)   图片在 media/ui/<folder>/<名>.png（folder 为空时是 media/ui/<名>.png），位置在 ART
 require "NEVLib/Util"
 require "NEVLib/DashInfo"
 require "NEVLib/Dashboard"
@@ -288,9 +288,11 @@ end
 function SkinDraw.new(folder, art)
     local D = {}
     local TEX = {}
+    -- 没有目录的图直接放在 media/ui/ 下
+    local dir = (folder and folder ~= "") and ("media/ui/" .. folder .. "/") or "media/ui/"
 
     function D.tex(name)
-        if TEX[name] == nil then TEX[name] = getTexture("media/ui/" .. folder .. "/" .. name .. ".png") or false end
+        if TEX[name] == nil then TEX[name] = getTexture(dir .. name .. ".png") or false end
         return TEX[name] or nil
     end
 

@@ -11,7 +11,17 @@
 --       art = { 图名 = { x, y, 宽, 高 } },   图片位置，从车的中心算
 --       paints = { "silver", ... },    皮肤贴图名里的漆名；认不出时用第一个
 --       blocks = { TireFrontLeft = { x, y, 宽, 高, 圆角 }, ... },   体检图里画成色块的零件
+--       以下都可省，不写就和核心库默认的一样：
+--       colors = { text = "f2f4f6", ... },  只写要换的颜色（6 位十六进制、{ r = 0.1, g = 0.2, b = 0.3 } 或 { 0.1, 0.2, 0.3 }，0–1），键名见下面的 DEFAULT。
+--                                       hud 是抬头显示的字，没写跟 white；modeLine 是选中的能源模式下面那道线，没写跟 blue
+--       panel = { big = "NEV_X/screen/panel", small = "NEV_X/screen/panel_small" },   底板，media/ui/ 下的路径，不带 .png，可以带子目录也可以不带；
+--                                       关机压暗用同名加 _mask 的遮罩。两种大小各给各的，没给的那种用默认
+--       digits = { folder = "NEV_X/screen", art = { dr_0 = { 0, 0, 宽, 高 }, ... } },   续航大数字的字形：dr_0–dr_9 和 dr_dot；
+--                                       folder 不写时字形直接放在 media/ui/ 下
+--       floor = { image = "NEV_X/screen/floor", a = 0.5 },   俯视图和体检图车下的光斑：换图、调浓度，两项都可省
 --   })
+-- 颜色表只给字、色块和图标着色；底板和抬头显示的阴影是有颜色的图，一律按原色画。车外的充电条（NEVLib/ChargeUI）不跟着换。
+-- 旁边打开的「更多」和选项列表（NEVLib/ChoiceList）取同一份颜色。
 -- 只管外观：显示什么、点了做什么由 NEVLib/Cockpit 和 NEVLib/DashInfo 定。两部分都由驾驶位的面板（NEVLib/DashPanel）画：
 -- 面板和中控屏一样大，抬头显示画在它的上沿以外，那里的鼠标不归面板，点击照常落到游戏里。「更多」是单独的小面板。
 -- 两种大小（沙盒选项 DashSize）：默认，以及和原版仪表盘一样大的 small。画法只有一份，不同的数写在各自的表里（下面的 g，
@@ -95,7 +105,10 @@ end
 
 local FIT = 0.8                  -- a text that would have to shrink below this is left out
 
-local C = {
+-- 底板、抬头显示的阴影这种自带颜色的图按原色画，不拿颜色表去乘：换了 white 也不会把底板染色
+local WHITE = { r = 1, g = 1, b = 1 }
+
+local DEFAULT = {
     text = rgb("f2f4f6"), dim = rgb("8b9199"), icon = rgb("c5cad0"), button = rgb("a5abb2"), faint = rgb("5b6067"),
     off = rgb("43474c"), mode = rgb("7d838a"), ok = rgb("3fe08a"), warn = rgb("ffb02e"), crit = rgb("ff4d4d"),
     blue = rgb("4c8bff"), blueText = rgb("6ea0ff"), ring = rgb("3d7dff"), red = rgb("ff3b30"), snow = rgb("ff9a2e"),
@@ -103,8 +116,35 @@ local C = {
     regen = DashInfo.COLORS.regen, charge = DashInfo.COLORS.charge, hacked = DashInfo.COLORS.orange,
     pill = rgb("2b2007"), pillEdge = rgb("7a5a20"), pillCrit = rgb("2b0a0a"), pillCritEdge = rgb("8a2a2a"),
 }
-Screen.colors, Screen.radius = C, 22          -- for the panels that open beside it (NEVLib/ChoiceList)
-local LEVEL = { ok = C.ok, warn = C.warn, crit = C.crit, none = C.crit }
+DEFAULT.hud, DEFAULT.modeLine = DEFAULT.white, DEFAULT.blue
+Screen.DEFAULT_COLORS = DEFAULT
+
+-- 颜色表和按状态取色的几张表，跟着这台车的外观走（面板的 nevSkin.palette），画的时候现取
+local function palette(C)
+    return {
+        C = C,
+        LEVEL = { ok = C.ok, warn = C.warn, crit = C.crit, none = C.crit },
+        KEY = { hacked = C.hacked, warn = C.warn, on = C.ok, off = C.text },
+        CHECK = { title = C.dim, text = C.text, track = C.track, ok = C.ok, warn = C.warn, crit = C.crit, none = C.crit },
+        REX = { on = C.blueText, idle = C.dim, noFuel = C.warn, broken = C.crit },
+        STATE = { on = C.ok, off = C.button, warn = C.warn, bad = C.crit, camp = C.blueText },
+        AIR = { on = C.ok, unsealed = C.warn, off = C.dim },
+    }
+end
+Screen.palette = palette(DEFAULT)
+Screen.colors, Screen.radius = DEFAULT, 22    -- for the panels that open beside it (NEVLib/ChoiceList)
+
+-- 一张图：media/ui/<路径>.png，路径可以带子目录，也可以只是 media/ui/ 下的文件名
+local function picture(path)
+    local folder, name = string.match(path, "^(.*)/([^/]+)$")
+    if not name then folder, name = nil, path end
+    return { draw = SkinDraw.new(folder, {}), name = name }
+end
+-- 默认的底板（关机压暗的遮罩是同名加 _mask）、车下的光斑、续航大数字
+Screen.PANEL = { draw = D, name = "panel" }
+Screen.FLOOR = { draw = D, name = "floor" }
+Screen.DIGITS = D
+Small.PANEL = Screen.PANEL      -- 小尺寸的底板单独给：车只换了大的，小的还是默认
 
 ---------------------------------------------------------------------------
 -- Layout
@@ -146,7 +186,8 @@ local function rangeTip(r)
 end
 
 function Screen.drawHead(self, s, r)
-    local g = self.nevSkin.HEAD
+    local g, P = self.nevSkin.HEAD, self.nevSkin.palette
+    local C, LEVEL = P.C, P.LEVEL
     local label, number, unit, color, tip = T("IGUI_NEV_Cockpit_Range"), tostring(r.rangeKm), "km", C.dim, rangeTip(r)
     local big = C.text
     if r.charge then
@@ -168,7 +209,7 @@ function Screen.drawHead(self, s, r)
     end
     text(self, s, label, g.x, g.y, g.size, color, nil, { max = g.max })
     if number then
-        local w = digits(self, s, number, g.nx, g.ny, "r", big, nil, nil, g.nk)
+        local w = self.nevSkin.DIGITS.digits(self, s, number, g.nx, g.ny, "r", big, nil, nil, g.nk)
         if unit ~= "" then text(self, s, unit, g.nx + w + g.gap, g.uy, g.usize, C.dim, nil, { max = g.umax - w }) end
     else
         text(self, s, unit, g.x, g.fy, g.fsize, C.text, nil, { max = g.umax })
@@ -176,17 +217,16 @@ function Screen.drawHead(self, s, r)
     if tip then hit(self, s, g.hit[1], g.hit[2], g.hit[3], g.hit[4], nil, tip) end
 end
 
-local KEY = { hacked = C.hacked, warn = C.warn, on = C.ok, off = C.text }
 function Screen.drawKey(self, s, r)
     local k = Cockpit.key(self, r)
     local g = self.nevSkin.KEY
-    icon(self, s, k.icon, g.x, g.y, g.size, KEY[k.state])
+    icon(self, s, k.icon, g.x, g.y, g.size, self.nevSkin.palette.KEY[k.state])
     hit(self, s, g.x - g.area / 2, g.y - g.area / 2, g.area, g.area, k.action, k.tip)
 end
 
 -- o: icon, side, sideTip, frac, color, ring, regen, charging, tip, percent colour
 function Screen.drawBar(self, s, cy, o)
-    local g = self.nevSkin.BAR
+    local g, C = self.nevSkin.BAR, self.nevSkin.palette.C
     icon(self, s, o.icon, g.icon, cy, g.isize, C.icon)
     if o.side then
         image(self, s, "tri_" .. o.side, g.tri, cy - g.th / 2, g.tw, g.th, C.warn)
@@ -218,7 +258,8 @@ function Screen.drawBar(self, s, cy, o)
 end
 
 function Screen.drawBars(self, s, r)
-    local v = r.vehicle
+    local v, P = r.vehicle, self.nevSkin.palette
+    local C, LEVEL = P.C, P.LEVEL
     local level = DashInfo.socLevel(r.soc)
     Screen.drawBar(self, s, self.nevSkin.BAR.bat, {
         icon = "bat", side = DashInfo.chargePortSide(v), sideKey = "IGUI_NEV_Cockpit_ChargePort", frac = r.soc,
@@ -250,7 +291,7 @@ end
 
 -- frontY, rearY: other heights, where a tip or the charging cable is in their place
 function Screen.drawTyres(self, s, r, where, frontY, rearY)
-    local g, CX = self.nevSkin.TYRES, self.nevSkin.CX
+    local g, CX, C = self.nevSkin.TYRES, self.nevSkin.CX, self.nevSkin.palette.C
     for i, t in ipairs(r.tyres) do
         local p = g[where][i]
         local px, py = CX + p[1], (i > 2 and rearY or i <= 2 and frontY) or p[2]
@@ -267,16 +308,23 @@ end
 
 function Screen.drawNear(self, s, r, top, tip)
     if not r.near then return end
+    local C = self.nevSkin.palette.C
     for _, side in ipairs({ "f", "b", "l", "r" }) do
         local a = r.near[side]
         if a then image(self, s, "near_" .. side, self.nevSkin.MX, (side == "f" and top and not tip) and -40 or 0, MW, 194, C.red, a) end
     end
 end
 
+-- 车下的光斑。按黑底画的：放到浅色底板上的车可以换图或调淡（Screen.new 的 floor）
+function Screen.drawFloor(self, s, CX)
+    local f = self.nevSkin.FLOOR
+    f.draw.image(self, s, f.name, CX - 95, 5, 190, 190, nil, f.a)
+end
+
 function Screen.drawCar(self, s, r)
     local tip = r.tips[1] ~= nil
     local paint = r.paint
-    local CX, MX = self.nevSkin.CX, self.nevSkin.MX
+    local CX, MX, C = self.nevSkin.CX, self.nevSkin.MX, self.nevSkin.palette.C
     if self.nevRear then
         image(self, s, "road", MX, 0, MW, 194)
         image(self, s, "shadow", CX - 65, 171, 130, 26)
@@ -284,7 +332,7 @@ function Screen.drawCar(self, s, r)
         Screen.drawTyres(self, s, r, "rear")
     else
         local k, cy = tip and 0.72 or 1, tip and 117 or 105
-        image(self, s, "floor", CX - 95, 5, 190, 190)
+        Screen.drawFloor(self, s, CX)
         carImage(self, s, "car_" .. paint, cy, k)
         for _, id in ipairs(PATCH_ORDER) do
             if r.open[id] then carImage(self, s, "car_" .. paint .. "_" .. PATCHES[id], cy, k) end
@@ -315,7 +363,7 @@ local function tipCrit(r) return r.tips[1] ~= nil and r.tipAbout[1].crit == true
 function Screen.drawTip(self, s, r)
     local str, w, wide = tipText(self, s, r)
     if not str then return end
-    local g = self.nevSkin.TIP
+    local g, C = self.nevSkin.TIP, self.nevSkin.palette.C
     local crit = tipCrit(r)
     local c = crit and C.crit or C.warn
     local x = w <= g.gap and (self.nevSkin.W - w) / 2 or g.left + (wide - w) / 2
@@ -332,14 +380,13 @@ end
 -- The check view: in the place of the left, middle and right parts
 ---------------------------------------------------------------------------
 
-local CHECK = { title = C.dim, text = C.text, track = C.track, ok = C.ok, warn = C.warn, crit = C.crit, none = C.crit }
-
 function Screen.drawCheck(self, s0, r)
     local g = self.nevSkin
+    local P = g.palette
     local s, CX, MX, cy = s0 * g.K, g.CX, g.MX, 105
     local function back() self.nevCheck = nil end
     hit(self, s, MX, 0, MW, 194, back, T("IGUI_NEV_Cockpit_CheckClose"))
-    image(self, s, "floor", CX - 95, 5, 190, 190)
+    Screen.drawFloor(self, s, CX)
     carImage(self, s, "check_body", cy, 1)
     local function partHit(id, e, x, y, w, h)
         hit(self, s, x, y, w, h, back, function()
@@ -349,27 +396,25 @@ function Screen.drawCheck(self, s0, r)
         end)
     end
     for id, e in pairs(r.parts.byId) do
-        local c = LEVEL[Cockpit.partLevel(e.cond)]
+        local c = P.LEVEL[Cockpit.partLevel(e.cond)]
         local art, b = g.art["check_" .. id], g.blocks[id]
         if art then
             carImage(self, s, e.cond and "check_" .. id or "check_" .. id .. "_o", cy, 1, c)
             partHit(id, e, CX + art[1], cy + art[2], art[3], art[4])
         elseif b then
             pill(self, s, MX + b[1], b[2], b[3], b[4], b[5], c)
-            if not e.cond then pill(self, s, MX + b[1] + 1.5, b[2] + 1.5, b[3] - 3, b[4] - 3, 1, C.black) end
+            if not e.cond then pill(self, s, MX + b[1] + 1.5, b[2] + 1.5, b[3] - 3, b[4] - 3, 1, P.C.black) end
             partHit(id, e, MX + b[1], b[2], b[3], b[4])
         end
     end
     local o = g.LIST
-    SkinDraw.checkList(self, s0, r, o.left, o.w, T("IGUI_NEV_Cockpit_CheckOuter"), r.parts.outer, CHECK, o)
-    SkinDraw.checkList(self, s0, r, o.right, o.w, T("IGUI_NEV_Cockpit_CheckHidden"), r.parts.hidden, CHECK, o)
+    SkinDraw.checkList(self, s0, r, o.left, o.w, T("IGUI_NEV_Cockpit_CheckOuter"), r.parts.outer, P.CHECK, o)
+    SkinDraw.checkList(self, s0, r, o.right, o.w, T("IGUI_NEV_Cockpit_CheckHidden"), r.parts.hidden, P.CHECK, o)
 end
 
 ---------------------------------------------------------------------------
 -- Right: gear, clock, energy mode, range extender
 ---------------------------------------------------------------------------
-
-local REX = { on = C.blueText, idle = C.dim, noFuel = C.warn, broken = C.crit }
 
 local function rexWhy(r)
     if r.rex ~= "idle" then return r.rex end
@@ -378,7 +423,8 @@ local function rexWhy(r)
 end
 
 function Screen.drawRight(self, s, r)
-    local g = self.nevSkin.RIGHT
+    local g, P = self.nevSkin.RIGHT, self.nevSkin.palette
+    local C = P.C
     local left, right = g.x, g.r
     local _, tipW = tipText(self, s, r)
     local free, x = tipW <= self.nevSkin.TIP.gap, left      -- else the tip lies over the gear and the temperature
@@ -409,7 +455,7 @@ function Screen.drawRight(self, s, r)
         local w = text(self, s, label, mx, g.my, g.msize, c, align, { max = g.mmax })
         if m.active then
             local lx = i == 1 and mx or (i == 2 and mx - w / 2 or mx - w)
-            pill(self, s, lx + g.inset, g.line, w - 2 * g.inset, 3, 1.5, noFuel and C.warn or C.blue)
+            pill(self, s, lx + g.inset, g.line, w - 2 * g.inset, 3, 1.5, noFuel and C.warn or C.modeLine)
         end
         hit(self, s, left + (i - 1) * cell, g.mhit, cell, g.mh, m.action, function()
             local tip = m.active and noFuel and T("IGUI_NEV_Dash_FuelModeNoFuel") or label
@@ -417,7 +463,7 @@ function Screen.drawRight(self, s, r)
         end)
     end
     if r.rex then
-        local c = REX[r.rex]
+        local c = P.REX[r.rex]
         icon(self, s, "gen", left + g.ricon, g.ry, g.risize, c)
         local lx = left + g.rx
         lx = lx + text(self, s, T("IGUI_NEV_Cockpit_Rex"), lx, g.ry, g.rsize, C.text, nil, { max = g.rmax }) + g.rgap
@@ -433,14 +479,13 @@ end
 ---------------------------------------------------------------------------
 
 local DOCK = { "lock", "light", "heat", "trunk", "fridge", "camp" }
-local STATE = { on = C.ok, off = C.button, warn = C.warn, bad = C.crit, camp = C.blueText }
-
 function Screen.drawDock(self, s)
-    local list = {}
+    local list, P = {}, self.nevSkin.palette
+    local C = P.C
     for _, name in ipairs(DOCK) do
         local b = Cockpit.button(self, name)
         if b then
-            b.icon, b.color, b.label = name, STATE[b.state], T(b.text)
+            b.icon, b.color, b.label = name, P.STATE[b.state], T(b.text)
             list[#list + 1] = b
         end
     end
@@ -499,14 +544,18 @@ local function hudRange(self, s, name, number, x, right, c, a)
     if number then text(self, s, unit, x, cy + 1, 20, c, nil, { shadow = true, a = a }) end
 end
 
-function Screen.hudColor(r) return r.snowing and C.snow or C.white end
+function Screen.hudColor(self, r)
+    local C = self.nevSkin.palette.C
+    return r.snowing and C.snow or C.hud
+end
 
 -- everything but the arc, which moves every frame
 function Screen.drawHud(self, s, r, a)
-    local base, HX = Screen.hudColor(r), self.nevSkin.HX
+    local base, HX, P = Screen.hudColor(self, r), self.nevSkin.HX, self.nevSkin.palette
+    local C, LEVEL = P.C, P.LEVEL
     local HC = HX + Screen.HUD_W / 2
     local shadow = ART.hud_shadow
-    image(self, s, "hud_shadow", HC - shadow[3] / 2, HY - 12, shadow[3], shadow[4], C.white, a)
+    image(self, s, "hud_shadow", HC - shadow[3] / 2, HY - 12, shadow[3], shadow[4], WHITE, a)
     local kmh = tostring(r.kmh)
     digits(self, s, kmh, HC - digitsWidth(kmh, "v") / 2, HY + 19, "v", base, a, true)
     -- gear, snowflake, km/h, clock: one centred line
@@ -587,19 +636,18 @@ function Screen.placeMore(m)
 end
 
 -- never thinner than a pixel of the screen: a thinner one is rounded away
-local function rule(m, s, y, w) pill(m, s, 1, y, w - 2, math.max(1, 1 / s), 0, C.line) end
-
-local AIR = { on = C.ok, unsealed = C.warn, off = C.dim }
+local function rule(m, s, y, w, C) pill(m, s, 1, y, w - 2, math.max(1, 1 / s), 0, C.line) end
 
 function Screen.moreRows(self, r)
-    local rows = {}
+    local rows, P = {}, self.nevSkin.palette
+    local C = P.C
     local function add(name, key, value, color, action)
         rows[#rows + 1] = { icon = name, label = T(key), value = value, color = color, action = action }
     end
     local rex = r.rex or "broken"
-    add("gen", "IGUI_NEV_Cockpit_Rex", T("IGUI_NEV_Cockpit_Rex_" .. rex) .. "  " .. T("IGUI_NEV_Cockpit_RexWhy_" .. rexWhy(r)), REX[rex])
+    add("gen", "IGUI_NEV_Cockpit_Rex", T("IGUI_NEV_Cockpit_Rex_" .. rex) .. "  " .. T("IGUI_NEV_Cockpit_RexWhy_" .. rexWhy(r)), P.REX[rex])
     local air = NEVLib.AirFilter.state(r.vehicle)
-    add("air", "IGUI_NEV_Cockpit_Air", T("IGUI_NEV_Cockpit_Air_" .. air), AIR[air])
+    add("air", "IGUI_NEV_Cockpit_Air", T("IGUI_NEV_Cockpit_Air_" .. air), P.AIR[air])
     add("plug", "IGUI_NEV_Cockpit_V2L", not r.v2l and T("IGUI_NEV_Cockpit_V2LOff")
         or (r.v2lHours and T("IGUI_NEV_Cockpit_V2LHours", Cockpit.hoursText(r.v2lHours)) or T("IGUI_NEV_Cockpit_V2LOn")), r.v2l and C.ok or C.dim)
     local b = Cockpit.button(self, "screen")
@@ -620,20 +668,20 @@ function Screen.drawMore(m)
     local s = self.nevLayout.s
     local r = Screen.read(self)
     m.nevHits = {}
-    local g = self.nevSkin.MORE
+    local g, C = self.nevSkin.MORE, self.nevSkin.palette.C
     local W, H = g.W, moreHeight(g)
     pill(m, s, 0, 0, W, H, 22, C.edge)
     pill(m, s, 1, 1, W - 2, H - 2, 21, C.black)
     for i, row in ipairs(Screen.moreRows(self, r)) do
         local cy = 6 + (i - 0.5) * g.ROW
-        if i > 1 then rule(m, s, cy - g.ROW / 2, W) end
+        if i > 1 then rule(m, s, cy - g.ROW / 2, W, C) end
         icon(m, s, row.icon, g.icon, cy, g.isize, row.color == C.dim and C.button or row.color)
         local w = text(m, s, row.label, g.x, cy, g.size, C.text, nil, { max = 100 })
         text(m, s, row.value, W - 16, cy, g.value, row.color, "right", { max = W - g.x - w - 28 })
         if row.action then hit(m, s, 0, cy - g.ROW / 2, W, g.ROW, row.action) end
     end
     local y = 6 + g.ROW * moreRows()
-    rule(m, s, y, W)
+    rule(m, s, y, W, C)
     text(m, s, T("IGUI_NEV_Cockpit_Trip"), 16, y + g.title, g.tsize, C.dim)
     local t = self.nevTrip
     if not t then
@@ -669,7 +717,8 @@ function Screen.drawFrame(self)
     if not self.nevLayout or self.nevLayout.key ~= SkinDraw.layoutKey(num) then Screen.applyLayout(self) end
     local L = self.nevLayout
     Screen.setOuter(self, L, self.vehicle:isEngineRunning())
-    image(self, L.s, "panel", 0, 0, self.nevSkin.W, self.nevSkin.H, C.white, 1)
+    local p = self.nevSkin.PANEL
+    p.draw.image(self, L.s, p.name, 0, 0, self.nevSkin.W, self.nevSkin.H, WHITE, 1)
 end
 
 -- Everything but the arc and the tooltip, with the hit areas.
@@ -688,7 +737,10 @@ function Screen.drawPicture(self, s, r, flick)
     -- off: the whole screen darker; a crash: it flickers
     local dark = (r.powered or r.charge or r.refuel) and 0 or 0.3
     dark = math.max(dark, (1 - flick) * 0.6)
-    if dark > 0 then image(self, s, "panel_mask", 0, 0, self.nevSkin.W, self.nevSkin.H, C.black, dark) end
+    if dark > 0 then
+        local p = self.nevSkin.PANEL
+        p.draw.image(self, s, p.name .. "_mask", 0, 0, self.nevSkin.W, self.nevSkin.H, self.nevSkin.palette.C.black, dark)
+    end
     if not self.nevCheck then Screen.drawTip(self, s, r) end
     if r.running then Screen.drawHud(self, s * self.nevSkin.HUD_K, r, flick) end
 end
@@ -702,7 +754,7 @@ function Screen.drawContents(self)
     local flick = self:nevFlickAlpha(1)
     local view = (self.nevRear and 1 or 0) + (self.nevCheck and 2 or 0) + (self.nevMore and 4 or 0)
     SkinDraw.show(self, s, r, flick, view, self.nevRegen or (r.charge and not r.charge.held) or r.rangeLevel == "crit", Cockpit.changed(self), Screen.drawPicture)
-    if r.running then Screen.drawArc(self, s * self.nevSkin.HUD_K, Cockpit.power(self), Screen.hudColor(r), flick) end
+    if r.running then Screen.drawArc(self, s * self.nevSkin.HUD_K, Cockpit.power(self), Screen.hudColor(self, r), flick) end
     Dashboard.drawTooltip(self, L)
 end
 
@@ -721,13 +773,39 @@ end
 -- 一台车的外观
 ---------------------------------------------------------------------------
 
+-- 车自己的颜色：默认表上换掉写了的几项
+local function colorsOf(own)
+    local C = {}
+    for k, v in pairs(DEFAULT) do C[k] = v end
+    for k, v in pairs(own) do
+        if DEFAULT[k] == nil then Util.log("WARN", { where = "CentreScreen.new", problem = "unknown colour " .. tostring(k) }) end
+        if type(v) == "string" then v = rgb(v)
+        elseif type(v) == "table" and v.r == nil then v = { r = v[1], g = v[2], b = v[3] } end
+        C[k] = v
+    end
+    if not own.hud then C.hud = C.white end
+    if not own.modeLine then C.modeLine = C.blue end
+    return C
+end
+
 function Screen.new(o)
     local car = setmetatable({}, { __index = Screen })
     car.art, car.blocks = o.art, o.blocks
     car.pictures = SkinDraw.new(o.folder, o.art)
     function car.paint(vehicle) return SkinDraw.paint(vehicle, o.paints) end
+    if o.colors then
+        car.colors = colorsOf(o.colors)
+        car.palette = palette(car.colors)
+    end
+    if o.digits then car.DIGITS = SkinDraw.new(o.digits.folder, o.digits.art) end
+    if o.floor then
+        local f = o.floor.image and picture(o.floor.image) or Screen.FLOOR
+        car.FLOOR = { draw = f.draw, name = f.name, a = o.floor.a }
+    end
     local small = {}
     for k, v in pairs(Small) do small[k] = v end
+    if o.panel and o.panel.big then car.PANEL = picture(o.panel.big) end
+    if o.panel and o.panel.small then small.PANEL = picture(o.panel.small) end
     car.small = setmetatable(small, { __index = car })
     NEVLib.DashSkin.register(o.name, car)
     return car

@@ -21,13 +21,25 @@
 -- cars around; a far car's gap shows within 500 ms). A car entering the list is applied once in full (spawned,
 -- loaded, came back in range). The scan reads the item parts above (Nearby.watchParts); this looks at its own only
 -- when the scan saw one change.
+-- 联机时服务器只要换了这台车的任何零件模型（别人拆装轮胎、车门），就把整车的模型清单发过来，客户端照单全换
+-- （VehiclePartModels.parse）：只有这边摆的造型被收掉（L6、L8 的护杠，脚本里 setAllModelsVisible = false，服务器从不显示），
+-- 这边藏起、服务器那边显示着的又被摆回来（降窗时让开的车窗护栏、Cybertruck 尾门拆掉后护杠的上半截）。清单不触发 Lua
+-- 事件，零件物品也没变，所以每次扫描（500 ms）都看一眼：
+--   有这边独有的造型：拿其中一个当哨兵再摆一次（HideWhenOpen.keepModel，已经在就什么都不做），引擎给出的模型对象换了
+--                     就是清单到过，整车重摆。清单是整份换的，哨兵还在其余的也都还在，只看它一个就够；
+--   没有，但有藏起的：每个再藏一次（不在就什么都不做），并让引擎补画血迹和破损（看不出这次有没有真的藏，只有降着窗
+--                     或拆了尾门的车才走这里）。
+-- 单机没有清单，不看。
 require "NEVLib/Util"
 require "NEVLib/Armor"
 require "NEVLib/CabinView"
 require "NEVLib/Nearby"
 require "NEVLib/Schedule"
 
-local Util, Armor, Nearby, Schedule = NEVLib.Util, NEVLib.Armor, NEVLib.Nearby, NEVLib.Schedule
+require "NEVLib/HideWhenOpen"
+
+local Util, Armor, Nearby, Schedule, HideWhenOpen =
+    NEVLib.Util, NEVLib.Armor, NEVLib.Nearby, NEVLib.Schedule, NEVLib.HideWhenOpen
 
 local FAST_MS = 80
 local watched = setmetatable({}, { __mode = "k" })       -- vehicle -> what is looked at (watch(v))
@@ -112,17 +124,64 @@ local function windowsChanged(w)
     return changed
 end
 
+-- 摆完以后联机时每次扫描要看什么（见文件头）：{ sentinel = 计划项 } 或 { hidden = { 计划项, ... } }，都没有是 nil。
+-- 服务器那边一个零件显示不显示，看原版的规矩：setAllModelsVisible 的零件装着物品就显示全部模型，否则一个都不显示。
+-- 计划里有脚本没有的模型（前杠没有上半截、Cybertruck 没有猫耳），这样的跳过。
+local function keepOf(plan)
+    local hidden, shows = {}, {}
+    for i = 1, #plan do
+        local e = plan[i]
+        local p = e.part
+        local serverShows = shows[p]
+        if serverShows == nil then
+            serverShows = p:getInventoryItem() ~= nil and p:isSetAllModelsVisible()
+            shows[p] = serverShows
+        end
+        if e.on ~= serverShows then
+            local sp = p:getScriptPart()
+            if sp and sp:getModelById(e.id) then
+                if e.on then return { sentinel = e } end
+                hidden[#hidden + 1] = e
+            end
+        end
+    end
+    if hidden[1] then return { hidden = hidden } end
+    return nil
+end
+
 -- The windows watched here all have a guard fitted, so either change puts something in front of the panes.
-local function apply(v)
-    Armor.applyModels(v)
+local function apply(v, w)
+    local plan = Armor.applyModels(v)
     local cfg = Nearby.cfg(v)
     if cfg and cfg.cabinView then NEVLib.CabinView.reshown[v] = true end
+    if w and isClient() then
+        w.keep = keepOf(plan)
+        local s = w.keep and w.keep.sentinel
+        if s then HideWhenOpen.keepModel(v, s.part, s.id) end   -- 记下哨兵现在的模型对象
+    end
+end
+
+-- 服务器的清单到过就摆回来（只在联机客户端调用）。
+local function keep(w)
+    local k = w.keep
+    if not k then return end
+    local v = w.vehicle
+    local s = k.sentinel
+    if s then
+        if HideWhenOpen.keepModel(v, s.part, s.id) then apply(v, w) end
+        return
+    end
+    for i = 1, #k.hidden do
+        local e = k.hidden[i]
+        HideWhenOpen.setModel(v, e.part, e.id, false)
+    end
 end
 
 Nearby.watchParts("armorModelsParts", function(v, cfg) return watch(v, true, cfg).parts end)
 
 Nearby.onScan(Util.guardKeep("armorModels", function(found, player, cfgOf, _, changedOf)
     local nearNow = {}
+    local mp = isClient()
     for i = 1, #found do
         local v = found[i]
         local w = watched[v]
@@ -130,7 +189,7 @@ Nearby.onScan(Util.guardKeep("armorModels", function(found, player, cfgOf, _, ch
         if not w then
             w = watch(v)
             watched[v] = w
-            apply(v)
+            apply(v, w)
         else
             local changed = (not changedOf or changedOf[v]) and itemsChanged(w)
             if changed then
@@ -138,7 +197,7 @@ Nearby.onScan(Util.guardKeep("armorModels", function(found, player, cfgOf, _, ch
             elseif not isNear and windowsChanged(w) then
                 changed = true
             end
-            if changed then apply(v) end
+            if changed then apply(v, w) elseif mp then keep(w) end
         end
         if isNear and w.wins[1] then nearNow[#nearNow + 1] = w end
     end
@@ -151,6 +210,6 @@ end))
 Schedule.every("armorModelsFast", FAST_MS, function()
     for i = 1, #near do
         local w = near[i]
-        if windowsChanged(w) then apply(w.vehicle) end
+        if windowsChanged(w) then apply(w.vehicle, w) end
     end
 end)

@@ -49,16 +49,17 @@ function Camping.set(vehicle, on, why)
 end
 
 -- Sleeping comfort: with camping on,
--- the seats are folded flat like a real NEV's, so sleeping counts as an
--- ordinary bed ("averageBed") instead of vanilla's car seat ("badBed",
--- ISWorldObjectContextMenu.getBedQuality). A pillow suffix is kept.
-Camping.BED = "averageBed"
-
+-- the seats are folded flat like a real NEV's, so sleeping counts as the car's
+-- registered bed (cfg.campingBed, "averageBed" unless the pack says otherwise) instead of
+-- vanilla's car seat ("badBed", ISWorldObjectContextMenu.getBedQuality). A pillow suffix is kept.
 function Camping.bedType(vanillaType, vehicle)
-    if type(vanillaType) ~= "string" or not vehicle or not Registry.isNEV(vehicle) then return vanillaType end
-    if not State.get(vehicle).camping then return vanillaType end
+    if type(vanillaType) ~= "string" or not vehicle then return vanillaType end
+    local cfg = Registry.get(vehicle)
+    if not cfg or not State.get(vehicle).camping then return vanillaType end
     if string.sub(vanillaType, 1, 6) ~= "badBed" then return vanillaType end
-    return Camping.BED .. string.sub(vanillaType, 7)
+    -- 登记写错时 validate 已报出，这里退回一般的床，不把错的名字交给原版
+    local bed = Registry.CAMPING_BEDS[cfg.campingBed] and cfg.campingBed or Registry.DEFAULTS.campingBed
+    return bed .. string.sub(vanillaType, 7)
 end
 
 -- Extra load while camping: base plus heater / AC effort (|target| offset).

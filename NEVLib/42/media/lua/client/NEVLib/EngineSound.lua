@@ -192,7 +192,7 @@ local function feedLoops(s, dt, kmh, load)
     local slider = getCore():getOptionVehicleEngineVolume() / 10
     for i, at in ipairs(s.slot) do es[at[1]]:setVolume(hs[at[1]][at[2]], mix.vol[i] * slider) end
     for i = 1, #mix.pitch do es[i]:setPitch(NO_HANDLE, mix.pitch[i]) end
-    if s.hot then es[s.hot]:setVolume(hs[s.hot][1], mix.t.master * slider) end
+    if s.hot then es[s.hot]:setVolume(hs[s.hot][1], mix.t.startVol * slider) end
     for i = 1, #es do
         es[i]:setPos(0, 0, 0)
         es[i]:tick()

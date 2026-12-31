@@ -8,7 +8,8 @@ module Base
 {
     /* The frunk, every NEV's second storage box. A car whose real
        counterpart has a frunk adds `template = NEVFrunk,` after `template = GloveBox,` (pickup window order)
-       and a later `part NEVFrunk { container { capacity = N, } }` (real litres x 0.175, to the nearest 5).
+       and a later `part NEVFrunk { container { capacity = N, } }` (real litres x 0.175, to the nearest 5),
+       then `template! = NEVFrunkUse,` for its E keys (below).
        Like the vanilla trunk (template_trunk.txt part TruckBed) with the bonnet in place of the tailgate: reachable on
        foot in front of the car while the frunk lid (EngineDoor) is open or not fitted (NEVLib.Frunk.access); the
        vanilla small trunk item plus the car's parts type (specificItem stays true: SmallTrunk1 / 2 / 3), which a new
@@ -35,6 +36,48 @@ module Base
             lua
             {
                 create = Vehicles.Create.Default,
+            }
+        }
+    }
+    /* The frunk car's E keys: in front of the car E opens and closes the lid only (the frunk is opened to take
+       things out, not to repair); at either front wheel E opens the mechanics window instead (NEVLib.Frunk.useLid /
+       useSide). Written `template! = NEVFrunkUse,` after the templates and parts that bring EngineDoor and the
+       tires: `template!` loads this body in place, so these blocks merge into the car's own parts (what a plain
+       `template =` does with a part id the car already has is not checked). Kept out of NEVFrunk so an older car
+       pack's `template = NEVFrunk` never meets these parts. A lua block replaces the part's whole block, so each
+       block also lists the hooks the game's bonnet and tire templates give these parts. */
+    template vehicle NEVFrunkUse
+    {
+        part EngineDoor
+        {
+            lua
+            {
+                create = Vehicles.Create.Default,
+                init = Vehicles.Init.Door,
+                update = Vehicles.Update.EngineDoor,
+                use = NEVLib.Frunk.useLid,
+            }
+        }
+        part TireFrontLeft
+        {
+            lua
+            {
+                create = Vehicles.Create.Tire,
+                init = Vehicles.Init.Tire,
+                checkOperate = Vehicles.CheckOperate.Tire,
+                update = Vehicles.Update.Tire,
+                use = NEVLib.Frunk.useSide,
+            }
+        }
+        part TireFrontRight
+        {
+            lua
+            {
+                create = Vehicles.Create.Tire,
+                init = Vehicles.Init.Tire,
+                checkOperate = Vehicles.CheckOperate.Tire,
+                update = Vehicles.Update.Tire,
+                use = NEVLib.Frunk.useSide,
             }
         }
     }

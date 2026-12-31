@@ -486,24 +486,34 @@ function Armor.modelsKey(vehicle)
     return key
 end
 
--- Show exactly the wanted model of every bull bar part of the car (none when empty), and its upper piece only
--- while the parent part is installed.
-function Armor.applyModels(vehicle)
+-- 护杠和车窗护栏每个造型该不该显示：{ { part = 零件, id = 模型, on = 显示没有 }, ... }，顺序就是摆的顺序。
+-- 摆造型（applyModels）和联机客户端补摆（client/NEVLib/ArmorModels.lua）都从这里取，两边不会各算各的。
+function Armor.modelPlan(vehicle)
+    local plan = {}
     for _, id in ipairs(Armor.MODEL_PARTS) do
         local part = vehicle:getPartById(id)
         if part then
             local want = Armor.wantedModel(part)
             local upper = Armor.parentInstalled(part)
             for _, m in ipairs({ Armor.MODEL_NORMAL, Armor.MODEL_CAT }) do
-                NEVLib.HideWhenOpen.setModel(vehicle, part, m, want == m)
-                NEVLib.HideWhenOpen.setModel(vehicle, part, m .. Armor.UPPER_SUFFIX, upper and want == m)
+                plan[#plan + 1] = { part = part, id = m, on = want == m }
+                plan[#plan + 1] = { part = part, id = m .. Armor.UPPER_SUFFIX, on = upper and want == m }
             end
         end
     end
     for _, a in ipairs(windowArmour(vehicle)) do
         local part = vehicle:getPartById(a.part)
-        if part then NEVLib.HideWhenOpen.setModel(vehicle, part, Armor.WINDOW_MODEL, windowArmourShown(vehicle, a)) end
+        if part then plan[#plan + 1] = { part = part, id = Armor.WINDOW_MODEL, on = windowArmourShown(vehicle, a) } end
     end
+    return plan
+end
+
+-- Show exactly the wanted model of every bull bar part of the car (none when empty), and its upper piece only
+-- while the parent part is installed. Returns the plan it applied (Armor.modelPlan).
+function Armor.applyModels(vehicle)
+    local plan = Armor.modelPlan(vehicle)
+    for _, e in ipairs(plan) do NEVLib.HideWhenOpen.setModel(vehicle, e.part, e.id, e.on) end
+    return plan
 end
 
 -- The part init of every armour part (13 a car) runs at each load (VehicleParts.initParts). Looking over every

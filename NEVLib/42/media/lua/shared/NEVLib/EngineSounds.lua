@@ -9,6 +9,7 @@
 -- 一种音色是几条循环声叠起来的。同一个发声器里的循环同升同降（游戏的变调管整个发声器），所以按发声器分组：
 --   emitters[i] = { pitch = 折线, by = "v" 按车速 }；燃油机写 { ref = 录在多少转 }，音高＝转速 / ref
 --   layers[i]   = { 循环名, 发声器序号, 音量折线, { 松油门, 踩油门, 刹车 } 的倍数, gain, by = "v" }
+-- master 是循环声的总音量；上电音默认也按它放，startVol 给了就按 startVol 放。
 -- 折线的横轴：燃油机是转速，其余是「感觉到的车速」x（踩油门时可以比真车速大一点），by = "v" 的用真车速。
 -- 这里的每个数都是用户听着样本定下来的，改之前要请用户再听。
 require "NEVLib/Util"
@@ -52,6 +53,7 @@ end
 local function electric(id, t)
     withRoad(t.emitters, t.layers, t.road)
     t.id, t.start = id, t.start or id .. "_start"
+    t.startVol = t.startVol or t.master
     t.fadeAt, t.fadeIn = t.fadeAt or 1.0, 0.9
     return t
 end
@@ -89,6 +91,7 @@ local function fuel(id, t)
     end
     withRoad(t.emitters, t.layers, 0.25)
     t.id, t.start, t.fadeAt, t.fadeIn = id, id .. "_start", 1.2, 0.7
+    t.startVol = t.master
     return t
 end
 
@@ -133,8 +136,8 @@ local byId = {
             { "jet_roar", 2, { { 0, 0.01 }, { 8, 0.2 }, { 60, 0.7 }, { 145, 1 } }, { 0.6, 1, 0.6 }, 1 },
             { "jet_burn", 2, { { 0, 0 }, { 20, 0.1 }, { 80, 0.4 }, { 145, 0.6 } }, { 0.05, 1, 0.05 }, 1 },
         } }),
-    -- 每 3.5 km/h 上一个音，唱完一段音阶后转成啸叫
-    metro = electric("metro", { road = 0.5, master = 2.708, fadeAt = 0.2, start = "motor_start",
+    -- 每 3.5 km/h 上一个音，唱完一段音阶后转成啸叫。借「真电机」的上电音，按它的音量放：按自己的 master 放会过满音量
+    metro = electric("metro", { road = 0.5, master = 2.708, fadeAt = 0.2, start = "motor_start", startVol = 1.854,
         emitters = { { by = "v", pitch = (function()
             local pts = {}
             for i, semi in ipairs({ 0, 1, 3, 5, 7, 8, 10, 12 }) do
