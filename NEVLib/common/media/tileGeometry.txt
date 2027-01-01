@@ -1,0 +1,1049 @@
+tileGeometry
+{
+    VERSION = 2,
+
+    tileset
+    {
+        name = nev_charger_01,
+
+        /* nev_charger_01_0 */
+        tile
+        {
+            xy = 0x0,
+
+            box
+            {
+                translate = 0x0x0,
+                rotate = 0x0x0,
+                min = -1500x0x-1500,
+                max = 1500x300x1500,
+            }
+
+            box
+            {
+                translate = 0x0x0,
+                rotate = 0x0x0,
+                min = -400x300x-400,
+                max = 400x8500x400,
+            }
+
+            box
+            {
+                translate = 0x0x0,
+                rotate = 0x0x0,
+                min = -1200x8300x-700,
+                max = 1200x11800x700,
+            }
+        }
+
+        /* nev_charger_01_1 */
+        tile
+        {
+            xy = 1x0,
+
+            box
+            {
+                translate = 0x0x0,
+                rotate = 0x0x0,
+                min = -1500x0x-1500,
+                max = 1500x300x1500,
+            }
+
+            box
+            {
+                translate = 0x0x0,
+                rotate = 0x0x0,
+                min = -400x300x-400,
+                max = 400x8500x400,
+            }
+
+            box
+            {
+                translate = 0x0x0,
+                rotate = 0x0x0,
+                min = -700x8300x-1200,
+                max = 700x11800x1200,
+            }
+        }
+
+        /* nev_charger_01_2 */
+        tile
+        {
+            xy = 2x0,
+
+            box
+            {
+                translate = 0x0x0,
+                rotate = 0x0x0,
+                min = -1500x0x-1500,
+                max = 1500x300x1500,
+            }
+
+            box
+            {
+                translate = 0x0x0,
+                rotate = 0x0x0,
+                min = -400x300x-400,
+                max = 400x8500x400,
+            }
+
+            box
+            {
+                translate = 0x0x0,
+                rotate = 0x0x0,
+                min = -1200x8300x-700,
+                max = 1200x11800x700,
+            }
+        }
+
+        /* nev_charger_01_3 */
+        tile
+        {
+            xy = 3x0,
+
+            box
+            {
+                translate = 0x0x0,
+                rotate = 0x0x0,
+                min = -1500x0x-1500,
+                max = 1500x300x1500,
+            }
+
+            box
+            {
+                translate = 0x0x0,
+                rotate = 0x0x0,
+                min = -400x300x-400,
+                max = 400x8500x400,
+            }
+
+            box
+            {
+                translate = 0x0x0,
+                rotate = 0x0x0,
+                min = -700x8300x-1200,
+                max = 700x11800x1200,
+            }
+        }
+
+        /* nev_charger_01_4 */
+        tile
+        {
+            xy = 4x0,
+
+            box
+            {
+                translate = 0x0x0,
+                rotate = 0x0x0,
+                min = -1400x8600x-5000,
+                max = 1400x11700x-3800,
+            }
+
+            box
+            {
+                translate = 0x0x0,
+                rotate = 0x0x0,
+                min = -200x11700x-5000,
+                max = 200x24400x-4600,
+            }
+        }
+
+        /* nev_charger_01_5 */
+        tile
+        {
+            xy = 5x0,
+
+            box
+            {
+                translate = 0x0x0,
+                rotate = 0x0x0,
+                min = -5000x8600x-1400,
+                max = -3800x11700x1400,
+            }
+
+            box
+            {
+                translate = 0x0x0,
+                rotate = 0x0x0,
+                min = -5000x11700x-200,
+                max = -4600x24400x200,
+            }
+        }
+
+        /* nev_charger_01_6 */
+        tile
+        {
+            xy = 6x0,
+
+            box
+            {
+                translate = 0x0x0,
+                rotate = 0x0x0,
+                min = -1400x8600x3800,
+                max = 1400x11700x5000,
+            }
+
+            box
+            {
+                translate = 0x0x0,
+                rotate = 0x0x0,
+                min = -200x11700x4600,
+                max = 200x24400x5000,
+            }
+        }
+
+        /* nev_charger_01_7 */
+        tile
+        {
+            xy = 7x0,
+
+            box
+            {
+                translate = 0x0x0,
+                rotate = 0x0x0,
+                min = 3800x8600x-1400,
+                max = 5000x11700x1400,
+            }
+
+            box
+            {
+                translate = 0x0x0,
+                rotate = 0x0x0,
+                min = 4600x11700x-200,
+                max = 5000x24400x200,
+            }
+        }
+
+        /* nev_charger_01_8 */
+        tile
+        {
+            xy = 0x1,
+
+            box
+            {
+                translate = 0x0x0,
+                rotate = 0x0x0,
+                min = -1500x0x-1500,
+                max = 1500x300x1500,
+            }
+
+            box
+            {
+                translate = 0x0x0,
+                rotate = 0x0x0,
+                min = -400x300x-400,
+                max = 400x8500x400,
+            }
+
+            box
+            {
+                translate = 0x0x0,
+                rotate = 0x0x0,
+                min = -1200x8300x-700,
+                max = 1200x11800x700,
+            }
+        }
+
+        /* nev_charger_01_9 */
+        tile
+        {
+            xy = 1x1,
+
+            box
+            {
+                translate = 0x0x0,
+                rotate = 0x0x0,
+                min = -1500x0x-1500,
+                max = 1500x300x1500,
+            }
+
+            box
+            {
+                translate = 0x0x0,
+                rotate = 0x0x0,
+                min = -400x300x-400,
+                max = 400x8500x400,
+            }
+
+            box
+            {
+                translate = 0x0x0,
+                rotate = 0x0x0,
+                min = -700x8300x-1200,
+                max = 700x11800x1200,
+            }
+        }
+
+        /* nev_charger_01_10 */
+        tile
+        {
+            xy = 2x1,
+
+            box
+            {
+                translate = 0x0x0,
+                rotate = 0x0x0,
+                min = -1500x0x-1500,
+                max = 1500x300x1500,
+            }
+
+            box
+            {
+                translate = 0x0x0,
+                rotate = 0x0x0,
+                min = -400x300x-400,
+                max = 400x8500x400,
+            }
+
+            box
+            {
+                translate = 0x0x0,
+                rotate = 0x0x0,
+                min = -1200x8300x-700,
+                max = 1200x11800x700,
+            }
+        }
+
+        /* nev_charger_01_11 */
+        tile
+        {
+            xy = 3x1,
+
+            box
+            {
+                translate = 0x0x0,
+                rotate = 0x0x0,
+                min = -1500x0x-1500,
+                max = 1500x300x1500,
+            }
+
+            box
+            {
+                translate = 0x0x0,
+                rotate = 0x0x0,
+                min = -400x300x-400,
+                max = 400x8500x400,
+            }
+
+            box
+            {
+                translate = 0x0x0,
+                rotate = 0x0x0,
+                min = -700x8300x-1200,
+                max = 700x11800x1200,
+            }
+        }
+
+        /* nev_charger_01_12 */
+        tile
+        {
+            xy = 4x1,
+
+            box
+            {
+                translate = 0x0x0,
+                rotate = 0x0x0,
+                min = -1400x8600x-5000,
+                max = 1400x11700x-3800,
+            }
+
+            box
+            {
+                translate = 0x0x0,
+                rotate = 0x0x0,
+                min = -200x11700x-5000,
+                max = 200x24400x-4600,
+            }
+        }
+
+        /* nev_charger_01_13 */
+        tile
+        {
+            xy = 5x1,
+
+            box
+            {
+                translate = 0x0x0,
+                rotate = 0x0x0,
+                min = -5000x8600x-1400,
+                max = -3800x11700x1400,
+            }
+
+            box
+            {
+                translate = 0x0x0,
+                rotate = 0x0x0,
+                min = -5000x11700x-200,
+                max = -4600x24400x200,
+            }
+        }
+
+        /* nev_charger_01_14 */
+        tile
+        {
+            xy = 6x1,
+
+            box
+            {
+                translate = 0x0x0,
+                rotate = 0x0x0,
+                min = -1400x8600x3800,
+                max = 1400x11700x5000,
+            }
+
+            box
+            {
+                translate = 0x0x0,
+                rotate = 0x0x0,
+                min = -200x11700x4600,
+                max = 200x24400x5000,
+            }
+        }
+
+        /* nev_charger_01_15 */
+        tile
+        {
+            xy = 7x1,
+
+            box
+            {
+                translate = 0x0x0,
+                rotate = 0x0x0,
+                min = 3800x8600x-1400,
+                max = 5000x11700x1400,
+            }
+
+            box
+            {
+                translate = 0x0x0,
+                rotate = 0x0x0,
+                min = 4600x11700x-200,
+                max = 5000x24400x200,
+            }
+        }
+
+    }
+
+    tileset
+    {
+        name = nev_dcfast_01,
+
+        /* nev_dcfast_01_0 */
+        tile
+        {
+            xy = 0x0,
+
+            box
+            {
+                translate = 0x0x0,
+                rotate = 0x0x0,
+                min = -3000x0x-3000,
+                max = 3000x800x3000,
+            }
+
+            box
+            {
+                translate = 0x0x0,
+                rotate = 0x0x0,
+                min = -2000x800x-1600,
+                max = 2000x19000x1600,
+            }
+        }
+
+        /* nev_dcfast_01_1 */
+        tile
+        {
+            xy = 1x0,
+
+            box
+            {
+                translate = 0x0x0,
+                rotate = 0x0x0,
+                min = -3000x0x-3000,
+                max = 3000x800x3000,
+            }
+
+            box
+            {
+                translate = 0x0x0,
+                rotate = 0x0x0,
+                min = -1600x800x-2000,
+                max = 1600x19000x2000,
+            }
+        }
+
+        /* nev_dcfast_01_2 */
+        tile
+        {
+            xy = 2x0,
+
+            box
+            {
+                translate = 0x0x0,
+                rotate = 0x0x0,
+                min = -3000x0x-3000,
+                max = 3000x800x3000,
+            }
+
+            box
+            {
+                translate = 0x0x0,
+                rotate = 0x0x0,
+                min = -2000x800x-1600,
+                max = 2000x18200x1600,
+            }
+        }
+
+        /* nev_dcfast_01_3 */
+        tile
+        {
+            xy = 3x0,
+
+            box
+            {
+                translate = 0x0x0,
+                rotate = 0x0x0,
+                min = -3000x0x-3000,
+                max = 3000x800x3000,
+            }
+
+            box
+            {
+                translate = 0x0x0,
+                rotate = 0x0x0,
+                min = -1600x800x-2000,
+                max = 1600x18200x2000,
+            }
+        }
+
+        /* nev_dcfast_01_4 */
+        tile
+        {
+            xy = 4x0,
+
+            box
+            {
+                translate = 0x0x0,
+                rotate = 0x0x0,
+                min = -3000x0x-3000,
+                max = 3000x800x3000,
+            }
+
+            box
+            {
+                translate = 0x0x0,
+                rotate = 0x0x0,
+                min = -2000x800x-1600,
+                max = 2000x19000x1600,
+            }
+        }
+
+        /* nev_dcfast_01_5 */
+        tile
+        {
+            xy = 5x0,
+
+            box
+            {
+                translate = 0x0x0,
+                rotate = 0x0x0,
+                min = -3000x0x-3000,
+                max = 3000x800x3000,
+            }
+
+            box
+            {
+                translate = 0x0x0,
+                rotate = 0x0x0,
+                min = -1600x800x-2000,
+                max = 1600x19000x2000,
+            }
+        }
+
+        /* nev_dcfast_01_6 */
+        tile
+        {
+            xy = 6x0,
+
+            box
+            {
+                translate = 0x0x0,
+                rotate = 0x0x0,
+                min = -3000x0x-3000,
+                max = 3000x800x3000,
+            }
+
+            box
+            {
+                translate = 0x0x0,
+                rotate = 0x0x0,
+                min = -2000x800x-1600,
+                max = 2000x18200x1600,
+            }
+        }
+
+        /* nev_dcfast_01_7 */
+        tile
+        {
+            xy = 7x0,
+
+            box
+            {
+                translate = 0x0x0,
+                rotate = 0x0x0,
+                min = -3000x0x-3000,
+                max = 3000x800x3000,
+            }
+
+            box
+            {
+                translate = 0x0x0,
+                rotate = 0x0x0,
+                min = -1600x800x-2000,
+                max = 1600x18200x2000,
+            }
+        }
+
+        /* nev_dcfast_01_8 */
+        tile
+        {
+            xy = 0x1,
+
+            box
+            {
+                translate = 0x0x0,
+                rotate = 0x0x0,
+                min = -3000x0x-3000,
+                max = 3000x800x3000,
+            }
+
+            box
+            {
+                translate = 0x0x0,
+                rotate = 0x0x0,
+                min = -2000x800x-1600,
+                max = 2000x19000x1600,
+            }
+        }
+
+        /* nev_dcfast_01_9 */
+        tile
+        {
+            xy = 1x1,
+
+            box
+            {
+                translate = 0x0x0,
+                rotate = 0x0x0,
+                min = -3000x0x-3000,
+                max = 3000x800x3000,
+            }
+
+            box
+            {
+                translate = 0x0x0,
+                rotate = 0x0x0,
+                min = -1600x800x-2000,
+                max = 1600x19000x2000,
+            }
+        }
+
+        /* nev_dcfast_01_10 */
+        tile
+        {
+            xy = 2x1,
+
+            box
+            {
+                translate = 0x0x0,
+                rotate = 0x0x0,
+                min = -3000x0x-3000,
+                max = 3000x800x3000,
+            }
+
+            box
+            {
+                translate = 0x0x0,
+                rotate = 0x0x0,
+                min = -2000x800x-1600,
+                max = 2000x18200x1600,
+            }
+        }
+
+        /* nev_dcfast_01_11 */
+        tile
+        {
+            xy = 3x1,
+
+            box
+            {
+                translate = 0x0x0,
+                rotate = 0x0x0,
+                min = -3000x0x-3000,
+                max = 3000x800x3000,
+            }
+
+            box
+            {
+                translate = 0x0x0,
+                rotate = 0x0x0,
+                min = -1600x800x-2000,
+                max = 1600x18200x2000,
+            }
+        }
+
+        /* nev_dcfast_01_12 */
+        tile
+        {
+            xy = 4x1,
+
+            box
+            {
+                translate = 0x0x0,
+                rotate = 0x0x0,
+                min = -3000x0x-3000,
+                max = 3000x800x3000,
+            }
+
+            box
+            {
+                translate = 0x0x0,
+                rotate = 0x0x0,
+                min = -2000x800x-1600,
+                max = 2000x19000x1600,
+            }
+        }
+
+        /* nev_dcfast_01_13 */
+        tile
+        {
+            xy = 5x1,
+
+            box
+            {
+                translate = 0x0x0,
+                rotate = 0x0x0,
+                min = -3000x0x-3000,
+                max = 3000x800x3000,
+            }
+
+            box
+            {
+                translate = 0x0x0,
+                rotate = 0x0x0,
+                min = -1600x800x-2000,
+                max = 1600x19000x2000,
+            }
+        }
+
+        /* nev_dcfast_01_14 */
+        tile
+        {
+            xy = 6x1,
+
+            box
+            {
+                translate = 0x0x0,
+                rotate = 0x0x0,
+                min = -3000x0x-3000,
+                max = 3000x800x3000,
+            }
+
+            box
+            {
+                translate = 0x0x0,
+                rotate = 0x0x0,
+                min = -2000x800x-1600,
+                max = 2000x18200x1600,
+            }
+        }
+
+        /* nev_dcfast_01_15 */
+        tile
+        {
+            xy = 7x1,
+
+            box
+            {
+                translate = 0x0x0,
+                rotate = 0x0x0,
+                min = -3000x0x-3000,
+                max = 3000x800x3000,
+            }
+
+            box
+            {
+                translate = 0x0x0,
+                rotate = 0x0x0,
+                min = -1600x800x-2000,
+                max = 1600x18200x2000,
+            }
+        }
+
+        /* nev_dcfast_01_16 */
+        tile
+        {
+            xy = 0x2,
+
+            box
+            {
+                translate = -4219x0x0,
+                rotate = 0x0x0,
+                min = -3000x0x-3000,
+                max = 3000x800x3000,
+            }
+
+            box
+            {
+                translate = -4219x0x0,
+                rotate = 0x0x0,
+                min = -2000x800x-1600,
+                max = 2000x19000x1600,
+            }
+        }
+
+        /* nev_dcfast_01_17 */
+        tile
+        {
+            xy = 1x2,
+
+            box
+            {
+                translate = -4219x0x0,
+                rotate = 0x0x0,
+                min = -3000x0x-3000,
+                max = 3000x800x3000,
+            }
+
+            box
+            {
+                translate = -4219x0x0,
+                rotate = 0x0x0,
+                min = -1600x800x-2000,
+                max = 1600x19000x2000,
+            }
+        }
+
+        /* nev_dcfast_01_18 */
+        tile
+        {
+            xy = 2x2,
+
+            box
+            {
+                translate = -4219x0x0,
+                rotate = 0x0x0,
+                min = -3000x0x-3000,
+                max = 3000x800x3000,
+            }
+
+            box
+            {
+                translate = -4219x0x0,
+                rotate = 0x0x0,
+                min = -2000x800x-1600,
+                max = 2000x18200x1600,
+            }
+        }
+
+        /* nev_dcfast_01_19 */
+        tile
+        {
+            xy = 3x2,
+
+            box
+            {
+                translate = -4219x0x0,
+                rotate = 0x0x0,
+                min = -3000x0x-3000,
+                max = 3000x800x3000,
+            }
+
+            box
+            {
+                translate = -4219x0x0,
+                rotate = 0x0x0,
+                min = -1600x800x-2000,
+                max = 1600x18200x2000,
+            }
+        }
+
+        /* nev_dcfast_01_20 */
+        tile
+        {
+            xy = 4x2,
+
+            box
+            {
+                translate = -4219x0x0,
+                rotate = 0x0x0,
+                min = -3000x0x-3000,
+                max = 3000x800x3000,
+            }
+
+            box
+            {
+                translate = -4219x0x0,
+                rotate = 0x0x0,
+                min = -2000x800x-1600,
+                max = 2000x19000x1600,
+            }
+        }
+
+        /* nev_dcfast_01_21 */
+        tile
+        {
+            xy = 5x2,
+
+            box
+            {
+                translate = -4219x0x0,
+                rotate = 0x0x0,
+                min = -3000x0x-3000,
+                max = 3000x800x3000,
+            }
+
+            box
+            {
+                translate = -4219x0x0,
+                rotate = 0x0x0,
+                min = -1600x800x-2000,
+                max = 1600x19000x2000,
+            }
+        }
+
+        /* nev_dcfast_01_22 */
+        tile
+        {
+            xy = 6x2,
+
+            box
+            {
+                translate = -4219x0x0,
+                rotate = 0x0x0,
+                min = -3000x0x-3000,
+                max = 3000x800x3000,
+            }
+
+            box
+            {
+                translate = -4219x0x0,
+                rotate = 0x0x0,
+                min = -2000x800x-1600,
+                max = 2000x18200x1600,
+            }
+        }
+
+        /* nev_dcfast_01_23 */
+        tile
+        {
+            xy = 7x2,
+
+            box
+            {
+                translate = -4219x0x0,
+                rotate = 0x0x0,
+                min = -3000x0x-3000,
+                max = 3000x800x3000,
+            }
+
+            box
+            {
+                translate = -4219x0x0,
+                rotate = 0x0x0,
+                min = -1600x800x-2000,
+                max = 1600x18200x2000,
+            }
+        }
+
+        /* nev_dcfast_01_24 */
+        tile
+        {
+            xy = 0x3,
+
+            box
+            {
+                translate = -4219x0x0,
+                rotate = 0x0x0,
+                min = -3000x0x-3000,
+                max = 3000x800x3000,
+            }
+
+            box
+            {
+                translate = -4219x0x0,
+                rotate = 0x0x0,
+                min = -2000x800x-1600,
+                max = 2000x19000x1600,
+            }
+        }
+
+        /* nev_dcfast_01_25 */
+        tile
+        {
+            xy = 1x3,
+
+            box
+            {
+                translate = -4219x0x0,
+                rotate = 0x0x0,
+                min = -3000x0x-3000,
+                max = 3000x800x3000,
+            }
+
+            box
+            {
+                translate = -4219x0x0,
+                rotate = 0x0x0,
+                min = -1600x800x-2000,
+                max = 1600x19000x2000,
+            }
+        }
+
+        /* nev_dcfast_01_26 */
+        tile
+        {
+            xy = 2x3,
+
+            box
+            {
+                translate = -4219x0x0,
+                rotate = 0x0x0,
+                min = -3000x0x-3000,
+                max = 3000x800x3000,
+            }
+
+            box
+            {
+                translate = -4219x0x0,
+                rotate = 0x0x0,
+                min = -2000x800x-1600,
+                max = 2000x18200x1600,
+            }
+        }
+
+        /* nev_dcfast_01_27 */
+        tile
+        {
+            xy = 3x3,
+
+            box
+            {
+                translate = -4219x0x0,
+                rotate = 0x0x0,
+                min = -3000x0x-3000,
+                max = 3000x800x3000,
+            }
+
+            box
+            {
+                translate = -4219x0x0,
+                rotate = 0x0x0,
+                min = -1600x800x-2000,
+                max = 1600x18200x2000,
+            }
+        }
+
+    }
+
+}

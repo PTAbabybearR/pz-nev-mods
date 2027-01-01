@@ -64,6 +64,11 @@ uniform vec3 Light4Colour;
 
 const float FINISH_LOWEST = 251.5 / 255.0;
 
+// vehicle_nev_multiuv_fixed 里是 1：那一份给拆不下来的玻璃（天窗、三角窗）用。它们的贴图落在能拆的玻璃（后挡）的
+// 分区里，引擎按那个零件给整个分区设破损、血迹和「已拆」，后挡一碎或一拆，固定玻璃就跟着变成灰板。
+// 两份文件只差这一行（tests/unit/nev_cabin_view_test.lua 会查）。
+const float FIXED_PANE = 0.0;
+
 // How much the sky and a lamp add at the centre of a highlight.
 const float SKY_GAIN = 0.55;
 const float LAMP_GAIN = 0.80;
@@ -177,6 +182,12 @@ void main()
 	float t4en = step(0.5, dommat4(texen1, TextureUninstall1) + dommat4(texen2, TextureUninstall2) );
 
 	float windowAlpha = clamp(texen1[1][2] + texen1[1][3] + texen1[2][0] + texen1[2][1] + texen1[2][2] + texen1[2][3], 0.0, 1.0);
+
+	// 固定玻璃不带同分区那块车窗的任何状态
+	float zoneState = 1.0 - FIXED_PANE * windowAlpha;
+	t2en *= zoneState;
+	t3en *= zoneState;
+	t4en *= zoneState;
 	float frontAlpha = clamp(texen1[0][0] + texen2[0][1] + texen2[0][2], 0.0, 1.0);
 	float tailAlpha = clamp(texen1[0][1] + texen2[0][3] + texen2[1][0] + texen2[1][1] + texen2[1][2], 0.0, 1.0);
 	float noTintAlpha = clamp(windowAlpha + frontAlpha + tailAlpha, 0.0, 1.0);
@@ -208,8 +219,8 @@ void main()
 
 	// dents show the paint under them: the skin's own colour, or the random tint where the skin takes one
 	vec3 paintColor = mix(TexturePainColor.xyz, rgb2hsv(tex.rgb), step(FINISH_LOWEST, tex.a));
-	float intensity = dommat4(texen1, MatBlood1Enables1) + dommat4(texen2, MatBlood1Enables2);
-	float maskAlpha = step(0.5, dommat4(texen1, MatBlood2Enables1) + dommat4(texen2, MatBlood2Enables2));
+	float intensity = (dommat4(texen1, MatBlood1Enables1) + dommat4(texen2, MatBlood1Enables2)) * zoneState;
+	float maskAlpha = step(0.5, dommat4(texen1, MatBlood2Enables1) + dommat4(texen2, MatBlood2Enables2)) * zoneState;
 
 	// blood below damage on windows, above it on the body
 	vec3 clean = col;
