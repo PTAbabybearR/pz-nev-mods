@@ -1,0 +1,9 @@
+{
+    "IGUI_VehicleNameNEV_LiL6Apoc": "理想 L6 末日改装版",
+    "IGUI_NEV_Extra_Shock": "放电",
+    "IGUI_NEV_Extra_ShockOnTip": "护杠放电：开。碰到前护杠的僵尸和动物会触电，点一下关掉",
+    "IGUI_NEV_Extra_ShockOffTip": "护杠放电：关。点一下打开",
+    "IGUI_NEV_Extra_ShockBarTip": "护杠放电：前护杠没装或已经坏了",
+    "IGUI_NEV_Extra_ShockChargeTip": "护杠放电：电量只剩 10% 或更低，暂停放电",
+    "IGUI_NEV_Extra_KeyTag": "（橙色塑料牌：雷）"
+}

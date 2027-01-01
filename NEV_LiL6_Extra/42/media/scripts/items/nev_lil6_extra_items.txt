@@ -1,0 +1,96 @@
+/* Copyright (c) 2026 熊叔
+   This Source Code Form is subject to the terms of the Mozilla Public
+   License, v. 2.0. If a copy of the MPL was not distributed with this
+   file, You can obtain one at https://mozilla.org/MPL/2.0/. */
+module NEV_LiL6_Extra
+{
+    imports
+    {
+        Base
+    }
+
+    /* 重量按核心库的规矩算（容量 × 0.8，最重 40） */
+    item TractionBattery
+    {
+        DisplayCategory = VehicleMaintenance,
+        Weight = 40.0,
+        RequiresEquippedBothHands = true,
+        Tags = base:heavyitem,
+        ItemType = base:drainable,
+        UseDelta = 0.00001,
+        UseWhileEquipped = false,
+        Icon = NEV_TractionBattery,
+        cantBeConsolided = true,
+        ConditionMax = 100,
+        MechanicsItem = true,
+        WorldStaticModel = NEV_TractionBattery,
+        Tooltip = Tooltip_NEV_Extra_TractionBattery,
+        KeepOnDeplete = true,
+    }
+
+    item Trunk
+    {
+        DisplayCategory = VehicleMaintenance,
+        Weight = 35.0,
+        ItemType = base:normal,
+        Icon = CarTrunk,
+        MaxCapacity = 150,
+        ConditionAffectsCapacity = true,
+        ConditionMax = 100,
+        MechanicsItem = true,
+    }
+
+    /* 值班小屋的故事物品，图标和模型都用原版的，内容写在提示里 */
+    item MaggieNote
+    {
+        DisplayCategory = Memento,
+        ItemType = base:normal,
+        Weight = 0.1,
+        Icon = Note1,
+        WorldStaticModel = Note1,
+        Tooltip = Tooltip_NEV_Extra_MaggieNote,
+    }
+
+    item RayBadge
+    {
+        DisplayCategory = Memento,
+        ItemType = base:normal,
+        Weight = 0.1,
+        Icon = IDcard,
+        WorldStaticModel = IDcard,
+        Tooltip = Tooltip_NEV_Extra_RayBadge,
+    }
+
+    item PaintMarker
+    {
+        DisplayCategory = Memento,
+        ItemType = base:normal,
+        Weight = 0.2,
+        Icon = MarkerBlack,
+        WorldStaticModel = MarkerBlack,
+        Tooltip = Tooltip_NEV_Extra_PaintMarker,
+        Tags = base:write;base:pen,
+    }
+
+    item RedHairTie
+    {
+        DisplayCategory = Memento,
+        ItemType = base:normal,
+        Weight = 0.1,
+        Icon = RubberBand,
+        WorldStaticModel = RubberBand,
+        ColorRed = 200,
+        ColorGreen = 30,
+        ColorBlue = 30,
+    }
+
+    item OldMap
+    {
+        DisplayCategory = Memento,
+        ItemType = base:normal,
+        Weight = 0.2,
+        Icon = Map,
+        WorldStaticModel = Map,
+        Tooltip = Tooltip_NEV_Extra_OldMap,
+    }
+}

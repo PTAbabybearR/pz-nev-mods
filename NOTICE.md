@@ -1,8 +1,8 @@
 # Notices / 声明
 
-The text below is `NOTICE.txt` as shipped in every mod's Workshop package of this release, word for word. Code comments that name game files and line numbers (for example `Food.java:418`) only point to where a behaviour of the game is described; no game code is included except what this notice lists.
+The text below is `NOTICE.txt` as shipped in every mod's Workshop package of this release, word for word. NEV - Li Auto L6 HOME Build also ships `LICENSE-HOME-BUILD.txt` in its mod folder; it lists the game content that mod reuses in addition. Code comments that name game files and line numbers (for example `Food.java:418`) only point to where a behaviour of the game is described; no game code is included except what this notice and that file list.
 
-下面是这一版每个 mod 的工坊包里随附的 `NOTICE.txt`，原文照录。代码注释里出现的游戏文件名和行号（例如 `Food.java:418`）只是说明游戏行为出自哪里；除本声明列出的部分外，不包含游戏本身的代码。
+下面是这一版每个 mod 的工坊包里随附的 `NOTICE.txt`，原文照录。理想 L6 末日改装版的 mod 文件夹里另有一份 `LICENSE-HOME-BUILD.txt`，列出它额外复用的原版内容。代码注释里出现的游戏文件名和行号（例如 `Food.java:418`）只是说明游戏行为出自哪里；除本声明和那份文件列出的部分外，不包含游戏本身的代码。
 
 **Modified versions / 修改版**: we ask (the MPL-2.0 does not require it) that a modified version says it is based on this work and marks what it changed. The official version is what the official Workshop items and the tags of this repository carry; `SHA256SUMS.txt` lists the SHA-256 of every file of this release.
 

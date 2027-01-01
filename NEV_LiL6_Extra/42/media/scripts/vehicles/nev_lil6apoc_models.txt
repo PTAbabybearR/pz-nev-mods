@@ -1,0 +1,196 @@
+/* Copyright (c) 2026 熊叔
+   This Source Code Form is subject to the terms of the Mozilla Public
+   License, v. 2.0. If a copy of the MPL was not distributed with this
+   file, You can obtain one at https://mozilla.org/MPL/2.0/. */
+module Base
+{
+    model NEV_LiL6Apoc_Body
+    {
+        mesh = vehicles/NEV_LiL6Apoc|NEV_LiL6Apoc_Body,
+        texture = Vehicles/nev_lil6apoc_options,
+        shader = vehiclewheel,
+        static = true,
+        scale = 0.000494505495,
+    }
+    model NEV_LiL6Apoc_RoofRack
+    {
+        mesh = vehicles/NEV_LiL6Apoc|NEV_LiL6Apoc_RoofRack,
+        texture = Vehicles/nev_lil6apoc_options,
+        shader = vehiclewheel,
+        static = true,
+        scale = 0.000494505495,
+    }
+    model NEV_LiL6Apoc_Hood
+    {
+        mesh = vehicles/NEV_LiL6Apoc|NEV_LiL6Apoc_Hood,
+        shader = vehicle_nev_multiuv,
+        static = false,
+        boneWeight = hood_bone 1.0,
+        scale = 0.000494505495,
+    }
+    model NEV_LiL6Apoc_DoorFL
+    {
+        mesh = vehicles/NEV_LiL6Apoc|NEV_LiL6Apoc_DoorFL,
+        shader = vehicle_nev_multiuv,
+        static = false,
+        boneWeight = door_fl_bone 1.0,
+        scale = 0.000494505495,
+    }
+    model NEV_LiL6Apoc_DoorFR
+    {
+        mesh = vehicles/NEV_LiL6Apoc|NEV_LiL6Apoc_DoorFR,
+        shader = vehicle_nev_multiuv,
+        static = false,
+        boneWeight = door_fr_bone 1.0,
+        scale = 0.000494505495,
+    }
+    model NEV_LiL6Apoc_DoorRL
+    {
+        mesh = vehicles/NEV_LiL6Apoc|NEV_LiL6Apoc_DoorRL,
+        shader = vehicle_nev_multiuv,
+        static = false,
+        boneWeight = door_rl_bone 1.0,
+        scale = 0.000494505495,
+    }
+    model NEV_LiL6Apoc_DoorRR
+    {
+        mesh = vehicles/NEV_LiL6Apoc|NEV_LiL6Apoc_DoorRR,
+        shader = vehicle_nev_multiuv,
+        static = false,
+        boneWeight = door_rr_bone 1.0,
+        scale = 0.000494505495,
+    }
+    model NEV_LiL6Apoc_WindowFL
+    {
+        mesh = vehicles/NEV_LiL6Apoc|NEV_LiL6Apoc_WindowFL,
+        shader = vehicle_nev_multiuv,
+        static = false,
+        boneWeight = door_fl_bone 1.0,
+        scale = 0.000494505495,
+    }
+    model NEV_LiL6Apoc_WindowFR
+    {
+        mesh = vehicles/NEV_LiL6Apoc|NEV_LiL6Apoc_WindowFR,
+        shader = vehicle_nev_multiuv,
+        static = false,
+        boneWeight = door_fr_bone 1.0,
+        scale = 0.000494505495,
+    }
+    model NEV_LiL6Apoc_WindowRL
+    {
+        mesh = vehicles/NEV_LiL6Apoc|NEV_LiL6Apoc_WindowRL,
+        shader = vehicle_nev_multiuv,
+        static = false,
+        boneWeight = door_rl_bone 1.0,
+        scale = 0.000494505495,
+    }
+    model NEV_LiL6Apoc_WindowRR
+    {
+        mesh = vehicles/NEV_LiL6Apoc|NEV_LiL6Apoc_WindowRR,
+        shader = vehicle_nev_multiuv,
+        static = false,
+        boneWeight = door_rr_bone 1.0,
+        scale = 0.000494505495,
+    }
+    model NEV_LiL6Apoc_WindowRLQuarter
+    {
+        mesh = vehicles/NEV_LiL6Apoc|NEV_LiL6Apoc_WindowRLQuarter,
+        texture = Vehicles/nev_lil6apoc_options,
+        shader = vehiclewheel,
+        static = true,
+        scale = 0.000494505495,
+    }
+    model NEV_LiL6Apoc_WindowRRQuarter
+    {
+        mesh = vehicles/NEV_LiL6Apoc|NEV_LiL6Apoc_WindowRRQuarter,
+        texture = Vehicles/nev_lil6apoc_options,
+        shader = vehiclewheel,
+        static = true,
+        scale = 0.000494505495,
+    }
+    model NEV_LiL6Apoc_WindshieldFront
+    {
+        mesh = vehicles/NEV_LiL6Apoc|NEV_LiL6Apoc_WindshieldFront,
+        texture = Vehicles/nev_lil6apoc_options,
+        shader = vehiclewheel,
+        static = true,
+        scale = 0.000494505495,
+    }
+    model NEV_LiL6Apoc_WindshieldRear
+    {
+        mesh = vehicles/NEV_LiL6Apoc|NEV_LiL6Apoc_WindshieldRear,
+        shader = vehicle_nev_multiuv,
+        static = false,
+        boneWeight = trunk_bone 1.0,
+        scale = 0.000494505495,
+    }
+    model NEV_LiL6Apoc_BullbarFront
+    {
+        mesh = vehicles/NEV_LiL6Apoc|NEV_LiL6Apoc_BullbarFront,
+        texture = Vehicles/nev_lil6apoc_options,
+        shader = vehiclewheel,
+        static = true,
+        scale = 0.000494505495,
+    }
+    model NEV_LiL6Apoc_BullbarRear
+    {
+        mesh = vehicles/NEV_LiL6Apoc|NEV_LiL6Apoc_BullbarRear,
+        texture = Vehicles/nev_lil6apoc_options,
+        shader = vehiclewheel,
+        static = true,
+        scale = 0.000494505495,
+    }
+    model NEV_LiL6Apoc_BullbarRearTrunk
+    {
+        mesh = vehicles/NEV_LiL6Apoc|NEV_LiL6Apoc_BullbarRearTrunk,
+        shader = vehicle_nev_multiuv,
+        static = false,
+        boneWeight = trunk_bone 1.0,
+        scale = 0.000494505495,
+    }
+    model NEV_LiL6Apoc_TireGuardL
+    {
+        mesh = vehicles/NEV_LiL6Apoc|NEV_LiL6Apoc_TireGuardL,
+        texture = Vehicles/nev_lil6apoc_options,
+        shader = vehiclewheel,
+        static = true,
+        scale = 0.000494505495,
+    }
+    model NEV_LiL6Apoc_TireGuardR
+    {
+        mesh = vehicles/NEV_LiL6Apoc|NEV_LiL6Apoc_TireGuardR,
+        texture = Vehicles/nev_lil6apoc_options,
+        shader = vehiclewheel,
+        static = true,
+        scale = 0.000494505495,
+    }
+    model NEV_LiL6Apoc_BaseBody
+    {
+        mesh = vehicles/NEV_LiL6Apoc_Base|LiL6_body,
+        shader = vehicle_nev_multiuv,
+        invertX = false,
+        scale = 0.000494505495,
+    }
+    model NEV_LiL6Apoc_BaseTailgate
+    {
+        mesh = vehicles/NEV_LiL6Apoc_Base|LiL6_tailgate,
+        shader = vehicle_nev_multiuv,
+        static = false,
+        boneWeight = trunk_bone 1.0,
+        scale = 0.000494505495,
+    }
+    model NEV_LiL6Apoc_ChargeGunFast
+    {
+        mesh = vehicles/NEV_LiL6_ChargeGun|LiL6_charge_gun_fast,
+        texture = Vehicles/nev_charge_gun,
+        shader = vehiclewheel,
+        scale = 0.000494505495,
+    }
+    model NEV_LiL6Apoc_ChargeGunSlow
+    {
+        mesh = vehicles/NEV_LiL6_ChargeGun|LiL6_charge_gun_slow,
+        texture = Vehicles/nev_charge_gun,
+        shader = vehiclewheel,
+        scale = 0.000494505495,
+    }
+}

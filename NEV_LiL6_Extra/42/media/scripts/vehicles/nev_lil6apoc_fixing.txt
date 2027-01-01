@@ -1,0 +1,18 @@
+/* Copyright (c) 2026 熊叔
+   This Source Code Form is subject to the terms of the Mozilla Public
+   License, v. 2.0. If a copy of the MPL was not distributed with this
+   file, You can obtain one at https://mozilla.org/MPL/2.0/.
+   Parts of this file reuse Project Zomboid content, (c) The Indie Stone; those
+   parts are not covered by this licence. See LICENSE-HOME-BUILD.txt. */
+module Base
+{
+    /* 焊接维修只认配方里点了名的后备箱，本车的后备箱是自己的物品，要单独有一份 */
+    fixing Fix LiL6Apoc Trunk Welding
+    {
+        Require = NEV_LiL6_Extra.Trunk,
+        GlobalItem = Base.BlowTorch=2,
+        ConditionModifier = 1.2,
+        Fixer = Base.SheetMetal; MetalWelding=3;Mechanics=2,
+        Fixer = Base.SmallSheetMetal=2; MetalWelding=3;Mechanics=2,
+    }
+}

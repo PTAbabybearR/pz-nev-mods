@@ -1,0 +1,1265 @@
+/* Copyright (c) 2026 熊叔
+   This Source Code Form is subject to the terms of the Mozilla Public
+   License, v. 2.0. If a copy of the MPL was not distributed with this
+   file, You can obtain one at https://mozilla.org/MPL/2.0/.
+   Parts of this file reuse Project Zomboid content, (c) The Indie Stone; those
+   parts are not covered by this licence. See LICENSE-HOME-BUILD.txt.
+   由 tools/gen_lil6_extra.py 从 L6 生成，不要手改。 */
+module Base
+{
+    vehicle NEV_LiL6Apoc
+    {
+        neverSpawnKey = true,
+        mechanicType = 2,
+        engineRepairLevel = 5,
+        playerDamageProtection = 0.8,
+        offRoadEfficiency = 0.87,
+        skin
+        {
+            texture = Vehicles/nev_lil6apoc_shell,
+        }
+        textureMask = Vehicles/nev_lil6apoc_mask,
+        textureLights = Vehicles/nev_lil6apoc_lights,
+        textureDamage1Overlay = Vehicles/nev_lil6apoc_blood_mask,
+        textureDamage2Overlay = Vehicles/nev_lil6apoc_blood,
+        textureDamage1Shell = Vehicles/nev_lil6apoc_damage1,
+        textureDamage2Shell = Vehicles/nev_lil6apoc_damage2,
+        textureRust = Vehicles/nev_lil6apoc_rust,
+        textureShadow = Vehicles/nev_lil6_shadow,
+        model
+        {
+            file = NEV_LiL6Apoc_BaseBody,
+            scale = 1.82,
+            offset = 0.0 0.3822 0.0,
+        }
+        sound
+        {
+            alarmLoop = VehicleAlarmA VehicleAlarmB VehicleAlarmC VehicleAlarmD VehicleAlarmE,
+            engine = NEVLibSilent,
+            engineStart = NEVLibSilent,
+            engineTurnOff = NEVLibSilent,
+            horn = VehicleHornStandard,
+            ignitionFail = VehicleIgnitionFailSUV,
+        }
+        extents = 0.9692 0.6374 2.4404,
+        mass = 756,
+        physicsChassisShape = 0.9692 0.6374 2.4404,
+        centerOfMassOffset = 0.0 0.1568 0.0,
+        engineForce = 7755,
+        gearRatioCount = 1,
+        engineRPMType = NEVLib_EV,
+        maxSpeed = 130.0,
+        maxSpeedReverse = 30.0,
+        engineLoudness = 0,
+        engineQuality = 100,
+        brakingForce = 48,
+        stoppingMovementForce = 4.0,
+        rollInfluence = 0.98,
+        steeringIncrement = 0.04,
+        steeringClamp = 0.3,
+        suspensionStiffness = 37,
+        suspensionCompression = 4.83,
+        suspensionDamping = 3.88,
+        maxSuspensionTravelCm = 7.154,
+        suspensionRestLength = 0.1022,
+        wheelFriction = 1.75,
+        seats = 5,
+        wheel FrontLeft
+        {
+            front = true,
+            offset = 0.4193 -0.3626 0.745,
+            radius = 0.1755,
+            width = 0.1261,
+        }
+        wheel FrontRight
+        {
+            front = true,
+            offset = -0.4193 -0.3626 0.745,
+            radius = 0.1755,
+            width = 0.1261,
+        }
+        wheel RearLeft
+        {
+            front = false,
+            offset = 0.4213 -0.3626 -0.699,
+            radius = 0.1755,
+            width = 0.1261,
+        }
+        wheel RearRight
+        {
+            front = false,
+            offset = -0.4213 -0.3626 -0.699,
+            radius = 0.1755,
+            width = 0.1261,
+        }
+        area Engine
+        {
+            xywh = 0.0 1.4564 0.9692 0.4725,
+        }
+        area TruckBed
+        {
+            xywh = 0.0 -1.4564 0.9692 0.4725,
+        }
+        area TireFrontLeft
+        {
+            xywh = 0.7209 0.745 0.4725 0.4725,
+        }
+        area TireFrontRight
+        {
+            xywh = -0.7209 0.745 0.4725 0.4725,
+        }
+        area TireRearLeft
+        {
+            xywh = 0.7209 -0.699 0.4725 0.4725,
+        }
+        area TireRearRight
+        {
+            xywh = -0.7209 -0.699 0.4725 0.4725,
+        }
+        area GasTank
+        {
+            xywh = 0.7209 -0.7657 0.4725 0.4725,
+        }
+        template = NEVChargePort,
+        area ChargePort
+        {
+            xywh = -0.7209 -0.7657 0.4725 0.4725,
+        }
+        template = TrunkDoor,
+        template = Trunk/part/TruckBed,
+        template = Seat/part/SeatFrontLeft,
+        template = Seat/part/SeatFrontRight,
+        template = Seat/part/SeatRearLeft,
+        template = Seat/part/SeatRearRight,
+        template = NEVBatteryEREV,
+        template = NEVMotor,
+        template = EngineDoor,
+        template = NEVHeater,
+        template = Windshield/part/Windshield,
+        template = Windshield/part/WindshieldRear,
+        template = Window/part/WindowFrontLeft,
+        template = Window/part/WindowFrontRight,
+        template = Window/part/WindowRearLeft,
+        template = Window/part/WindowRearRight,
+        template = Door/part/DoorFrontLeft,
+        template = Door/part/DoorFrontRight,
+        template = Door/part/DoorRearLeft,
+        template = Door/part/DoorRearRight,
+        template = Tire,
+        template = Brake,
+        template = Suspension,
+        template = Radio,
+        template = Headlight,
+        part DoorFrontLeft
+        {
+            model Default
+            {
+                file = NEV_LiL6_DoorFL_Brown,
+            }
+            anim Open
+            {
+                anim = door_fl_open,
+                rate = 0.75,
+            }
+            anim Close
+            {
+                anim = door_fl_open,
+                reverse = true,
+                rate = 1.125,
+            }
+            anim Opened
+            {
+                anim = door_fl_open,
+                reverse = true,
+                animate = false,
+            }
+            anim Closed
+            {
+                anim = door_fl_open,
+                animate = false,
+            }
+        }
+        part NEVWeldedDoorFrontLeft
+        {
+            model Default
+            {
+                file = NEV_LiL6Apoc_DoorFL,
+            }
+            parent = DoorFrontLeft,
+            category = nodisplay,
+            lua
+            {
+                init = NEV_LiL6_Extra.Welded.show,
+            }
+        }
+        part DoorFrontRight
+        {
+            model Default
+            {
+                file = NEV_LiL6_DoorFR_Brown,
+            }
+            anim Open
+            {
+                anim = door_fr_open,
+                rate = 0.75,
+            }
+            anim Close
+            {
+                anim = door_fr_open,
+                reverse = true,
+                rate = 1.125,
+            }
+            anim Opened
+            {
+                anim = door_fr_open,
+                reverse = true,
+                animate = false,
+            }
+            anim Closed
+            {
+                anim = door_fr_open,
+                animate = false,
+            }
+        }
+        part NEVWeldedDoorFrontRight
+        {
+            model Default
+            {
+                file = NEV_LiL6Apoc_DoorFR,
+            }
+            parent = DoorFrontRight,
+            category = nodisplay,
+            lua
+            {
+                init = NEV_LiL6_Extra.Welded.show,
+            }
+        }
+        part DoorRearLeft
+        {
+            model Default
+            {
+                file = NEV_LiL6_DoorRL_Brown,
+            }
+            anim Open
+            {
+                anim = door_rl_open,
+                rate = 0.8,
+            }
+            anim Close
+            {
+                anim = door_rl_open,
+                reverse = true,
+                rate = 1.2,
+            }
+            anim Opened
+            {
+                anim = door_rl_open,
+                reverse = true,
+                animate = false,
+            }
+            anim Closed
+            {
+                anim = door_rl_open,
+                animate = false,
+            }
+        }
+        part NEVWeldedDoorRearLeft
+        {
+            model Default
+            {
+                file = NEV_LiL6Apoc_DoorRL,
+            }
+            parent = DoorRearLeft,
+            category = nodisplay,
+            lua
+            {
+                init = NEV_LiL6_Extra.Welded.show,
+            }
+        }
+        part DoorRearRight
+        {
+            model Default
+            {
+                file = NEV_LiL6_DoorRR_Brown,
+            }
+            anim Open
+            {
+                anim = door_rr_open,
+                rate = 0.8,
+            }
+            anim Close
+            {
+                anim = door_rr_open,
+                reverse = true,
+                rate = 1.2,
+            }
+            anim Opened
+            {
+                anim = door_rr_open,
+                reverse = true,
+                animate = false,
+            }
+            anim Closed
+            {
+                anim = door_rr_open,
+                animate = false,
+            }
+        }
+        part NEVWeldedDoorRearRight
+        {
+            model Default
+            {
+                file = NEV_LiL6Apoc_DoorRR,
+            }
+            parent = DoorRearRight,
+            category = nodisplay,
+            lua
+            {
+                init = NEV_LiL6_Extra.Welded.show,
+            }
+        }
+        part EngineDoor
+        {
+            model Default
+            {
+                file = NEV_LiL6_Hood,
+            }
+            anim Open
+            {
+                anim = hood_open,
+                rate = 0.5,
+            }
+            anim Close
+            {
+                anim = hood_open,
+                reverse = true,
+                rate = 0.75,
+            }
+            anim Opened
+            {
+                anim = hood_open,
+                reverse = true,
+                animate = false,
+            }
+            anim Closed
+            {
+                anim = hood_open,
+                animate = false,
+            }
+        }
+        part NEVWeldedEngineDoor
+        {
+            model Default
+            {
+                file = NEV_LiL6Apoc_Hood,
+            }
+            parent = EngineDoor,
+            category = nodisplay,
+            lua
+            {
+                init = NEV_LiL6_Extra.Welded.show,
+            }
+        }
+        part TrunkDoor
+        {
+            model Default
+            {
+                file = NEV_LiL6Apoc_BaseTailgate,
+            }
+            anim Open
+            {
+                anim = trunk_open,
+                rate = 1.0,
+            }
+            anim Close
+            {
+                anim = trunk_open,
+                reverse = true,
+                rate = 1.5,
+            }
+            anim Opened
+            {
+                anim = trunk_open,
+                reverse = true,
+                animate = false,
+            }
+            anim Closed
+            {
+                anim = trunk_open,
+                animate = false,
+            }
+        }
+        part WindowFrontLeft
+        {
+            model Default
+            {
+                file = NEV_LiL6_WindowFL,
+            }
+            anim ClosedToOpen
+            {
+                anim = window_fl_open,
+                animate = false,
+            }
+            anim NEVRelease
+            {
+                anim = nev_none,
+            }
+            window
+            {
+                openable = true,
+            }
+        }
+        part WindowFrontRight
+        {
+            model Default
+            {
+                file = NEV_LiL6_WindowFR,
+            }
+            anim ClosedToOpen
+            {
+                anim = window_fr_open,
+                animate = false,
+            }
+            anim NEVRelease
+            {
+                anim = nev_none,
+            }
+            window
+            {
+                openable = true,
+            }
+        }
+        part WindowRearLeft
+        {
+            model Default
+            {
+                file = NEV_LiL6_WindowRL,
+            }
+            anim ClosedToOpen
+            {
+                anim = window_rl_open,
+                animate = false,
+            }
+            anim NEVRelease
+            {
+                anim = nev_none,
+            }
+            window
+            {
+                openable = true,
+            }
+        }
+        part WindowRearRight
+        {
+            model Default
+            {
+                file = NEV_LiL6_WindowRR,
+            }
+            anim ClosedToOpen
+            {
+                anim = window_rr_open,
+                animate = false,
+            }
+            anim NEVRelease
+            {
+                anim = nev_none,
+            }
+            window
+            {
+                openable = true,
+            }
+        }
+        part Windshield
+        {
+            model Default
+            {
+                file = NEV_LiL6_Windshield,
+            }
+        }
+        part WindshieldRear
+        {
+            model Default
+            {
+                file = NEV_LiL6_WindshieldRear,
+            }
+            parent = TrunkDoor,
+        }
+        part SeatFrontLeft
+        {
+            model Default
+            {
+                file = NEV_LiL6_SeatFL_Brown,
+            }
+        }
+        part SeatFrontRight
+        {
+            model Default
+            {
+                file = NEV_LiL6_SeatFR_Brown,
+            }
+        }
+        part SeatRearLeft
+        {
+            model Default
+            {
+                file = NEV_LiL6_SeatRL_Brown,
+            }
+        }
+        part SeatRearRight
+        {
+            model Default
+            {
+                file = NEV_LiL6_SeatRR_Brown,
+            }
+        }
+        part NEVSeatRearMiddle
+        {
+            model Default
+            {
+                file = NEV_LiL6_SeatRM_Brown,
+            }
+            category = seat,
+            itemType = Base.NormalCarSeat,
+            mechanicRequireKey = true,
+            durability = 3,
+            mechanicArea = Interior,
+            area = SeatRearLeft,
+            container
+            {
+                seat = RearMiddle,
+                test = Vehicles.ContainerAccess.Seat,
+                soundMap = ContainerPut VehicleCarseatTransferItem,
+                soundMap = ContainerTake VehicleCarseatTransferItem,
+            }
+            table install
+            {
+                items
+                {
+                    1
+                    {
+                        tags = base:screwdriver,
+                        count = 1,
+                        keep = true,
+                        equip = primary,
+                    }
+                }
+                time = 300,
+                skills = Mechanics:2,
+                recipes = Intermediate Mechanics,
+                test = Vehicles.InstallTest.Default,
+            }
+            table uninstall
+            {
+                items
+                {
+                    1
+                    {
+                        tags = base:screwdriver,
+                        count = 1,
+                        keep = true,
+                        equip = primary,
+                    }
+                }
+                time = 300,
+                skills = Mechanics:2,
+                recipes = Intermediate Mechanics,
+                test = Vehicles.UninstallTest.Default,
+                requireEmpty = true,
+            }
+            lua
+            {
+                create = Vehicles.Create.Default,
+            }
+        }
+        part TireFrontLeft
+        {
+            model InflatedTirePlusWheel
+            {
+                file = NEV_LiL6_WheelL_20Black,
+            }
+        }
+        part TireFrontRight
+        {
+            model InflatedTirePlusWheel
+            {
+                file = NEV_LiL6_WheelR_20Black,
+            }
+        }
+        part TireRearLeft
+        {
+            model InflatedTirePlusWheel
+            {
+                file = NEV_LiL6_WheelL_20Black,
+            }
+        }
+        part TireRearRight
+        {
+            model InflatedTirePlusWheel
+            {
+                file = NEV_LiL6_WheelR_20Black,
+            }
+        }
+        part GloveBox
+        {
+            model Interior
+            {
+                file = NEV_LiL6_Cabin_Brown,
+            }
+            mechanicArea = Interior,
+            area = SeatFrontRight,
+            itemType = NEV_LiL6.LiL6GloveBox,
+            specificItem = false,
+            mechanicRequireKey = true,
+            durability = 3,
+            container
+            {
+                test = Vehicles.ContainerAccess.GloveBox,
+                soundMap = ContainerClose VehicleGloveboxClose,
+                soundMap = ContainerOpen VehicleGloveboxOpen,
+                soundMap = ContainerPut VehicleGloveboxTransferItem,
+                soundMap = ContainerTake VehicleGloveboxTransferItem,
+            }
+            lua
+            {
+                create = Vehicles.Create.Default,
+            }
+        }
+        part Radio
+        {
+            model Lit
+            {
+                file = NEV_LiL6_Screen,
+            }
+            setAllModelsVisible = false,
+            specificItem = false,
+            itemType = NEVLib.InfotainmentScreen;NEVLib.InfotainmentScreenRadio,
+            mechanicArea = SeatFrontLeft,
+            area = SeatFrontLeft,
+            table install
+            {
+                complete = NEVLib.Screen.installComplete,
+            }
+            lua
+            {
+                create = Vehicles.Create.Radio,
+                update = NEVLib.Screen.update,
+                init = NEVLib.Screen.init,
+            }
+        }
+        part TrunkDoor
+        {
+            table install
+            {
+                recipes = Intermediate Mechanics,
+            }
+            table uninstall
+            {
+                recipes = Intermediate Mechanics,
+            }
+        }
+        part EngineDoor
+        {
+            table install
+            {
+                recipes = Intermediate Mechanics,
+                complete = NEV_LiL6_Extra.Welded.installComplete,
+            }
+            table uninstall
+            {
+                recipes = Intermediate Mechanics,
+                complete = NEV_LiL6_Extra.Welded.uninstallComplete,
+            }
+        }
+        part Windshield*
+        {
+            table install
+            {
+                recipes = Intermediate Mechanics,
+            }
+            table uninstall
+            {
+                recipes = Intermediate Mechanics,
+            }
+        }
+        part Window*
+        {
+            table install
+            {
+                recipes = Intermediate Mechanics,
+            }
+            table uninstall
+            {
+                recipes = Intermediate Mechanics,
+            }
+        }
+        part Door*
+        {
+            table install
+            {
+                recipes = Intermediate Mechanics,
+                complete = NEV_LiL6_Extra.Welded.installComplete,
+            }
+            table uninstall
+            {
+                recipes = Intermediate Mechanics,
+                complete = NEV_LiL6_Extra.Welded.uninstallComplete,
+            }
+        }
+        part Brake*
+        {
+            table install
+            {
+                skills = Mechanics:6,
+                recipes = Intermediate Mechanics,
+            }
+            table uninstall
+            {
+                skills = Mechanics:6,
+                recipes = Intermediate Mechanics,
+            }
+        }
+        part Suspension*
+        {
+            table install
+            {
+                skills = Mechanics:6,
+                recipes = Intermediate Mechanics,
+            }
+            table uninstall
+            {
+                skills = Mechanics:6,
+                recipes = Intermediate Mechanics,
+            }
+        }
+        part Battery
+        {
+            specificItem = false,
+            itemType = NEVLib.TractionBatteryEREV_Low;NEVLib.TractionBatteryEREV_Mid;NEVLib.TractionBatteryEREV_High;NEV_LiL6_Extra.TractionBattery,
+        }
+        template = NEVGasTank,
+        template = NEVRangeExtender,
+        part NEVRangeExtender
+        {
+            itemType = NEVLib.RangeExtender,
+            specificItem = false,
+        }
+        template = NEVChargeGun,
+        part NEVChargeGun
+        {
+            model Fast
+            {
+                file = NEV_LiL6Apoc_ChargeGunFast,
+            }
+            model Slow
+            {
+                file = NEV_LiL6Apoc_ChargeGunSlow,
+            }
+        }
+        part PassengerCompartment
+        {
+            model Glass
+            {
+                file = NEV_LiL6_FixedGlass,
+            }
+            model Welded
+            {
+                file = NEV_LiL6Apoc_Body,
+            }
+            category = nodisplay,
+            lua
+            {
+                update = Vehicles.Update.PassengerCompartment,
+            }
+        }
+        template = NEVFridge,
+        part NEVFridge
+        {
+            area = SeatFrontLeft,
+            specificItem = false,
+            itemType = NEVLib.Fridge;Base.GloveBox2,
+        }
+        part TruckBed
+        {
+            itemType = NEV_LiL6_Extra.Trunk,
+            specificItem = false,
+            container
+            {
+                test = Vehicles.ContainerAccess.TruckBedOpenInside,
+            }
+        }
+        part Seat*
+        {
+            table install
+            {
+                skills = Mechanics:2,
+                recipes = Intermediate Mechanics,
+            }
+            table uninstall
+            {
+                skills = Mechanics:2,
+                recipes = Intermediate Mechanics,
+            }
+        }
+        template = NEVArmor/part/NEVArmorWindowFrontLeft,
+        template = NEVArmor/part/NEVArmorWindowFrontRight,
+        template = NEVArmor/part/NEVArmorWindowRearLeft,
+        template = NEVArmor/part/NEVArmorWindowRearRight,
+        template = NEVArmor/part/NEVArmorWindshield,
+        template = NEVArmor/part/NEVArmorWindshieldRear,
+        template = NEVArmor/part/NEVBullbarFront,
+        template = NEVArmor/part/NEVBullbarRear,
+        part NEVRoofRack
+        {
+            repairMechanic = true,
+            area = TruckBed,
+            mechanicArea = Back,
+            category = bodywork,
+            specificItem = false,
+            durability = 5,
+            container
+            {
+                capacity = 100,
+                test = NEVLib.Armor.roofRackAccess,
+            }
+            table install
+            {
+                items
+                {
+                    1
+                    {
+                        tags = base:wrench,
+                        count = 1,
+                        keep = true,
+                        equip = primary,
+                    }
+                }
+                time = 1500,
+                skills = Mechanics:1,
+                recipes = Intermediate Mechanics,
+                test = Vehicles.InstallTest.Default,
+                complete = NEVLib.Armor.installComplete,
+            }
+            lua
+            {
+                create = NEVLib.Armor.create,
+                init = NEVLib.Armor.init,
+            }
+        }
+        template = NEVArmor/part/NEVTireGuardFrontLeft,
+        template = NEVArmor/part/NEVTireGuardFrontRight,
+        template = NEVArmor/part/NEVTireGuardRearLeft,
+        template = NEVArmor/part/NEVTireGuardRearRight,
+        part NEVArmorWindowFrontLeft
+        {
+            model Default
+            {
+                file = NEV_LiL6Apoc_WindowFL,
+            }
+            specificItem = false,
+            itemType = NEVLib.SUV_WindowGuard;NEVLib.SUV_WindowGuard_Fine,
+        }
+        part NEVArmorWindowFrontRight
+        {
+            model Default
+            {
+                file = NEV_LiL6Apoc_WindowFR,
+            }
+            specificItem = false,
+            itemType = NEVLib.SUV_WindowGuard;NEVLib.SUV_WindowGuard_Fine,
+        }
+        part NEVArmorWindowRearLeft
+        {
+            model Default
+            {
+                file = NEV_LiL6Apoc_WindowRL,
+            }
+            model Quarter
+            {
+                file = NEV_LiL6Apoc_WindowRLQuarter,
+            }
+            specificItem = false,
+            itemType = NEVLib.SUV_WindowGuard;NEVLib.SUV_WindowGuard_Fine,
+        }
+        part NEVArmorWindowRearRight
+        {
+            model Default
+            {
+                file = NEV_LiL6Apoc_WindowRR,
+            }
+            model Quarter
+            {
+                file = NEV_LiL6Apoc_WindowRRQuarter,
+            }
+            specificItem = false,
+            itemType = NEVLib.SUV_WindowGuard;NEVLib.SUV_WindowGuard_Fine,
+        }
+        part NEVArmorWindshield
+        {
+            model Default
+            {
+                file = NEV_LiL6Apoc_WindshieldFront,
+            }
+            specificItem = false,
+            itemType = NEVLib.SUV_WindshieldArmor;NEVLib.SUV_WindshieldArmor_Fine,
+        }
+        part NEVArmorWindshieldRear
+        {
+            model Default
+            {
+                file = NEV_LiL6Apoc_WindshieldRear,
+            }
+            parent = TrunkDoor,
+            specificItem = false,
+            itemType = NEVLib.SUV_WindshieldRearArmor;NEVLib.SUV_WindshieldRearArmor_Fine,
+        }
+        part NEVBullbarFront
+        {
+            model Default
+            {
+                file = NEV_LiL6Apoc_BullbarFront,
+            }
+            model Cat
+            {
+                file = NEV_LiL6Apoc_BullbarFront,
+            }
+            setAllModelsVisible = false,
+            specificItem = false,
+            itemType = NEVLib.SUV_BullbarFront;NEVLib.SUV_BullbarFront_Fine;NEVLib.SUV_BullbarFront_Cat,
+        }
+        part NEVBullbarRear
+        {
+            model Default
+            {
+                file = NEV_LiL6Apoc_BullbarRear,
+            }
+            model Cat
+            {
+                file = NEV_LiL6Apoc_BullbarRear,
+            }
+            model DefaultTrunk
+            {
+                file = NEV_LiL6Apoc_BullbarRearTrunk,
+            }
+            model CatTrunk
+            {
+                file = NEV_LiL6Apoc_BullbarRearTrunk,
+            }
+            parent = TrunkDoor,
+            setAllModelsVisible = false,
+            specificItem = false,
+            itemType = NEVLib.SUV_BullbarRear;NEVLib.SUV_BullbarRear_Fine;NEVLib.SUV_BullbarRear_Cat,
+        }
+        part NEVRoofRack
+        {
+            model Default
+            {
+                file = NEV_LiL6Apoc_RoofRack,
+            }
+            specificItem = false,
+            itemType = NEVLib.SUV_RoofRack,
+        }
+        part NEVTireGuardFrontLeft
+        {
+            model Default
+            {
+                file = NEV_LiL6Apoc_TireGuardL,
+            }
+            specificItem = false,
+            itemType = NEVLib.SUV_TireGuard;NEVLib.SUV_TireGuard_Fine,
+        }
+        part NEVTireGuardFrontRight
+        {
+            model Default
+            {
+                file = NEV_LiL6Apoc_TireGuardR,
+            }
+            specificItem = false,
+            itemType = NEVLib.SUV_TireGuard;NEVLib.SUV_TireGuard_Fine,
+        }
+        part NEVTireGuardRearLeft
+        {
+            model Default
+            {
+                file = NEV_LiL6Apoc_TireGuardL,
+            }
+            specificItem = false,
+            itemType = NEVLib.SUV_TireGuard;NEVLib.SUV_TireGuard_Fine,
+        }
+        part NEVTireGuardRearRight
+        {
+            model Default
+            {
+                file = NEV_LiL6Apoc_TireGuardR,
+            }
+            specificItem = false,
+            itemType = NEVLib.SUV_TireGuard;NEVLib.SUV_TireGuard_Fine,
+        }
+        part WindowFrontLeft
+        {
+            table uninstall
+            {
+                requireUninstalled = NEVArmorWindowFrontLeft,
+            }
+        }
+        part WindowFrontRight
+        {
+            table uninstall
+            {
+                requireUninstalled = NEVArmorWindowFrontRight,
+            }
+        }
+        part WindowRearLeft
+        {
+            table uninstall
+            {
+                requireUninstalled = NEVArmorWindowRearLeft,
+            }
+        }
+        part WindowRearRight
+        {
+            table uninstall
+            {
+                requireUninstalled = NEVArmorWindowRearRight,
+            }
+        }
+        part Windshield
+        {
+            table uninstall
+            {
+                requireUninstalled = NEVArmorWindshield,
+            }
+        }
+        part WindshieldRear
+        {
+            table uninstall
+            {
+                requireUninstalled = NEVArmorWindshieldRear,
+            }
+        }
+        part TireFrontLeft
+        {
+            table uninstall
+            {
+                requireUninstalled = NEVTireGuardFrontLeft,
+            }
+        }
+        part TireFrontRight
+        {
+            table uninstall
+            {
+                requireUninstalled = NEVTireGuardFrontRight,
+            }
+        }
+        part TireRearLeft
+        {
+            table uninstall
+            {
+                requireUninstalled = NEVTireGuardRearLeft,
+            }
+        }
+        part TireRearRight
+        {
+            table uninstall
+            {
+                requireUninstalled = NEVTireGuardRearRight,
+            }
+        }
+        template = NEVSpareTire,
+        part NEVSpareTire
+        {
+            model Default
+            {
+                file = NEV_LiL6_Spare,
+            }
+            area = TruckBed,
+            mechanicArea = Back,
+            itemType = Base.OldTire;Base.NormalTire;Base.ModernTire,
+        }
+        attachment trailer
+        {
+            offset = 0.0 -0.3002 -1.2421,
+            rotate = 0.0 0.0 0.0,
+            zoffset = -1.0,
+        }
+        attachment trailerfront
+        {
+            offset = 0.0 -0.3002 1.2477,
+            rotate = 0.0 0.0 0.0,
+            zoffset = 1.0,
+        }
+        template = PassengerSeat4,
+        useChassisPhysicsCollision = false,
+        physics box
+        {
+            offset = 0.0 0.2240 -0.0011,
+            extents = 0.9862 0.2818 2.4456,
+            rotate = 0.0 0.0 0.0,
+        }
+        physics box
+        {
+            offset = 0.0 0.4223 0.8832,
+            extents = 0.9197 0.1149 0.601,
+            rotate = 0.0 0.0 0.0,
+        }
+        physics box
+        {
+            offset = 0.0 0.5553 -0.2031,
+            extents = 0.9539 0.3809 1.5644,
+            rotate = 0.0 0.0 0.0,
+        }
+        physics box
+        {
+            offset = 0.0 0.5211 -1.0966,
+            extents = 0.8619 0.3125 0.2184,
+            rotate = 0.0 0.0 0.0,
+        }
+        passenger FrontLeft
+        {
+            showPassenger = true,
+            hasRoof = true,
+            switchSeat RearMiddle
+            {
+                anim = Climb_WindowB,
+                rate = 0.23,
+                sound = VehicleChangeSeat,
+            }
+            position inside
+            {
+                offset = 0.2107 -0.1151 0.0606,
+                rotate = 0.0 0.0 0.0,
+            }
+            position outside
+            {
+                offset = 0.6549 -0.4925 0.2046,
+                rotate = 0.0 0.0 0.0,
+                area = SeatFrontLeft,
+            }
+        }
+        passenger FrontRight
+        {
+            showPassenger = true,
+            hasRoof = true,
+            switchSeat RearMiddle
+            {
+                anim = Climb_WindowB,
+                rate = 0.23,
+                sound = VehicleChangeSeat,
+            }
+            position inside
+            {
+                offset = -0.2107 -0.1151 0.0606,
+                rotate = 0.0 0.0 0.0,
+            }
+            position outside
+            {
+                offset = -0.6549 -0.4925 0.2046,
+                rotate = 0.0 0.0 0.0,
+                area = SeatFrontRight,
+            }
+        }
+        passenger RearLeft
+        {
+            showPassenger = true,
+            hasRoof = true,
+            switchSeat RearMiddle
+            {
+                anim = Climb_WindowB,
+                rate = 0.23,
+                sound = VehicleChangeSeat,
+            }
+            position inside
+            {
+                offset = 0.2107 -0.0280 -0.4389,
+                rotate = 0.0 0.0 0.0,
+            }
+            position outside
+            {
+                offset = 0.6549 -0.4925 -0.3447,
+                rotate = 0.0 0.0 0.0,
+                area = SeatRearLeft,
+            }
+        }
+        passenger RearRight
+        {
+            showPassenger = true,
+            hasRoof = true,
+            switchSeat RearMiddle
+            {
+                anim = Climb_WindowB,
+                rate = 0.23,
+                sound = VehicleChangeSeat,
+            }
+            position inside
+            {
+                offset = -0.2107 -0.0280 -0.4389,
+                rotate = 0.0 0.0 0.0,
+            }
+            position outside
+            {
+                offset = -0.6549 -0.4925 -0.3447,
+                rotate = 0.0 0.0 0.0,
+                area = SeatRearRight,
+            }
+        }
+        passenger RearMiddle
+        {
+            showPassenger = true,
+            hasRoof = true,
+            door = DoorRearLeft,
+            area = SeatRearLeft,
+            position inside
+            {
+                offset = 0.0000 -0.0280 -0.4389,
+                rotate = 0.0 0.0 0.0,
+            }
+            position outside
+            {
+                offset = 0.6549 -0.4925 -0.3447,
+                rotate = 0.0 0.0 0.0,
+                area = SeatRearLeft,
+            }
+            switchSeat RearLeft
+            {
+                anim = Climb_WindowB,
+                rate = 0.23,
+                sound = VehicleChangeSeat,
+            }
+            switchSeat RearRight
+            {
+                anim = Climb_WindowB,
+                rate = 0.23,
+                sound = VehicleChangeSeat,
+            }
+            switchSeat FrontLeft
+            {
+                anim = Climb_WindowB,
+                rate = 0.23,
+                sound = VehicleChangeSeat,
+            }
+            switchSeat FrontRight
+            {
+                anim = Climb_WindowB,
+                rate = 0.23,
+                sound = VehicleChangeSeat,
+            }
+        }
+        area SeatFrontLeft
+        {
+            xywh = 0.7209 0.2046 0.4725 0.4725,
+        }
+        area SeatFrontRight
+        {
+            xywh = -0.7209 0.2046 0.4725 0.4725,
+        }
+        area SeatRearLeft
+        {
+            xywh = 0.7209 -0.3447 0.4725 0.4725,
+        }
+        area SeatRearRight
+        {
+            xywh = -0.7209 -0.3447 0.4725 0.4725,
+        }
+        shadowExtents = 0.9692 2.4404,
+        shadowOffset = 0.0 0.0,
+    }
+}

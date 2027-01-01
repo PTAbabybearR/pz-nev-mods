@@ -1,0 +1,12 @@
+name=NEV - Li Auto L6 HOME Build
+id=NEV_LiL6_Extra
+require=\NEV_LiL6
+description=The only one on the map: a Li Auto L6 rebuilt by hand for the apocalypse by an electrical engineer from Kentucky. Separate add-on for the NEV series, not a replacement for the regular Li Auto L6 mod. Requires both NEV - Li Auto L6 and NEV Lib.
+author=babybearR
+versionMin=42.0.0
+modversion=1.0.0
+category=vehicle
+pack=NEVLiL6Extra
+tiledef=nev_lil6_extra 6215
+icon=icon.png
+poster=poster.png

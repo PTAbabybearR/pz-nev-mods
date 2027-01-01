@@ -1,0 +1,9 @@
+{
+    "IGUI_VehicleNameNEV_LiL6Apoc": "Li Auto L6 HOME Build",
+    "IGUI_NEV_Extra_Shock": "Shock",
+    "IGUI_NEV_Extra_ShockOnTip": "Bullbar shock: on. Zombies and animals touching the front bullbar get shocked. Click to turn off",
+    "IGUI_NEV_Extra_ShockOffTip": "Bullbar shock: off. Click to turn on",
+    "IGUI_NEV_Extra_ShockBarTip": "Bullbar shock: the front bullbar is missing or broken",
+    "IGUI_NEV_Extra_ShockChargeTip": "Bullbar shock: paused, battery at 10% or less",
+    "IGUI_NEV_Extra_KeyTag": " (orange plastic tag: RAY)"
+}

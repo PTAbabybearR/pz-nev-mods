@@ -7,6 +7,7 @@ English: [GUIDE.en.md](GUIDE.en.md)
 ## 安装
 - 核心库和全部车型包都在「NEV 新能源车合集」里，点「全部订阅」一次装齐：[NEV 新能源车合集 NEV Electric Vehicles](https://steamcommunity.com/sharedfiles/filedetails/?id=3825816101)
 - NEV Lib 是所有新能源车型共用的核心库，单独订阅没有车，请配合车型包使用：[理想L6（2026）Li Auto L6](https://steamcommunity.com/sharedfiles/filedetails/?id=3818327486)、[特斯拉 赛博皮卡 Tesla Cybertruck](https://steamcommunity.com/sharedfiles/filedetails/?id=3823960349)、[理想L8（2026）Li Auto L8](https://steamcommunity.com/sharedfiles/filedetails/?id=3866051316)。
+- [理想 L6 末日改装版 Li Auto L6 HOME Build](https://steamcommunity.com/sharedfiles/filedetails/?id=3867628410) 是补充包，要和普通理想 L6、NEV Lib 一起订阅并启用，放在它们下面。
 - 车型包的必需物品是 [NEV Lib](https://steamcommunity.com/sharedfiles/filedetails/?id=3818326067)，请同时订阅并启用，模组列表里把 NEV Lib 放在车型包上面。
 
 ## 核心库 NEV Lib 的玩法
@@ -67,6 +68,15 @@ English: [GUIDE.en.md](GUIDE.en.md)
 - **充电口在左后，加油口在右后**，和 L6 相反。
 - **刷新点**：普通停车位和堵车的公路上都能碰到，中产区、富人区的车位概率更高；整体比 L6 少见。废车场只有烧毁车。
 
+### 理想 L6 末日改装版
+一位肯塔基的电气工程师为末日亲手改装的理想 L6。独立的补充 mod，要先装普通理想 L6。
+- **全图只有一台**：随机刷车里没有它，联机时全服共用。只在原版地图上放；老存档走近时也会放，放车时查到那里有玩家建筑或安全屋就不放。每个存档只放一次。
+- **带电前护杠**：车上电后，碰到前护杠的僵尸和动物会被电，停着也算，不电玩家。会耗电，护杠会慢慢磨损，电量只剩 10% 就停。中控屏底栏能关。这是这台车自己的功能，护杠换到别的车上不带电。
+- **专用 100 kWh 电池**：满电纯电能跑约 1920 km，只能装在这台车上；也能换装通用的增程车电池。
+- 后备箱 150，车顶行李架 100。行李架拆不下来，坏了在车上修。
+- 出厂满配：整套装甲、护杠、轮胎护板，满电满油，零件全部 100%。
+- 速度、操控、能耗和普通 L6 一样。
+
 ### 特斯拉 Cybertruck
 纯电皮卡。介绍视频：B 站 https://www.bilibili.com/video/BV1PEnB6TEXz/
 - 按真车外形从零建模：四扇车门、车窗、引擎盖、尾门都能打开；货箱卷帘盖随尾门开合自动收起、展开。
@@ -88,12 +98,13 @@ English: [GUIDE.en.md](GUIDE.en.md)
 - 理想 L8 是在 42.23 上测的：单机 ✅，联机在专用服务器上测过。
 - 理想 L8 和 3D 视角 mod（Viewpoint）：适配，但有可能存在问题。出现视角问题，推荐关闭 3D mod。
   - 已知情况：装了 3D 视角 mod（Viewpoint）时，坐在车里往自己这侧看，车门和车窗可能不显示；站在车旁近处看，车门、前盖、尾门也可能不显示。它们其实还在，是 Viewpoint 的问题，已反馈给作者。
+- 理想 L6 末日改装版是在 42.23 上测的：单机 ✅，联机在专用服务器上测过。
 - Build 41：❌ 不支持。
 - 联机服务器默认有车速上限（服务器选项 SpeedLimit），车跑不到极速；想跑满请服主把它调高。
 - 整块替换原版仪表盘的 mod（如 Realistic Dashboard & Gauges、Retro Dashboard Digitals、Banger's Retro Car Dashboard）：✅ 可以一起装。坐新能源车主驾时显示我们的仪表盘，坐别的车或别的座位照旧用它的；不用调加载顺序。以前装过玩家补丁「NEV-Realistic Dashboard Fix」的，现在不需要了，请停用。
 
 ## 存档与卸载
-- **存档**：加了本系列 mod 以后建议开新档（中途加入的话，新能源车只出现在还没生成过的区域，充电桩、储能电源只在新打开的容器里刷出）；开启后不建议再关掉 mod；不想用了，最好关掉 mod 后再开新档。
+- **存档**：加了本系列 mod 以后建议开新档（中途加入的话，新能源车只出现在还没生成过的区域，理想 L6 末日改装版例外，老存档走近它的位置时也会放；充电桩、储能电源只在新打开的容器里刷出）；开启后不建议再关掉 mod；不想用了，最好关掉 mod 后再开新档。
 - **卸载**：关掉后存档还能读，但本系列的物品会消失，新能源车会变成随机的原版车（有时是报废车），放在地上的充电桩会变成看不见、但会挡路的物件。**卸载前请先拿起充电桩、清空车里的东西**，重新启用也无法恢复。
 - **卸载时车正在外放供电**：那一格会变成一台看不见的原版发电机，再响约 1〜2 游戏小时才自己熄火，期间和原版发电机一样会引来丧尸，在室内整栋楼有毒；沙盒「发电机耗油」设成 0 时它会一直开着（和原版一样），约 50 游戏天后开始回火，之后可能起火。熄火后那一格留下一个看不见的空发电机（右键也许能拿回一台原版发电机）。**卸载前请先停止外放。**
 
@@ -101,7 +112,7 @@ English: [GUIDE.en.md](GUIDE.en.md)
 - 核心库的接口还在 v1，**还不稳定**，之后的大版本会有不兼容的改动，动手前请先在评论区联系。
 
 ## 转载许可
-- 代码按 Mozilla Public License（MPL）开源；美术（模型、贴图、图标、界面图片等）作者保留权利。完整条款见 mod 文件夹里的 LICENSE.txt、LICENSE-ART.txt、NOTICE.txt，以其中的英文条款为准。
+- 代码按 Mozilla Public License（MPL）开源；美术（模型、贴图、图标、界面图片等）作者保留权利。完整条款见 mod 文件夹里的 LICENSE.txt、LICENSE-ART.txt、NOTICE.txt（理想 L6 末日改装版另有 LICENSE-HOME-BUILD.txt），以其中的英文条款为准。
 - 源码公开在 https://github.com/PTAbabybearR/pz-nev-mods ：官方版本只有上面合集里的条目，每一版的代码以仓库里同版本号的 tag 为准，改版可以拿来比对。
 - 欢迎加进合集、服务器模组列表，多多传播！
 - 视频、截图、直播、攻略随便做，也可以盈利。

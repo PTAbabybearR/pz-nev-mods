@@ -16,6 +16,7 @@ Source code of the NEV (new-energy vehicle) mods for Project Zomboid (Build 42).
 | 理想 L6（NEV - Li Auto L6） | 2.4.0 | https://steamcommunity.com/sharedfiles/filedetails/?id=3818327486 |
 | 特斯拉 Cybertruck（NEV - Tesla Cybertruck） | 1.8.0 | https://steamcommunity.com/sharedfiles/filedetails/?id=3823960349 |
 | 理想 L8（NEV - Li Auto L8） | 1.1.0 | https://steamcommunity.com/sharedfiles/filedetails/?id=3866051316 |
+| 理想 L6 末日改装版（NEV - Li Auto L6 HOME Build，需要普通 L6） | 1.0.0 | https://steamcommunity.com/sharedfiles/filedetails/?id=3867628410 |
 
 **玩家说明**（玩法、兼容性、存档与卸载、转载许可）：[GUIDE.md](GUIDE.md)。
 
@@ -41,7 +42,7 @@ Source code of the NEV (new-energy vehicle) mods for Project Zomboid (Build 42).
 - 也可以在创意工坊页面留言。
 
 ### 更新日志
-每个 mod 一份，放在各自的文件夹里：[NEVLib/CHANGELOG.md](NEVLib/CHANGELOG.md)、[NEV_LiL6/CHANGELOG.md](NEV_LiL6/CHANGELOG.md)、[NEV_Cybertruck/CHANGELOG.md](NEV_Cybertruck/CHANGELOG.md)、[NEV_LiL8/CHANGELOG.md](NEV_LiL8/CHANGELOG.md)。
+每个 mod 一份，放在各自的文件夹里：[NEVLib/CHANGELOG.md](NEVLib/CHANGELOG.md)、[NEV_LiL6/CHANGELOG.md](NEV_LiL6/CHANGELOG.md)、[NEV_Cybertruck/CHANGELOG.md](NEV_Cybertruck/CHANGELOG.md)、[NEV_LiL8/CHANGELOG.md](NEV_LiL8/CHANGELOG.md)、[NEV_LiL6_Extra/CHANGELOG.md](NEV_LiL6_Extra/CHANGELOG.md)。
 
 ## English
 
@@ -54,6 +55,7 @@ Release snapshots of the code of these mods:
 | NEV - Li Auto L6 | 2.4.0 | https://steamcommunity.com/sharedfiles/filedetails/?id=3818327486 |
 | NEV - Tesla Cybertruck | 1.8.0 | https://steamcommunity.com/sharedfiles/filedetails/?id=3823960349 |
 | NEV - Li Auto L8 | 1.1.0 | https://steamcommunity.com/sharedfiles/filedetails/?id=3866051316 |
+| NEV - Li Auto L6 HOME Build (needs NEV - Li Auto L6) | 1.0.0 | https://steamcommunity.com/sharedfiles/filedetails/?id=3867628410 |
 
 **Player guide** (how everything works, compatibility, saves and uninstalling, permissions): [GUIDE.en.md](GUIDE.en.md).
 
@@ -79,4 +81,4 @@ Every release adds one commit here, tagged with the mod's version (for example `
 - Comments on the Workshop pages work too.
 
 ### Change logs
-One per mod, in the mod's own folder (in Chinese): [NEVLib/CHANGELOG.md](NEVLib/CHANGELOG.md), [NEV_LiL6/CHANGELOG.md](NEV_LiL6/CHANGELOG.md), [NEV_Cybertruck/CHANGELOG.md](NEV_Cybertruck/CHANGELOG.md), [NEV_LiL8/CHANGELOG.md](NEV_LiL8/CHANGELOG.md).
+One per mod, in the mod's own folder (in Chinese): [NEVLib/CHANGELOG.md](NEVLib/CHANGELOG.md), [NEV_LiL6/CHANGELOG.md](NEV_LiL6/CHANGELOG.md), [NEV_Cybertruck/CHANGELOG.md](NEV_Cybertruck/CHANGELOG.md), [NEV_LiL8/CHANGELOG.md](NEV_LiL8/CHANGELOG.md), [NEV_LiL6_Extra/CHANGELOG.md](NEV_LiL6_Extra/CHANGELOG.md).

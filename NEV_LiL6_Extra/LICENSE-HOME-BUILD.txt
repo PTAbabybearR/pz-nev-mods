@@ -1,0 +1,44 @@
+NEV - Li Auto L6 HOME Build (Project Zomboid mod) - Licence and Notices
+
+Copyright (c) 2026 熊叔
+
+This mod belongs to the same series as NEV Lib and NEV - Li Auto L6. Read this
+file together with LICENSE.txt, LICENSE-ART.txt and NOTICE.txt in this folder.
+They apply to this mod as well, from version 1.0.0 on, also where they do not
+name it:
+  - Code (Lua files, game scripts, translations, mod.info):
+    Mozilla Public License 2.0, see LICENSE.txt.
+  - Art (models, textures, icons, interface images and other media):
+    the author keeps the rights, on the terms of LICENSE-ART.txt.
+
+PROJECT ZOMBOID
+In addition to the parts listed in NOTICE.txt, this mod reuses the following.
+These parts remain The Indie Stone's and are covered by neither licence:
+  - The vehicle script (nev_lil6apoc.txt) follows the structure of the game's
+    own vehicle scripts and reuses parts of their templates and values, as
+    NOTICE.txt describes for the other vehicles of the series, with collision
+    boxes derived from template_suv_collision.txt.
+  - The repair recipe "Fix LiL6Apoc Trunk Welding" (nev_lil6apoc_fixing.txt)
+    is the game's "Fix Trunk Welding" (vehiclesfixing.txt) for another item.
+
+------------------------------------------------------------------------
+中文说明（以上英文为准）
+
+理想 L6 末日改装版（《僵尸毁灭工程》mod）的许可和声明
+
+本 mod 和 NEV Lib、理想L6 是同一个系列。请和本文件夹里的 LICENSE.txt、
+LICENSE-ART.txt、NOTICE.txt 一起看；那三份没有写到本 mod 名字的地方，
+从 1.0.0 起也同样适用于本 mod：
+  - 代码（Lua 文件、游戏脚本、翻译、mod.info）：Mozilla Public License 2.0，
+    见 LICENSE.txt。
+  - 美术（模型、贴图、图标、界面图片及其他媒体）：作者保留权利，
+    条件见 LICENSE-ART.txt。
+
+僵尸毁灭工程
+除 NOTICE.txt 列出的以外，本 mod 还复用了下面这些。它们仍归 The Indie Stone
+所有，不受这两份许可约束：
+  - 车辆脚本（nev_lil6apoc.txt）沿用游戏原版车辆脚本的结构，并复用了其中部分
+    模板和数值，和 NOTICE.txt 里本系列其他车的说明相同；碰撞箱由
+    template_suv_collision.txt 换算。
+  - 维修配方「Fix LiL6Apoc Trunk Welding」（nev_lil6apoc_fixing.txt）是游戏原版
+    的「Fix Trunk Welding」（vehiclesfixing.txt）换成了别的物品。

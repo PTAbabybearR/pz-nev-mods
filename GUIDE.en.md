@@ -7,6 +7,7 @@ The Steam Workshop pages only carry a short introduction; how everything works, 
 ## Installing
 - The core library and every vehicle pack are in one collection — click "Subscribe to all" to get them together: [NEV 新能源车合集 NEV Electric Vehicles](https://steamcommunity.com/sharedfiles/filedetails/?id=3825816101)
 - NEV Lib is the core library shared by every NEV vehicle; it adds no vehicles by itself — use it with a vehicle pack: [Li Auto L6](https://steamcommunity.com/sharedfiles/filedetails/?id=3818327486), [Tesla Cybertruck](https://steamcommunity.com/sharedfiles/filedetails/?id=3823960349), [Li Auto L8](https://steamcommunity.com/sharedfiles/filedetails/?id=3866051316).
+- [Li Auto L6 HOME Build](https://steamcommunity.com/sharedfiles/filedetails/?id=3867628410) is an add-on: subscribe to and enable it together with the regular Li Auto L6 and NEV Lib, and place it below them.
 - The vehicle packs require [NEV Lib](https://steamcommunity.com/sharedfiles/filedetails/?id=3818326067) — subscribe and enable both, with NEV Lib above the vehicle packs in the mod list.
 
 ## What the core library NEV Lib does
@@ -67,6 +68,15 @@ A large five-seat range-extended electric SUV.
 - **Charge port at the rear left, fuel filler at the rear right** - the other way round from the L6.
 - **Spawns**: in ordinary parking spots and highway traffic jams, with better odds in middle-class and wealthy areas; rarer than the L6 overall. Junkyards only have burnt wrecks.
 
+### Li Auto L6 HOME Build
+A Li Auto L6 rebuilt by hand for the apocalypse by an electrical engineer from Kentucky. A separate add-on: it needs the regular Li Auto L6 and NEV Lib, loaded above it.
+- **The only one on the map**: it never spawns at random, and in multiplayer the whole server shares it. Vanilla map only; in an old save it appears when you come near, unless a player building or a safehouse is found there at that moment. It is placed once per save.
+- **Electrified front bull bar**: while the car is powered, zombies and animals touching the bar are shocked, even when parked; players are not. It uses charge, slowly wears the bar and stops at 10% battery. Switch it off on the centre screen. The bar is not electrified on any other car.
+- **Its own 100 kWh battery**: about 1920 km on a full charge, fits only this car; ordinary range-extender batteries fit too.
+- Trunk 150, roof rack 100. The rack cannot be removed; repair it on the car.
+- Fully equipped: all armour, bull bars and tire guards, full battery and tank, every part at 100%.
+- Speed, handling and consumption are the same as the regular L6.
+
 ### Tesla Cybertruck
 A battery-electric pickup. Introduction video on Bilibili (in Chinese): https://www.bilibili.com/video/BV1PEnB6TEXz/
 - Modelled from scratch after the real car: all four doors, the windows, the hood and the tailgate open; the bed's tonneau cover rolls away and back with the tailgate.
@@ -88,12 +98,13 @@ A battery-electric pickup. Introduction video on Bilibili (in Chinese): https://
 - The Li Auto L8 was tested on 42.23: single player ✅, multiplayer on a dedicated server.
 - Li Auto L8 with the 3D view mod Viewpoint: supported, but there may be problems. If the view looks wrong, we recommend turning the 3D mod off.
   - Known issue: with the 3D view mod Viewpoint, the door and window on your side may not show when you look that way from your seat, and doors, hood or tailgate may vanish when seen from close up outside. They are still there; this is a Viewpoint issue and has been reported to its author.
+- The Li Auto L6 HOME Build was tested on 42.23: single player ✅, multiplayer on a dedicated server.
 - Build 41: ❌ not supported.
 - Multiplayer servers cap vehicle speed by default (server option SpeedLimit), so the cars cannot reach their top speed; server owners can raise it.
 - Mods replacing the whole vanilla dashboard (e.g. Realistic Dashboard & Gauges, Retro Dashboard Digitals, Banger's Retro Car Dashboard): ✅ work together. In the driver's seat of an NEV you see our dashboard; in other vehicles or other seats you see theirs; load order does not matter. If you installed the player patch "NEV-Realistic Dashboard Fix", it is no longer needed — please disable it.
 
 ## Saves and uninstalling
-- **Saves**: start a new game after adding these mods (added mid-save, the cars only appear in areas not generated yet, chargers / power stations only in containers opened for the first time); once enabled, do not turn the mods off in that save; if you stop using them, turn them off and start a new game.
+- **Saves**: start a new game after adding these mods (added mid-save, the cars only appear in areas not generated yet - except the Li Auto L6 HOME Build, which also appears in an old save when you come near its spot; chargers / power stations only in containers opened for the first time); once enabled, do not turn the mods off in that save; if you stop using them, turn them off and start a new game.
 - **Uninstalling**: saves still load, but the mods' items disappear, NEV cars turn into random vanilla vehicles (sometimes a wreck) and placed chargers become invisible objects that still block the tile. **Pick up your chargers and empty the cars first**; re-enabling does not bring them back.
 - **Uninstalling while a car powers the area (vehicle-to-load)**: that tile becomes an invisible vanilla generator that keeps running for about 1-2 in-game hours before it stops by itself; like any vanilla generator it attracts zombies, and indoors the whole building is toxic. With the sandbox "Generator Fuel Consumption" at 0 it never stops (as in vanilla) and starts backfiring after about 50 in-game days, then may catch fire. After it stops, an invisible empty generator stays on the tile (right-clicking may give you a vanilla generator back). **Stop vehicle-to-load before uninstalling.**
 
@@ -101,7 +112,7 @@ A battery-electric pickup. Introduction video on Bilibili (in Chinese): https://
 - The library's interface is still v1 and **not stable yet** — a later major version will change it incompatibly, so please get in touch in the comments first.
 
 ## Permissions
-- The code is open source under the Mozilla Public License (MPL); the author keeps the rights to the art (models, textures, icons, interface images and other media). Full terms: LICENSE.txt, LICENSE-ART.txt and NOTICE.txt in the mod folder.
+- The code is open source under the Mozilla Public License (MPL); the author keeps the rights to the art (models, textures, icons, interface images and other media). Full terms: LICENSE.txt, LICENSE-ART.txt and NOTICE.txt in the mod folder (plus LICENSE-HOME-BUILD.txt for the Li Auto L6 HOME Build).
 - Source code: https://github.com/PTAbabybearR/pz-nev-mods — the official versions are only the items in the collection above; each version's code is the repository tag of the same version, to compare modified copies against.
 - Add it to collections and server lists — please spread it!
 - Videos, screenshots, streams and guides: go ahead, also for money.
