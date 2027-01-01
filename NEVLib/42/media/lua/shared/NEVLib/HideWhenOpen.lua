@@ -14,6 +14,12 @@
 -- `showOpen = true`: the model also shows while the door is open - for a part with no item of its own whose
 -- models vanilla never shows (VehiclePart.setInventoryItem is what shows them), e.g. the Cybertruck's tonneau cover,
 -- a child part of the tailgate that animates with it: shown whenever the tailgate is fitted.
+-- `poweredAnim`（可省，毫秒）：模型随上电播动画，值是动画从头到尾的真实时长；「上电」同仪表盘、中控屏（Battery.isPowered）。
+-- 要写 `part`，它要有 Open、Close、Opened、Closed 四个动画：上电播 Open，下电播 Close，静止时摆 Opened 或 Closed。
+-- 动的骨头挂在门的骨头下面，模型的 boneWeight 每根都写一行，漏写的不会动；门的模型只写门的骨头，两段动画就各走各的。
+-- Opened、Closed 写 `rate = 1000.0`（方向同 Open、Close），不写 `animate = false`：联机时服务器的清单会把模型收掉再由我们
+-- 放出来，不播的动画那时留在播放器里没人管，之后每次动画播完都会露出旧姿势；一帧播完的不会留下，骨头停在最后一帧。
+-- 显示与否照旧按门和零件判，和通没通电无关。
 require "NEVLib/Util"
 
 NEVLib = NEVLib or {}
@@ -77,8 +83,11 @@ function HideWhenOpen.validate(decl)
     end
     for i, e in ipairs(decl) do
         if type(e) ~= "table" or type(e.door) ~= "string" or type(e.model) ~= "string"
-            or (e.part ~= nil and type(e.part) ~= "string") or (e.showOpen ~= nil and type(e.showOpen) ~= "boolean") then
-            problems[#problems + 1] = "hideWhenOpen[" .. i .. "]: door and model (strings), part / showOpen optional"
+            or (e.part ~= nil and type(e.part) ~= "string") or (e.showOpen ~= nil and type(e.showOpen) ~= "boolean")
+            or (e.poweredAnim ~= nil and (type(e.poweredAnim) ~= "number" or e.poweredAnim <= 0
+                or type(e.part) ~= "string")) then
+            problems[#problems + 1] = "hideWhenOpen[" .. i
+                .. "]: door and model (strings), part / showOpen / poweredAnim (ms > 0, needs part) optional"
         end
     end
     return problems

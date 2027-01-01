@@ -11,6 +11,7 @@
 -- off the armour by the hit's strength (Armor.cost; a Fine piece / 1.2); a window the hit smashed (its item is gone) is put
 -- back. A protected part that gained condition was repaired: its snapshot follows. Clients only display what
 -- the server sends.
+-- 玩家自己用「砸车窗」砸碎的窗例外：不补回，保持碎着（Armor.beforeSmash / Armor.afterSmash）。
 require "NEVLib/Util"
 require "NEVLib/HideWhenOpen"
 require "NEVLib/Config"
@@ -182,6 +183,15 @@ local function windowArmourAside(vehicle, a)
     return a.meshWindow ~= true and Armor.windowDown(vehicle, a)
 end
 
+-- 这个零件此刻实际由哪块护甲挡着：装着、耐久没打光、窗摇下时没让开的第一块；没有就是 nil。
+local function activeGuard(vehicle, list)
+    for _, a in ipairs(list or {}) do
+        local ap = installed(vehicle, a.part)
+        if ap and ap:getCondition() > 0 and not windowArmourAside(vehicle, a) then return ap, a end
+    end
+    return nil, nil
+end
+
 -- Part id -> translation key of this car's own name for it (declaration `name`), or nil: the shared name applies.
 function Armor.nameKey(vehicle, partId)
     for _, a in ipairs(Armor.declOf(vehicle) or {}) do
@@ -260,17 +270,13 @@ function Armor.check(vehicle)
     local tireBack = false
     for pid, list in pairs(guardsOf(decl)) do
         local p = vehicle:getPartById(pid)
-        if p then
+        if p and not Armor.smashPending(vehicle, p) then
             local md = p:getModData()
             local snap = md[Armor.SNAP_KEY]
             local item = p:getInventoryItem()
             local held = item ~= nil or conditionOnly(decl, pid, p)   -- The motor has no item and is guarded
             local cur = p:getCondition()
-            local guard, entry = nil, nil
-            for _, a in ipairs(list) do
-                local ap = installed(vehicle, a.part)
-                if ap and ap:getCondition() > 0 and not windowArmourAside(vehicle, a) then guard, entry = ap, a; break end
-            end
+            local guard, entry = activeGuard(vehicle, list)
             local lost = 0
             if guard == nil or snap == nil then
                 md[Armor.SNAP_KEY] = held and cur or nil
@@ -311,6 +317,89 @@ function Armor.check(vehicle)
         end
         md[Armor.WEAR_KEY] = wear
     end
+end
+
+-- 玩家自己砸车窗：护甲不把这扇窗补回，窗保持碎着，之后和原版碎窗车一样能从这扇窗开锁、开门。护甲是事后补的，
+-- sweep 分不出是谁打碎的，所以只认玩家的砸窗动作。原版菜单（ISVehiclePartMenu.onSmashWindow）排的是
+-- ISSmashWindow，靠 vehiclePart 区分车窗和建筑窗。单机在 start 里 smashCarWindow，玻璃由动画事件打碎，时点在
+-- 动作中途、不在任何 Lua 回调里；服务器在 complete 里 window:hit。所以单机在 start 先结清之前欠的损伤（僵尸刚打的
+-- 那几下照旧由护甲付），再把这扇窗记进 pendingSmash：check 跳过它，直到看见它碎了（清快照，不再补），或者超过
+-- SMASH_HOLD_MS 还没碎（动作没打到、或没收尾：放回去照常保护）。服务器在 complete 前后结清、清快照。
+-- 换上新窗时从新窗重新记快照，护甲恢复保护。只动被砸的那一扇，同车别的零件照旧；护甲不扣耐久，模型不变。
+-- 联机客户端不判定。pendingSmash 只在内存里，不进 modData，读档后不会留下。
+Armor.SMASH_HOLD_MS = 10000
+Armor.pendingSmash = setmetatable({}, { __mode = "k" })   -- 零件 -> 开始砸的时间（getTimestampMs）
+
+function Armor.beforeSmash(vehicle)
+    if not vehicle or not Armor.serverSide() or not tracked[vehicle] then return end
+    Armor.check(vehicle)
+end
+
+function Armor.afterSmash(vehicle, part)
+    if not vehicle or not part or not Armor.serverSide() then return false end
+    local decl = Armor.declOf(vehicle)
+    local list = decl and guardsOf(decl)[part:getId()]
+    if not list then return false end
+    -- 摇下的窗被砸：原版 hit 只把耐久清零、物品留着，开着的窗又不走它自己的下发，
+    -- 别的客户端仍当这扇窗好着（还能关窗、不能从这扇门开锁）。服务器在这里补发。只补实际有护甲挡着的窗：
+    -- 没装护甲（或护甲让开、打光）的窗照原版，不多发。
+    local synced = false
+    if isServer and isServer() and part:getWindow() and part:getInventoryItem() ~= nil and Armor.smashBroken(part)
+            and activeGuard(vehicle, list) then
+        vehicle:transmitPartCondition(part)
+        vehicle:transmitPartWindow(part)
+        synced = true
+    end
+    local md = part:getModData()
+    if md[Armor.SNAP_KEY] == nil then return false end
+    md[Armor.SNAP_KEY] = nil
+    Util.log("ARMOR", { vehicle = vehicle:getId(), part = part:getId(), smashedByPlayer = true,
+                        broken = Armor.smashBroken(part), synced = synced or nil })
+    return true
+end
+
+-- 摇下的窗也能砸（原版机修界面只看 isDestroyed）：开着的窗 VehicleWindow.hit 只把耐久清零、物品留着，
+-- 所以「没物品」和「窗已碎、耐久归零」都算砸碎了。
+local function broken(part)
+    if part:getInventoryItem() == nil or part:getCondition() <= 0 then return true end
+    local w = part:getWindow()
+    return w ~= nil and w:isDestroyed()
+end
+Armor.smashBroken = broken
+
+-- 单机：玩家开始砸这扇窗。
+function Armor.smashStart(vehicle, part)
+    if not vehicle or not part or not Armor.serverSide() then return end
+    Armor.beforeSmash(vehicle)
+    Armor.pendingSmash[part] = getTimestampMs()
+end
+
+-- 动作收尾（perform / complete / stop）：已经碎了就清快照；还没碎的，stop 是被打断了，放回去照常保护，
+-- perform / complete 留给 check 再等一会儿（动画打碎可能比动作结束晚）。
+function Armor.smashEnd(vehicle, part, interrupted)
+    if not part or Armor.pendingSmash[part] == nil then return end
+    if broken(part) then
+        Armor.pendingSmash[part] = nil
+        Armor.afterSmash(vehicle, part)
+    elseif interrupted then
+        Armor.pendingSmash[part] = nil
+    end
+end
+
+-- check 用：这扇窗正被玩家砸，跳过不管。碎了就按玩家砸的处理；超时没碎就放回去。
+function Armor.smashPending(vehicle, part)
+    local started = Armor.pendingSmash[part]
+    if started == nil then return false end
+    if broken(part) then
+        Armor.pendingSmash[part] = nil
+        Armor.afterSmash(vehicle, part)
+        return true
+    end
+    if getTimestampMs() - started > Armor.SMASH_HOLD_MS then
+        Armor.pendingSmash[part] = nil
+        return false
+    end
+    return true
 end
 
 -- Every SWEEP_MS of real time: check the tracked cars, drop the ones that left the world
@@ -601,6 +690,88 @@ function Armor.onRepairCreate(data, character)
     item:setCondition(math.min(item:getConditionMax(), item:getCondition() + Armor.REPAIR_POINTS))
     item:syncItemFields()   -- multiplayer: as vanilla RecipeCodeOnCreate.minorCondition does
 end
+
+-- 包在原有方法外面一层、调用它，参数和返回值照传：别的 mod 先包过的照样执行；后加载的 mod 再包也会调到这里。
+-- 原版类不 require（单独加载核心库时没有这些文件）：加载时已在就包，不在就到 OnGameBoot / OnGameStart /
+-- OnServerStarted 再试；每个类、每个方法打一个标记，只包一次。
+-- ISSmashVehicleWindow 原版菜单不用，别的 mod 可能排它，碎窗在 complete 里，顺手按服务器那条路包上。
+local smashStartGuarded = Util.guard("armorSmashStart", Armor.smashStart)
+local smashEndGuarded = Util.guard("armorSmashEnd", Armor.smashEnd)
+local beforeSmashGuarded = Util.guard("armorBeforeSmash", Armor.beforeSmash)
+local afterSmashGuarded = Util.guard("armorAfterSmash", Armor.afterSmash)
+
+local function wrap(cls, name, around)
+    local flag = "nevArmorWrapped_" .. name
+    if cls[flag] then return true end
+    local orig = cls[name]
+    if type(orig) ~= "function" then return false end
+    cls[name] = function(self, ...) return around(orig, self, ...) end
+    cls[flag] = true
+    return true
+end
+
+local function vehicleOf(part)
+    return part and part:getVehicle()
+end
+
+-- 单机才在 start 登记：服务器在 complete 里处理，联机客户端不判定。
+local function singlePlayer()
+    return Armor.serverSide() and not (isServer and isServer())
+end
+
+function Armor.installSmashHook()
+    local ok = false
+    local cls = rawget(_G, "ISSmashWindow")
+    if type(cls) == "table" then
+        ok = wrap(cls, "start", function(orig, self, ...)
+            local part = self and self.vehiclePart
+            if part and singlePlayer() then smashStartGuarded(vehicleOf(part), part) end
+            return orig(self, ...)
+        end)
+        wrap(cls, "complete", function(orig, self, ...)
+            local part = self and self.vehiclePart
+            local server = part and isServer and isServer()
+            if server then beforeSmashGuarded(vehicleOf(part)) end
+            local r = orig(self, ...)
+            if server then
+                Armor.pendingSmash[part] = nil
+                afterSmashGuarded(vehicleOf(part), part)
+            elseif part then
+                smashEndGuarded(vehicleOf(part), part, false)
+            end
+            return r
+        end)
+        wrap(cls, "perform", function(orig, self, ...)
+            local part = self and self.vehiclePart
+            if part then smashEndGuarded(vehicleOf(part), part, false) end
+            return orig(self, ...)
+        end)
+        wrap(cls, "stop", function(orig, self, ...)
+            local part = self and self.vehiclePart
+            if part then smashEndGuarded(vehicleOf(part), part, true) end
+            return orig(self, ...)
+        end)
+    end
+    local old = rawget(_G, "ISSmashVehicleWindow")
+    if type(old) == "table" then
+        wrap(old, "complete", function(orig, self, ...)
+            local part = self and self.part
+            local vehicle = self and (self.vehicle or vehicleOf(part))
+            if part then beforeSmashGuarded(vehicle) end
+            local r = orig(self, ...)
+            if part then afterSmashGuarded(vehicle, part) end
+            return r
+        end)
+    end
+    return ok
+end
+Armor.installSmashHook()
+local function installSmashLate()
+    if not Armor.installSmashHook() then Util.log("WARN", { where = "Armor", missing = "ISSmashWindow" }) end
+end
+Events.OnGameBoot.Add(Util.guard("armorSmashBoot", Armor.installSmashHook))
+Events.OnGameStart.Add(Util.guard("armorSmashLate", installSmashLate))
+Events.OnServerStarted.Add(Util.guard("armorSmashServer", installSmashLate))
 
 Events.OnSpawnVehicleStart.Add(Util.guardKeep("Armor.onSpawnStart", Armor.onSpawnStart))
 Events.OnSpawnVehicleEnd.Add(Util.guardKeep("Armor.onSpawnEnd", Armor.onSpawnEnd))
