@@ -419,7 +419,7 @@ module Base
     model NEV_LiL6_FixedGlass
     {
         mesh = vehicles/NEV_LiL6_GlassScreen|LiL6_fixed_glass,
-        shader = vehicle_nev_multiuv,
+        shader = vehicle_nev_multiuv_fixed,
         static = true,
         scale = 0.000494505495,
     }
