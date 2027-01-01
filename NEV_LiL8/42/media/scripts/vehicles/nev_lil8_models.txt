@@ -198,25 +198,25 @@ module Base
     model NEV_LiL8_SunroofF
     {
         mesh = vehicles/NEV_LiL8|LiL8_sunroof_f,
-        shader = vehicle_nev_multiuv,
+        shader = vehicle_nev_multiuv_fixed,
         scale = 0.000494505495,
     }
     model NEV_LiL8_SunroofR
     {
         mesh = vehicles/NEV_LiL8|LiL8_sunroof_r,
-        shader = vehicle_nev_multiuv,
+        shader = vehicle_nev_multiuv_fixed,
         scale = 0.000494505495,
     }
     model NEV_LiL8_QuarterL
     {
         mesh = vehicles/NEV_LiL8|LiL8_quarter_l,
-        shader = vehicle_nev_multiuv,
+        shader = vehicle_nev_multiuv_fixed,
         scale = 0.000494505495,
     }
     model NEV_LiL8_QuarterR
     {
         mesh = vehicles/NEV_LiL8|LiL8_quarter_r,
-        shader = vehicle_nev_multiuv,
+        shader = vehicle_nev_multiuv_fixed,
         scale = 0.000494505495,
     }
     model NEV_LiL8_SeatFL
